@@ -117,6 +117,35 @@ describeWithDatabase('database schema', () => {
   const point = sql<string>`ST_SetSRID(ST_MakePoint(1.2087, 6.2301), 4326)::geography`;
 
   describe('reference data', () => {
+    it('seeds subcategories under first-level categories, for the same kind of listing (ADR-065)', async () => {
+      const rows = await db
+        .selectFrom('categories as child')
+        .innerJoin('categories as parent', 'parent.id', 'child.parent_id')
+        .select([
+          'child.slug',
+          'child.applicable_to as childKind',
+          'parent.applicable_to as parentKind',
+          'parent.parent_id as grandParent',
+        ])
+        .execute();
+      expect(rows.length).toBeGreaterThan(100);
+      expect(rows.find((row) => row.slug === 'maquis')).toBeDefined();
+      // Two levels only, and the kind of the parent.
+      expect(rows.filter((row) => row.grandParent !== null)).toEqual([]);
+      expect(rows.filter((row) => row.childKind !== row.parentKind)).toEqual(
+        [],
+      );
+
+      // Services hang on first-level categories only.
+      const onSubcategory = await db
+        .selectFrom('services')
+        .innerJoin('categories', 'categories.id', 'services.category_id')
+        .select('services.slug')
+        .where('categories.parent_id', 'is not', null)
+        .execute();
+      expect(onSubcategory).toEqual([]);
+    });
+
     it('loads the 13 communes of Grand Lomé in 2 prefectures', async () => {
       const rows = await db
         .selectFrom('communes')

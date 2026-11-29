@@ -14,8 +14,9 @@ import type { SearchQuery } from './search-input';
  *
  * Score = 0.40 × category + 0.30 × service + 0.20 × proximity
  *       + 0.10 × completeness, each part between 0 and 1 (ADR-064):
- * - category: 1 when the listing is in the requested category, or when a word
- *   of the query is in its category's name;
+ * - category: 1 when the listing is in the requested category (or one of its
+ *   subcategories), or when a word of the query is in the name of its
+ *   category or of that category's parent;
  * - service: 1 when it offers the requested service, or a service whose name
  *   holds a word of the query;
  * - proximity, only with a position: 1 − distance / radius for a listing with
@@ -103,6 +104,7 @@ export class SearchService {
     const wordFilters = words.map(
       (word) => sql`(search_fold(e.name) LIKE ${like(word)}
         OR search_fold(c.name) LIKE ${like(word)}
+        OR search_fold(pc.name) LIKE ${like(word)}
         OR ${serviceHas(word)})`,
     );
 
@@ -112,7 +114,10 @@ export class SearchService {
       sql`e.publication_status = 'PUBLISHED'`,
       ...wordFilters,
     ];
-    if (query.category) filters.push(sql`c.slug = ${query.category}`);
+    // A first-level category takes in its subcategories (ADR-065).
+    const inCategory = (slug: string) =>
+      sql`(c.slug = ${slug} OR pc.slug = ${slug})`;
+    if (query.category) filters.push(inCategory(query.category));
     if (query.entityType)
       filters.push(sql`e.entity_type = ${query.entityType}`);
     if (query.service) {
@@ -149,8 +154,11 @@ export class SearchService {
 
     // The parts of the score (ADR-015, ADR-064).
     const categoryPart = or([
-      ...(query.category ? [sql`c.slug = ${query.category}`] : []),
-      ...words.map((word) => sql`search_fold(c.name) LIKE ${like(word)}`),
+      ...(query.category ? [inCategory(query.category)] : []),
+      ...words.map(
+        (word) =>
+          sql`(search_fold(c.name) LIKE ${like(word)} OR search_fold(pc.name) LIKE ${like(word)})`,
+      ),
     ]);
     const serviceMatches = (alias: string) =>
       or([
@@ -194,6 +202,7 @@ export class SearchService {
     const from = sql`
       FROM establishments e
       JOIN categories c ON c.id = e.category_id
+      LEFT JOIN categories pc ON pc.id = c.parent_id
       JOIN public_locations pl ON pl.establishment_id = e.id AND pl.is_primary
       JOIN communes co ON co.id = pl.commune_id
       WHERE ${sql.join(filters, sql` AND `)}`;

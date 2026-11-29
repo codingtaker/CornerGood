@@ -8,6 +8,7 @@ import type {
   EntityType,
   LocationType,
 } from "@/lib/listings";
+import { CategoryOptions } from "../../../category-options";
 import { PositionCapture, type LocatedPosition } from "./position-capture";
 
 interface ListingFormProps {
@@ -279,11 +280,11 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
         <span className="font-medium">Catégorie</span>
         <select name="categoryId" defaultValue="" className={field}>
           <option value="">Choisissez…</option>
-          {shownCategories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
+          <CategoryOptions
+            categories={shownCategories}
+            value="id"
+            wholeLabel={(name) => `${name} (autre)`}
+          />
         </select>
         {error("categoryId")}
       </label>

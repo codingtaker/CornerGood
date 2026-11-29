@@ -12,7 +12,20 @@ const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const categories = [
-  { id: "c1", slug: "reparation", name: "Réparation", applicableTo: null },
+  {
+    id: "c1",
+    slug: "reparation",
+    name: "Réparation",
+    applicableTo: null,
+    parentId: null,
+  },
+  {
+    id: "c2",
+    slug: "mecanique-moto",
+    name: "Mécanique moto",
+    applicableTo: null,
+    parentId: "c1",
+  },
 ];
 const communes = [
   { id: "k1", slug: "golfe-1", name: "Golfe 1", prefecture: "Golfe" },

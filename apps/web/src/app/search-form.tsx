@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { capturePosition } from "@/lib/geolocation";
+import { CategoryOptions } from "./category-options";
 import type { Category, Commune } from "@/lib/listings";
 import {
   hasCriterion,
@@ -103,11 +104,11 @@ export function SearchForm({
             className="rounded-md border border-foreground/20 px-2 py-2"
           >
             <option value="">Toutes</option>
-            {categories.map((item) => (
-              <option key={item.slug} value={item.slug}>
-                {item.name}
-              </option>
-            ))}
+            <CategoryOptions
+              categories={categories}
+              value="slug"
+              wholeLabel={(name) => `Toute la catégorie ${name}`}
+            />
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">

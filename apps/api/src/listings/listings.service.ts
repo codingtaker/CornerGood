@@ -99,6 +99,14 @@ function hoursColumn(hours: OpeningHours | null): string | null {
   return hours ? JSON.stringify(hours) : null;
 }
 
+/**
+ * The first-level category of a category: services belong to it (ADR-065),
+ * so a listing in "Maquis" ticks the services of "Restauration".
+ */
+function rootCategory(categoryId: string) {
+  return sql<string>`(SELECT coalesce(parent_id, id) FROM categories WHERE id = ${categoryId})`;
+}
+
 /** "Atelier de Kossi" → "atelier-de-kossi-4f9k2a": readable and unique. */
 export function listingSlug(name: string): string {
   const base = name
@@ -296,7 +304,7 @@ export class ListingsService {
             eb
               .selectFrom('services')
               .select('id')
-              .where('category_id', '=', input.categoryId),
+              .where('category_id', '=', rootCategory(input.categoryId)),
           )
           .execute();
       }
@@ -330,7 +338,7 @@ export class ListingsService {
               .selectFrom('services')
               .select('id')
               .where('id', 'in', ids)
-              .where('category_id', '=', listing.categoryId)
+              .where('category_id', '=', rootCategory(listing.categoryId))
               .where('is_active', '=', true)
               .execute();
       if (known.length !== ids.length) {
@@ -470,8 +478,13 @@ export class ListingsService {
 
       const category = await trx
         .selectFrom('categories')
-        .select('is_active')
-        .where('id', '=', listing.categoryId)
+        .leftJoin('categories as parent', 'parent.id', 'categories.parent_id')
+        .select(
+          sql<boolean>`categories.is_active AND coalesce(parent.is_active, true)`.as(
+            'is_active',
+          ),
+        )
+        .where('categories.id', '=', listing.categoryId)
         .executeTakeFirst();
       const location = await trx
         .selectFrom('locations')
@@ -560,11 +573,19 @@ export class ListingsService {
     categoryId: string,
     entityType: EntityType,
   ): Promise<void> {
+    // A subcategory counts only while its parent is offered too (ADR-065).
     const category = await db
       .selectFrom('categories')
-      .select('applicable_to')
-      .where('id', '=', categoryId)
-      .where('is_active', '=', true)
+      .leftJoin('categories as parent', 'parent.id', 'categories.parent_id')
+      .select('categories.applicable_to')
+      .where('categories.id', '=', categoryId)
+      .where('categories.is_active', '=', true)
+      .where((eb) =>
+        eb.or([
+          eb('categories.parent_id', 'is', null),
+          eb('parent.is_active', '=', true),
+        ]),
+      )
       .executeTakeFirst();
     if (
       !category ||

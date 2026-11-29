@@ -96,32 +96,66 @@ export class TerritoryService {
     return row !== undefined;
   }
 
-  /** Active categories, in display order, optionally for one kind of listing. */
-  /** Active services of one active category (ADR-006), by name. */
+  /**
+   * Active services for one active category (ADR-006), by name. Services
+   * belong to first-level categories: for a subcategory, those of its parent
+   * (ADR-065).
+   */
   async services(categorySlug: string) {
     return this.db
-      .selectFrom('services')
-      .innerJoin('categories', 'categories.id', 'services.category_id')
+      .selectFrom('categories as asked')
+      .leftJoin('categories as parent', 'parent.id', 'asked.parent_id')
+      .innerJoin('services', (join) =>
+        join.on(
+          'services.category_id',
+          '=',
+          sql<string>`coalesce(asked.parent_id, asked.id)`,
+        ),
+      )
       .select(['services.id', 'services.slug', 'services.name'])
-      .where('categories.slug', '=', categorySlug)
-      .where('categories.is_active', '=', true)
+      .where('asked.slug', '=', categorySlug)
+      .where('asked.is_active', '=', true)
+      .where((eb) =>
+        eb.or([
+          eb('asked.parent_id', 'is', null),
+          eb('parent.is_active', '=', true),
+        ]),
+      )
       .where('services.is_active', '=', true)
       .orderBy('services.name')
       .execute();
   }
 
+  /**
+   * Active categories, in display order, optionally for one kind of listing.
+   * A subcategory names its parent (parentId, null for the first level) and
+   * disappears with it when the parent is deactivated (ADR-065).
+   */
   async categories(entityType?: EntityType) {
     let query = this.db
       .selectFrom('categories')
-      .select(['id', 'slug', 'name', 'applicable_to as applicableTo'])
-      .where('is_active', '=', true)
-      .orderBy('display_order')
-      .orderBy('name');
+      .leftJoin('categories as parent', 'parent.id', 'categories.parent_id')
+      .select([
+        'categories.id',
+        'categories.slug',
+        'categories.name',
+        'categories.applicable_to as applicableTo',
+        'categories.parent_id as parentId',
+      ])
+      .where('categories.is_active', '=', true)
+      .where((eb) =>
+        eb.or([
+          eb('categories.parent_id', 'is', null),
+          eb('parent.is_active', '=', true),
+        ]),
+      )
+      .orderBy('categories.display_order')
+      .orderBy('categories.name');
     if (entityType) {
       query = query.where((eb) =>
         eb.or([
-          eb('applicable_to', '=', entityType),
-          eb('applicable_to', 'is', null),
+          eb('categories.applicable_to', '=', entityType),
+          eb('categories.applicable_to', 'is', null),
         ]),
       );
     }

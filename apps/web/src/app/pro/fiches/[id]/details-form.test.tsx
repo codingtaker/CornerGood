@@ -44,6 +44,7 @@ describe("DetailsForm", () => {
             slug: "reparation",
             name: "Réparation",
             applicableTo: "BUSINESS",
+            parentId: null,
           },
         ]}
       />,
