@@ -33,7 +33,7 @@ const PUBLIC_PAGE = /^\/(recherche|fiches\/[^/]+)?$/;
 const REFERENCE_API = /^\/api\/v1\/(categories|communes|services)$/;
 const FRESH_API = /^\/api\/v1\/(search|listings\/[^/]+(\/photos\/[^/]+)?)$/;
 const REFERENCE_FILE =
-  /^\/(manifest\.webmanifest|favicon\.ico|icon\.svg|apple-icon\.png|icons\/[^/]+|data\/[^/]+)$/;
+  /^\/(manifest\.webmanifest|favicon\.ico|apple-icon\.png|(icons|brand|data)\/[^/]+)$/;
 
 /** Which strategy a request gets; null: not handled, straight to the network. */
 function strategyOf(request) {

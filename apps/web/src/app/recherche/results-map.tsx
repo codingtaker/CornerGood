@@ -3,6 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { ACCENT, BRAND_ORANGE } from "@/lib/brand";
 import { MAP_ATTRIBUTION, TILES_URL } from "@/lib/map-tiles";
 import { setWorkerUrl } from "@/lib/maplibre-worker";
 import {
@@ -15,7 +16,6 @@ import {
 } from "@/lib/results-map";
 import type { SearchCriteria, SearchPage, SearchResult } from "@/lib/search";
 
-const ACCENT = "#e8590c";
 /** Wait for the map to stop before asking: one search per move, not per frame. */
 const SETTLE_MS = 400;
 
@@ -109,7 +109,7 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                 type: "fill",
                 source: "sectors",
                 paint: {
-                  "fill-color": ACCENT,
+                  "fill-color": BRAND_ORANGE,
                   "fill-opacity": 0.2,
                   "fill-outline-color": ACCENT,
                 },

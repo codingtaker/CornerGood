@@ -2,6 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
+import { ACCENT, BRAND_ORANGE } from "@/lib/brand";
 import { circle, type MapPoint } from "@/lib/map-shapes";
 import { MAP_ATTRIBUTION, TILES_URL } from "@/lib/map-tiles";
 import { setWorkerUrl } from "@/lib/maplibre-worker";
@@ -63,7 +64,7 @@ export function PlaceMap({
                 id: "sector",
                 type: "fill",
                 source: "sector",
-                paint: { "fill-color": "#e8590c", "fill-opacity": 0.2 },
+                paint: { "fill-color": BRAND_ORANGE, "fill-opacity": 0.2 },
               },
             ],
           },
@@ -74,7 +75,7 @@ export function PlaceMap({
           "top-right",
         );
         if (!approximate) {
-          new maplibre.Marker({ color: "#e8590c" })
+          new maplibre.Marker({ color: ACCENT })
             .setLngLat([point.lng, point.lat])
             .addTo(map);
         }

@@ -3,13 +3,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { config as proxyConfig } from "@/proxy";
-import { BACKGROUND_COLOR, THEME_COLOR } from "@/lib/brand";
 import {
-  ICON_FILES,
-  ORANGE,
-  drawIcon,
-  renderIcons,
-} from "../../scripts/make-icons.mjs";
+  ACCENT,
+  BACKGROUND_COLOR,
+  BRAND_ORANGE,
+  BROWN,
+  THEME_COLOR,
+} from "@/lib/brand";
+import { ICON_FILES, decodePng } from "../../scripts/make-icons.mjs";
 import manifest from "./manifest";
 
 const web = join(__dirname, "..", "..");
@@ -41,8 +42,30 @@ describe("web app manifest", () => {
     expect(m.background_color).toBe(BACKGROUND_COLOR);
     // The same values as the page itself.
     const css = read("src/app/globals.css").toString("utf8");
-    expect(css).toContain(`--accent: ${THEME_COLOR};`);
+    expect(THEME_COLOR).toBe(BRAND_ORANGE);
+    expect(css).toContain(`--brand: ${BRAND_ORANGE};`);
+    expect(css).toContain(`--accent: ${ACCENT};`);
+    expect(css).toContain(`--brown: ${BROWN};`);
     expect(css).toContain(`--background: ${BACKGROUND_COLOR};`);
+  });
+
+  it("keeps text readable: buttons and links in the darker orange, 4.5:1 at least", () => {
+    // WCAG relative luminance and contrast ratio.
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    expect(contrast(ACCENT, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(BROWN, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    // Why the logo orange is kept off text.
+    expect(contrast(BRAND_ORANGE, "#ffffff")).toBeLessThan(4.5);
   });
 
   it("opens on a public page, which the sign-in check never redirects", () => {
@@ -69,18 +92,58 @@ describe("web app manifest", () => {
   });
 });
 
+/** RGBA of the pixel at (x, y), as fractions of the size. */
+function pixelAt(path: string, fx: number, fy: number): number[] {
+  const { size, pixels } = decodePng(read(path));
+  const at = (Math.floor(fy * (size - 1)) * size + Math.floor(fx * (size - 1))) * 4;
+  return [...pixels.subarray(at, at + 4)];
+}
+
+const isOrange = ([r, g, b, a]: number[]) => a > 200 && r > 200 && g < 170 && b < 90;
+
 describe("icon files", () => {
-  it("are exactly what scripts/make-icons.mjs draws", () => {
-    // Run "node scripts/make-icons.mjs" after changing the drawing.
-    for (const [path, bytes] of Object.entries(renderIcons())) {
-      expect(read(path).equals(bytes), path).toBe(true);
+  it("are all there", () => {
+    for (const path of ICON_FILES) expect(read(path).length, path).toBeGreaterThan(0);
+  });
+
+  it("show the orange pin of the logo", () => {
+    for (const path of ["public/icons/icon-512.png", "public/icons/maskable-512.png", "src/app/apple-icon.png"]) {
+      // The left side of the pin's ring, at the height of its widest part.
+      const { size, pixels } = decodePng(read(path));
+      let orange = 0;
+      for (let i = 0; i < size * size; i += 1) {
+        if (isOrange([...pixels.subarray(i * 4, i * 4 + 4)])) orange += 1;
+      }
+      expect(orange / (size * size), path).toBeGreaterThan(0.1);
     }
   });
 
-  it("include the Apple icon at 180 pixels and the favicon at 16, 32, 48", () => {
-    expect(ICON_FILES).toContain("src/app/apple-icon.png");
-    expect(pngSize(read("src/app/apple-icon.png"))).toEqual([180, 180]);
+  it("keep the pin inside the part Android keeps of a maskable icon", () => {
+    // Android may crop a maskable icon to a circle of 40% of its width around
+    // the centre: outside it, only the white background.
+    const { size, pixels } = decodePng(read("public/icons/maskable-512.png"));
+    let outside = 0;
+    const notWhite: string[] = [];
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        if (Math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) <= 0.4) continue;
+        outside += 1;
+        const at = (y * size + x) * 4;
+        if (pixels.readUInt32BE(at) !== 0xffffffff) notWhite.push(`${x},${y}`);
+      }
+    }
+    expect(outside).toBeGreaterThan(0);
+    expect(notWhite.slice(0, 5)).toEqual([]);
+  });
 
+  it("are opaque for iPhone, transparent around the pin otherwise", () => {
+    expect(pixelAt("src/app/apple-icon.png", 0, 0)).toEqual([255, 255, 255, 255]);
+    expect(pixelAt("public/icons/icon-512.png", 0, 0)[3]).toBe(0);
+    expect(pixelAt("public/icons/icon-192.png", 0, 0)[3]).toBe(0);
+  });
+
+  it("include the Apple icon at 180 pixels and the favicon at 16, 32, 48", () => {
+    expect(pngSize(read("src/app/apple-icon.png"))).toEqual([180, 180]);
     const ico = read("src/app/favicon.ico");
     expect(ico.readUInt16LE(2)).toBe(1); // an icon file
     const count = ico.readUInt16LE(4);
@@ -88,28 +151,10 @@ describe("icon files", () => {
     expect(sizes).toEqual([16, 32, 48]);
   });
 
-  it("keep the pin inside the part Android keeps of a maskable icon", () => {
-    // Android may crop a maskable icon to a circle of 40% of its width around
-    // the centre: outside it, only orange.
-    const size = 128;
-    const pixels = drawIcon(size, true);
-    let outside = 0;
-    for (let y = 0; y < size; y += 1) {
-      for (let x = 0; x < size; x += 1) {
-        const dx = (x + 0.5) / size - 0.5;
-        const dy = (y + 0.5) / size - 0.5;
-        if (Math.hypot(dx, dy) <= 0.4) continue;
-        outside += 1;
-        const at = (y * size + x) * 4;
-        expect([...pixels.subarray(at, at + 4)]).toEqual([...ORANGE, 255]);
-      }
-    }
-    expect(outside).toBeGreaterThan(0);
-  });
-
-  it("leave the corners of the other icons transparent", () => {
-    const pixels = drawIcon(64, false);
-    expect(pixels[3]).toBe(0); // top-left corner
-    expect(pixels[(32 * 64 + 32) * 4 + 3]).toBe(255); // centre
+  it("include the page logo, small enough for a phone", () => {
+    const logo = read("public/brand/logo.webp");
+    expect(logo.toString("ascii", 0, 4)).toBe("RIFF");
+    expect(logo.toString("ascii", 8, 12)).toBe("WEBP");
+    expect(logo.length).toBeLessThan(80_000);
   });
 });

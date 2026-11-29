@@ -3,6 +3,7 @@
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
+import { ACCENT, BRAND_ORANGE } from "@/lib/brand";
 import { circle, type MapPoint } from "@/lib/map-shapes";
 import { MAP_ATTRIBUTION, TILES_URL } from "@/lib/map-tiles";
 import { setWorkerUrl } from "@/lib/maplibre-worker";
@@ -79,13 +80,13 @@ export function PinMap({ point, accuracyM, onMoved }: PinMapProps) {
                 id: "communes",
                 type: "line",
                 source: "communes",
-                paint: { "line-color": "#e8590c", "line-width": 1.5 },
+                paint: { "line-color": ACCENT, "line-width": 1.5 },
               },
               {
                 id: "accuracy",
                 type: "fill",
                 source: "accuracy",
-                paint: { "fill-color": "#e8590c", "fill-opacity": 0.15 },
+                paint: { "fill-color": BRAND_ORANGE, "fill-opacity": 0.15 },
               },
             ],
           },
@@ -96,7 +97,7 @@ export function PinMap({ point, accuracyM, onMoved }: PinMapProps) {
           "top-right",
         );
         const marker = new maplibre.Marker({
-          color: "#e8590c",
+          color: ACCENT,
           draggable: true,
         });
         const moved = ({ lat, lng }: MapPoint) =>
