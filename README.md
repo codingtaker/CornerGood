@@ -219,6 +219,13 @@ The commune found from the position is only proposed: the person confirms or cha
 - **Position**: rounded to about 110 m in the address bar.
 - **Who asks the API**: the browser fetches the results through the `/api/v1` rewrite, so the API limits each visitor, not the web server.
 
+## Installing on a phone
+
+- **Manifest**: `apps/web/src/app/manifest.ts`, served at `/manifest.webmanifest`. It opens the app full screen (`standalone`) on the home page, which needs no sign-in, with the orange of the site (`src/lib/brand.ts`, the same values as `globals.css`).
+- **Installing**: Chrome on Android offers "Installer l'application" or "Ajouter à l'écran d'accueil". On an iPhone, use Safari's "Partager" menu, then "Sur l'écran d'accueil". Both need HTTPS, except on `localhost`.
+- **Icons**: a white pin on orange, drawn by `apps/web/scripts/make-icons.mjs` with no image library: 192 and 512 px, a 512 px maskable icon that Android crops to its own shape, a 180 px icon for iPhone, `icon.svg`, and a 16/32/48 px favicon. After changing the drawing, run `node scripts/make-icons.mjs` in `apps/web`; a test fails while the files and the drawing differ.
+- **Offline**: not yet. There is no service worker, so the installed app needs the network like the site (ADR-022 describes the planned cache).
+
 ## Useful commands
 
 | Command | Effect |
