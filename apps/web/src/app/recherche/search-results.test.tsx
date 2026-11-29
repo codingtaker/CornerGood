@@ -112,4 +112,26 @@ describe("SearchResults", () => {
       "Pas de connexion",
     );
   });
+
+  it("says when the results are the copy kept offline, and of when", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ data: [result()], meta: { page: 1, limit: 20, total: 1 } }),
+        { headers: { "x-cornergood-saved-at": "2026-11-28T14:05:00Z" } },
+      ),
+    );
+    render(<SearchResults criteria={{ q: "ecran" }} query="q=ecran" />);
+    expect(
+      (await screen.findByRole("status")).textContent,
+    ).toBe("Hors ligne : résultats enregistrés le 28/11 à 14:05.");
+  });
+
+  it("says nothing of the kind for fresh results", async () => {
+    fetchMock.mockResolvedValue(
+      json({ data: [result()], meta: { page: 1, limit: 20, total: 1 } }),
+    );
+    render(<SearchResults criteria={{ q: "ecran" }} query="q=ecran" />);
+    await screen.findByText("1 résultat");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });

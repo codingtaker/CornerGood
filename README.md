@@ -215,7 +215,23 @@ The commune found from the position is only proposed: the person confirms or cha
 - **Manifest**: `apps/web/src/app/manifest.ts`, served at `/manifest.webmanifest`. It opens the app full screen (`standalone`) on the home page, which needs no sign-in, with the orange of the site (`src/lib/brand.ts`, the same values as `globals.css`).
 - **Installing**: Chrome on Android offers "Installer l'application" or "Ajouter à l'écran d'accueil". On an iPhone, use Safari's "Partager" menu, then "Sur l'écran d'accueil". Both need HTTPS, except on `localhost`.
 - **Icons**: a white pin on orange, drawn by `apps/web/scripts/make-icons.mjs` with no image library: 192 and 512 px, a 512 px maskable icon that Android crops to its own shape, a 180 px icon for iPhone, `icon.svg`, and a 16/32/48 px favicon. After changing the drawing, run `node scripts/make-icons.mjs` in `apps/web`; a test fails while the files and the drawing differ.
-- **Offline**: not yet. There is no service worker, so the installed app needs the network like the site (ADR-022 describes the planned cache).
+
+## Offline mode
+
+`apps/web/public/sw.js`, a service worker started by every page in production only (ADR-022, contract §8). It is a plain script with no build step; `src/app/service-worker.test.ts` runs it against an in-memory Cache API.
+
+| Requests | Strategy |
+|---|---|
+| `/_next/static/…` (names carry a hash) | Cache first |
+| `/api/v1/categories`, `/communes`, `/services`, icons, `manifest.webmanifest`, `/data/…` | The kept copy at once, refreshed behind |
+| Pages `/`, `/recherche`, `/fiches/…`; `/api/v1/search`; `/api/v1/listings/{slug}` and its photos | Network first; the copy if the network fails, answers a 5xx, or takes more than 6 s. A copy older than 24 h is deleted, never shown. A `404` or `410` deletes the copy at once (a suspended listing) |
+| Everything else: `/pro`, `/admin`, sign-in pages, `/api/v1/auth`, `/pro`, `/admin`, `/communes/locate`, any `POST`, other sites (map tiles) | Not handled, never stored. Offline, a page shows `/hors-ligne` ("Pas de connexion") at the address asked for |
+
+- **Date of a copy**: a page or search result served from a copy says "Hors ligne : page enregistrée le 28/11 à 14:05", in Lomé time. The worker marks each copy with an `x-cornergood-saved-at` header.
+- **API answers marked `no-store` are never stored.** Public pages are chosen by address, because Next.js sends `no-store` on every page rendered per request. They hold no personal data: the public pages never show who is signed in.
+- **Limits**: 200 static files, 40 reference answers and 80 pages or results; the oldest go first. The map needs the network, since its tiles are not kept (OpenStreetMap's tile policy forbids bulk copies).
+- **New version**: change `VERSION` in `sw.js` and the old caches are deleted when the new worker starts. `/sw.js` is served with `no-cache`, so phones check it on every visit.
+- **Development**: `npm run dev` registers no worker, and removes one left by a production run on the same address.
 
 ## Useful commands
 

@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
         source: "/((?!api/v1/).*)",
         headers: webSecurityHeaders(isDev),
       },
+      {
+        // The offline worker: checked on every visit, so a new version
+        // reaches phones at once instead of after the HTTP cache expires.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
+      },
     ];
   },
 };
