@@ -24,6 +24,15 @@ export const SERVICES: Record<string, { name: string; slug: string }[]> = {
     { name: 'Boissons et jus', slug: 'restauration-boissons' },
     { name: 'Plats à emporter', slug: 'restauration-a-emporter' },
     { name: 'Traiteur pour événements', slug: 'restauration-traiteur' },
+    // Kinds of cuisine, the third level of the Google list (ADR-065).
+    { name: 'Cuisine africaine', slug: 'restauration-cuisine-africaine' },
+    { name: 'Cuisine chinoise', slug: 'restauration-cuisine-chinoise' },
+    { name: 'Cuisine française', slug: 'restauration-cuisine-francaise' },
+    { name: 'Cuisine libanaise', slug: 'restauration-cuisine-libanaise' },
+    { name: 'Pizza', slug: 'restauration-pizza' },
+    { name: 'Poulet', slug: 'restauration-poulet' },
+    { name: 'Poisson et fruits de mer', slug: 'restauration-poisson' },
+    { name: 'Buffet', slug: 'restauration-buffet' },
   ],
   artisanat: [
     { name: 'Couture sur mesure', slug: 'artisanat-couture' },

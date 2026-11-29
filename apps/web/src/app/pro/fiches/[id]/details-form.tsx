@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { Category, OwnListing } from "@/lib/listings";
+import { CategoryOptions } from "../../../category-options";
 import { HoursEditor, hoursState, openingHours } from "./hours-editor";
 
 const field = "rounded-md border border-foreground/30 px-3 py-2 text-base";
@@ -113,11 +114,11 @@ export function DetailsForm({
           className={field}
         >
           <option value="">Choisissez…</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
+          <CategoryOptions
+            categories={categories}
+            value="id"
+            wholeLabel={(name) => `${name} (autre)`}
+          />
         </select>
         {error("categoryId")}
       </label>

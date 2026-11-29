@@ -12,7 +12,7 @@ async function main(): Promise<void> {
     const report = await seedReferenceData(db);
     console.log(
       `Seeded ${report.communes} communes (${report.communesWithBoundary} with a boundary)` +
-        ` and ${report.categories} categories.`,
+        ` and ${report.categories} categories with ${report.subcategories} subcategories.`,
     );
     if (report.communesWithoutLocation.length > 0) {
       console.warn(

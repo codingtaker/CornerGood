@@ -15,6 +15,8 @@ export interface Category {
   slug: string;
   name: string;
   applicableTo: EntityType | null;
+  /** The first-level category of a subcategory, null at the first level (ADR-065). */
+  parentId: string | null;
 }
 
 export interface OwnListing {

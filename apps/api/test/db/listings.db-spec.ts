@@ -164,6 +164,99 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
       expect(categories.length).toBeGreaterThan(0);
       expect(categories.every((c) => c.applicableTo !== 'BUSINESS')).toBe(true);
     });
+
+    it('lets the lists be kept a day, and answers 304 when they have not changed (§8)', async () => {
+      for (const path of [
+        '/api/v1/categories',
+        '/api/v1/communes',
+        '/api/v1/services?category=reparation',
+      ]) {
+        const first = await http()
+          .get(path)
+          .expect(200)
+          .expect('Cache-Control', 'public, max-age=86400');
+        const etag = first.headers.etag as string | undefined;
+        expect(etag).toBeDefined();
+        await http()
+          .get(path)
+          .set('If-None-Match', etag as string)
+          .expect(304);
+      }
+      // An error, and the commune of a position, are never kept.
+      await http()
+        .get('/api/v1/services')
+        .expect(400)
+        .expect('Cache-Control', 'no-store');
+      await http()
+        .get('/api/v1/communes/locate?lat=6.17&lng=1.21')
+        .expect('Cache-Control', 'no-store');
+    });
+  });
+
+  describe('subcategories (ADR-065)', () => {
+    const categoryId = async (slug: string) =>
+      (
+        await db
+          .selectFrom('categories')
+          .select('id')
+          .where('slug', '=', slug)
+          .executeTakeFirstOrThrow()
+      ).id;
+    const setActive = (slug: string, isActive: boolean) =>
+      db
+        .updateTable('categories')
+        .set({ is_active: isActive })
+        .where('slug', '=', slug)
+        .execute();
+    interface Listed {
+      slug: string;
+      parentId: string | null;
+    }
+    const listed = async () =>
+      (
+        (await http().get('/api/v1/categories').expect(200)).body as {
+          categories: Listed[];
+        }
+      ).categories;
+
+    it('lists each subcategory with its parent, and hides it with the parent', async () => {
+      const restauration = await categoryId('restauration');
+      const before = await listed();
+      expect(
+        before.find((c) => c.slug === 'restauration')?.parentId,
+      ).toBeNull();
+      expect(before.find((c) => c.slug === 'maquis')?.parentId).toBe(
+        restauration,
+      );
+      await setActive('restauration', false);
+      try {
+        const after = await listed();
+        expect(after.map((c) => c.slug)).not.toContain('maquis');
+      } finally {
+        await setActive('restauration', true);
+      }
+    });
+
+    it('gives a subcategory the services of its parent', async () => {
+      const response = await http()
+        .get('/api/v1/services?category=mecanique-moto')
+        .expect(200);
+      const slugs = (
+        response.body as { services: { slug: string }[] }
+      ).services.map((s) => s.slug);
+      expect(slugs).toContain('reparation-moto');
+      expect(slugs).not.toContain('artisanat-couture');
+
+      await setActive('reparation', false);
+      try {
+        const hidden = await http()
+          .get('/api/v1/services?category=mecanique-moto')
+          .expect(200);
+        expect(hidden.body).toEqual({ services: [] });
+      } finally {
+        await setActive('reparation', true);
+      }
+    });
   });
 
   describe('GET /communes/locate', () => {
@@ -935,6 +1028,87 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
           account,
         ).expect(200);
         expect(await servicesOf(id)).toEqual([catalogue['artisanat-couture']]);
+      });
+
+      const subcategory = async (slug: string) =>
+        (
+          await db
+            .selectFrom('categories')
+            .select('id')
+            .where('slug', '=', slug)
+            .executeTakeFirstOrThrow()
+        ).id;
+
+      it('ticks the services of the parent for a subcategory, and keeps them within the same parent', async () => {
+        const id = await own();
+        await patch(
+          id,
+          { ...details(), categoryId: await subcategory('mecanique-moto') },
+          account,
+        ).expect(200);
+        await tick(id, [{ serviceId: catalogue['reparation-moto'] }]).expect(
+          200,
+        );
+        await tick(id, [{ serviceId: catalogue['artisanat-couture'] }]).expect(
+          400,
+        );
+        // To a sibling, then to the parent: same catalogue, ticks kept.
+        await patch(
+          id,
+          { ...details(), categoryId: await subcategory('garage-auto') },
+          account,
+        ).expect(200);
+        expect(await servicesOf(id)).toEqual([catalogue['reparation-moto']]);
+        await patch(id, details(), account).expect(200);
+        expect(await servicesOf(id)).toEqual([catalogue['reparation-moto']]);
+        // To a subcategory of another parent: dropped.
+        await patch(
+          id,
+          { ...details(), categoryId: await subcategory('couture') },
+          account,
+        ).expect(200);
+        expect(await servicesOf(id)).toEqual([]);
+      });
+
+      it('refuses a subcategory of another kind of listing, or of a withdrawn parent', async () => {
+        const id = await own();
+        const church = await patch(
+          id,
+          { ...details(), categoryId: await subcategory('eglise') },
+          account,
+        ).expect(400);
+        expect(Object.keys((church.body as { fields: object }).fields)).toEqual(
+          ['categoryId'],
+        );
+
+        await patch(
+          id,
+          { ...details(), categoryId: await subcategory('maquis') },
+          account,
+        ).expect(200);
+        await db
+          .updateTable('categories')
+          .set({ is_active: false })
+          .where('slug', '=', 'restauration')
+          .execute();
+        try {
+          await patch(
+            id,
+            { ...details(), categoryId: await subcategory('maquis') },
+            account,
+          ).expect(400);
+          // Nor can it be sent for validation in that category.
+          const refused = await submit(id, account).expect(422);
+          expect(
+            Object.keys((refused.body as { fields: object }).fields),
+          ).toContain('categoryId');
+        } finally {
+          await db
+            .updateTable('categories')
+            .set({ is_active: true })
+            .where('slug', '=', 'restauration')
+            .execute();
+        }
       });
 
       it('changes nothing under review nor on someone else’s listing, and reopens a rejected one', async () => {

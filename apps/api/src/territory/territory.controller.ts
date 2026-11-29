@@ -1,10 +1,17 @@
 import {
   BadRequestException,
+  CallHandler,
   Controller,
+  ExecutionContext,
   Get,
   Header,
+  Injectable,
+  NestInterceptor,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
+import type { Response } from 'express';
+import { Observable, tap } from 'rxjs';
 import type { EntityType } from '../database/database.types';
 import { readPoint } from '../listings/listing-input';
 import { TerritoryService } from './territory.service';
@@ -13,11 +20,35 @@ import { TerritoryService } from './territory.service';
  * Public reference data. Nothing personal: the communes, the commune of a GPS
  * point, and the categories.
  */
+
+/**
+ * The lists change rarely: kept 24 hours (contract §8), which saves mobile
+ * data on every visit. Express adds an ETag, so a browser asking again after
+ * that gets a 304 without the body. A change by the administrators therefore
+ * reaches a phone within a day.
+ */
+export const REFERENCE_CACHE = 'public, max-age=86400';
+
+/**
+ * Sets REFERENCE_CACHE once the answer is ready, not before like @Header:
+ * an error (a database outage) must never be kept for a day.
+ */
+@Injectable()
+export class ReferenceCacheInterceptor implements NestInterceptor {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const response = context.switchToHttp().getResponse<Response>();
+    return next
+      .handle()
+      .pipe(tap(() => response.setHeader('Cache-Control', REFERENCE_CACHE)));
+  }
+}
+
 @Controller()
 export class TerritoryController {
   constructor(private readonly territory: TerritoryService) {}
 
   @Get('communes')
+  @UseInterceptors(ReferenceCacheInterceptor)
   async communes() {
     return { communes: await this.territory.communes() };
   }
@@ -45,6 +76,7 @@ export class TerritoryController {
 
   /** GET /services?category=reparation: what a listing of it may offer. */
   @Get('services')
+  @UseInterceptors(ReferenceCacheInterceptor)
   async services(@Query('category') category: unknown) {
     if (typeof category !== 'string' || !/^[a-z0-9-]{1,80}$/.test(category)) {
       throw new BadRequestException({
@@ -55,6 +87,7 @@ export class TerritoryController {
   }
 
   @Get('categories')
+  @UseInterceptors(ReferenceCacheInterceptor)
   async categories(@Query('entityType') type: unknown) {
     const entityType: EntityType | undefined =
       type === 'BUSINESS' || type === 'COMMUNITY' ? type : undefined;
