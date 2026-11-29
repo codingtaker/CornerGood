@@ -95,19 +95,26 @@ describe("web app manifest", () => {
 /** RGBA of the pixel at (x, y), as fractions of the size. */
 function pixelAt(path: string, fx: number, fy: number): number[] {
   const { size, pixels } = decodePng(read(path));
-  const at = (Math.floor(fy * (size - 1)) * size + Math.floor(fx * (size - 1))) * 4;
+  const at =
+    (Math.floor(fy * (size - 1)) * size + Math.floor(fx * (size - 1))) * 4;
   return [...pixels.subarray(at, at + 4)];
 }
 
-const isOrange = ([r, g, b, a]: number[]) => a > 200 && r > 200 && g < 170 && b < 90;
+const isOrange = ([r, g, b, a]: number[]) =>
+  a > 200 && r > 200 && g < 170 && b < 90;
 
 describe("icon files", () => {
   it("are all there", () => {
-    for (const path of ICON_FILES) expect(read(path).length, path).toBeGreaterThan(0);
+    for (const path of ICON_FILES)
+      expect(read(path).length, path).toBeGreaterThan(0);
   });
 
   it("show the orange pin of the logo", () => {
-    for (const path of ["public/icons/icon-512.png", "public/icons/maskable-512.png", "src/app/apple-icon.png"]) {
+    for (const path of [
+      "public/icons/icon-512.png",
+      "public/icons/maskable-512.png",
+      "src/app/apple-icon.png",
+    ]) {
       // The left side of the pin's ring, at the height of its widest part.
       const { size, pixels } = decodePng(read(path));
       let orange = 0;
@@ -126,7 +133,8 @@ describe("icon files", () => {
     const notWhite: string[] = [];
     for (let y = 0; y < size; y += 1) {
       for (let x = 0; x < size; x += 1) {
-        if (Math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) <= 0.4) continue;
+        if (Math.hypot((x + 0.5) / size - 0.5, (y + 0.5) / size - 0.5) <= 0.4)
+          continue;
         outside += 1;
         const at = (y * size + x) * 4;
         if (pixels.readUInt32BE(at) !== 0xffffffff) notWhite.push(`${x},${y}`);
@@ -137,7 +145,9 @@ describe("icon files", () => {
   });
 
   it("are opaque for iPhone, transparent around the pin otherwise", () => {
-    expect(pixelAt("src/app/apple-icon.png", 0, 0)).toEqual([255, 255, 255, 255]);
+    expect(pixelAt("src/app/apple-icon.png", 0, 0)).toEqual([
+      255, 255, 255, 255,
+    ]);
     expect(pixelAt("public/icons/icon-512.png", 0, 0)[3]).toBe(0);
     expect(pixelAt("public/icons/icon-192.png", 0, 0)[3]).toBe(0);
   });

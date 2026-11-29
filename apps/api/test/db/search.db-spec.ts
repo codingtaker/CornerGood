@@ -21,6 +21,7 @@ import {
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
+import { SearchService } from '../../src/search/search.service';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -54,6 +55,8 @@ const FAR = { lat: HERE.lat + 0.018, lng: HERE.lng };
 interface Result {
   slug: string;
   name: string;
+  category: { slug: string; name: string; parentSlug: string | null };
+  openNow: boolean | null;
   matchedServices: string[];
   position: { lat: number; lng: number } | null;
   distanceMeters: number | null;
@@ -87,7 +90,8 @@ describeWithDatabase('public search', () => {
       commune?: string;
       served?: string[];
       services?: string[];
-      hours?: boolean;
+      /** true: Monday 08:00-18:00; or the hours themselves (ADR-062). */
+      hours?: boolean | Record<string, [string, string][]>;
       whatsapp?: boolean;
       photo?: MediaStatus;
     } = {},
@@ -109,7 +113,11 @@ describeWithDatabase('public search', () => {
         phone: '+22890000001',
         whatsapp: options.whatsapp ? '+22890000002' : null,
         opening_hours: options.hours
-          ? JSON.stringify({ mon: [['08:00', '18:00']] })
+          ? JSON.stringify(
+              options.hours === true
+                ? { mon: [['08:00', '18:00']] }
+                : options.hours,
+            )
           : null,
         publication_status: status,
         published_at: status === 'PUBLISHED' ? sql<Date>`now()` : null,
@@ -294,6 +302,111 @@ describeWithDatabase('public search', () => {
       'Le Palmier',
     ]);
     expect(names(await found({ q: 'maquis' }))).toEqual(['Chez Ama']);
+    // Each result names its first-level category, for its drawing.
+    const ama = (await found({ q: 'ama' })).data[0];
+    expect(ama.category).toEqual({
+      slug: 'maquis',
+      name: 'Maquis',
+      parentSlug: 'restauration',
+    });
+    const palmier = (await found({ q: 'palmier' })).data[0];
+    expect(palmier.category.parentSlug).toBeNull();
+  });
+
+  describe('open now (ADR-062, Lomé time)', () => {
+    const at = (iso: string) => {
+      app.get(SearchService).now = () => new Date(iso);
+    };
+    afterEach(() => {
+      app.get(SearchService).now = () => new Date();
+    });
+
+    beforeEach(async () => {
+      const day: [string, string][] = [
+        ['08:00', '12:00'],
+        ['14:00', '18:00'],
+      ];
+      await listing({ name: 'Journée', hours: { mon: day, tue: day } });
+      await listing({ name: 'Soir', hours: { mon: [['14:00', '24:00']] } });
+      await listing({ name: 'Fermé le lundi', hours: { mon: [], tue: day } });
+      await listing({ name: 'Mardi seulement', hours: { tue: day } });
+      await listing({ name: 'Sans horaires' });
+    });
+
+    const state = async (query: Record<string, string> = {}) =>
+      Object.fromEntries(
+        (await found({ category: 'reparation', ...query })).data.map((r) => [
+          r.name,
+          r.openNow,
+        ]),
+      );
+
+    it('tells which listings are open, closed or unknown at that moment', async () => {
+      at('2026-11-30T10:00:00Z'); // a Monday, 10:00 in Lomé
+      expect(await state()).toEqual({
+        Journée: true,
+        Soir: false,
+        'Fermé le lundi': false,
+        'Mardi seulement': null,
+        'Sans horaires': null,
+      });
+      at('2026-11-30T13:00:00Z'); // the midday break
+      expect((await state()).Journée).toBe(false);
+      at('2026-11-30T18:00:00Z'); // closing time: closed
+      expect(await state()).toMatchObject({ Journée: false, Soir: true });
+      at('2026-11-30T23:59:00Z'); // until midnight, "24:00"
+      expect((await state()).Soir).toBe(true);
+      at('2026-12-01T09:00:00Z'); // Tuesday
+      expect(await state()).toMatchObject({
+        'Fermé le lundi': true,
+        'Mardi seulement': true,
+        Soir: null,
+      });
+    });
+
+    it('keeps only the open ones with open=now', async () => {
+      at('2026-11-30T15:00:00Z');
+      expect(
+        names(await found({ category: 'reparation', open: 'now' })).sort(),
+      ).toEqual(['Journée', 'Soir']);
+      const page = await found({ category: 'reparation', open: 'now' });
+      expect(page.meta.total).toBe(2);
+    });
+  });
+
+  it('puts the nearest first with sort=distance, mobile activities last', async () => {
+    // Around a point of Golfe 2, which the mobile activity serves.
+    const centre = golfe2Point;
+    // The far one is more complete and wins on the score.
+    await listing({
+      id: FIRST_ID,
+      name: 'Loin et complet',
+      at: { lat: centre.lat + 0.018, lng: centre.lng },
+      commune: 'golfe-2',
+      hours: true,
+      whatsapp: true,
+      photo: 'APPROVED',
+      services: ['reparation-ecran-telephone'],
+    });
+    await listing({
+      id: LAST_ID,
+      name: 'Près',
+      at: { lat: centre.lat + 0.0018, lng: centre.lng },
+      commune: 'golfe-2',
+    });
+    await listing({ name: 'Se déplace', type: 'MOBILE', served: ['golfe-2'] });
+    const near = {
+      category: 'reparation',
+      lat: centre.lat,
+      lng: centre.lng,
+      radius: 5000,
+    };
+    expect(names(await found(near))[0]).toBe('Loin et complet');
+    expect(names(await found({ ...near, sort: 'distance' }))).toEqual([
+      'Près',
+      'Loin et complet',
+      'Se déplace',
+    ]);
   });
 
   it('names the services that answer the query', async () => {
@@ -534,6 +647,12 @@ describeWithDatabase('public search', () => {
     expect(first.meta).toEqual({ page: 1, limit: 2, total: 5 });
     const beyond = await found({ category: 'reparation', limit: 2, page: 4 });
     expect(beyond).toEqual({ data: [], meta: { page: 4, limit: 2, total: 5 } });
+  });
+
+  it('answers 400 for a distance sort without a position, or an unknown filter', async () => {
+    await search({ category: 'reparation', sort: 'distance' }).expect(400);
+    await search({ category: 'reparation', open: 'tomorrow' }).expect(400);
+    await search({ category: 'reparation', sort: 'name' }).expect(400);
   });
 
   it('answers 400 for an empty or invalid search', async () => {

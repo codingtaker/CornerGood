@@ -207,19 +207,28 @@ The commune found from the position is only proposed: the person confirms or cha
   - `entityType`;
   - `lat` and `lng` together, with `radius` (100 to 20000 m, default 3000);
   - `bbox` = `minLng,minLat,maxLng,maxLat`;
-  - `page` (1 to 50) and `limit` (1 to 50, default 20).
+  - `page` (1 to 50) and `limit` (1 to 50, default 20);
+  - filters, not criteria: `open=now` (open at this moment, by the opening hours, in Lomé time) and `sort=distance` (nearest first, needs `lat` and `lng`; mobile activities last).
+- **Each result** also gives `openNow` (`true`, `false`, or `null` when today's hours are unknown) and `category.parentSlug` (the first-level category of a subcategory, for its drawing).
 - **Words**: each word of `q` must be in the name, the category or an active service of the listing, without accents or case ("ecran" finds "Remplacement d'écran"). Short words such as "de" or "la" are dropped. Migration 0010 adds `search_fold()`, the SQL side of this folding.
 - **Places**: a fixed place is found within the radius of its point; a home by its sector centre or its commune; a mobile activity by the communes it serves (RM-023). `bbox` keeps only listings with a point.
 - **Score** (ADR-015, ADR-064): `0.40 × category + 0.30 × service + 0.20 × proximity + 0.10 × completeness`, computed in SQL before paging; ties go by `id`. Proximity is `1 − distance / radius`, or `0.5` for a mobile activity serving the place. Completeness counts a quarter each for an approved photo, opening hours, a service and a second contact. The weights are in `apps/api/src/search/search.service.ts`.
 - **What is read**: only what the public may see: `public_locations`, active services, approved photos. With a position, the answer is cached `private`, not `public`.
-- **Screens**:
-  - `/` (home): "Que cherchez-vous ?", activity, commune, "Autour de moi", then the categories to browse. Once an activity is chosen, a "Service" list offers its catalogue (`service=` in the address);
-  - `/recherche`: the same form and the results, 20 per page;
-  - `/recherche?…&vue=carte`: the same search on a map. It asks `/search` with the visible area (`bbox`, the best 50) each time the map stops moving, without the position or the page. A fixed place is a dot, a home its sector of about 550 m, and tapping one opens its card with "Voir la fiche". Mobile activities have no point and stay in the list. The map opens only when chosen: the tile server sees the area displayed.
+- **Screens** (ADR-066, "one icon = one action"):
+  - `/` (home): the logo, a large search field that suggests activities with their drawings as soon as two letters are typed, "Autour de moi" (the position, then the nearest first) with a commune list for those without GPS, the categories as picture cards, "À découvrir" (6 activities, the most complete first), the map, and the professionals' corner. A three-picture welcome shows once per phone (`localStorage`), skippable;
+  - `/recherche`: the full form (activity, commune, "Service" list once an activity is chosen), the filters "Ouvert maintenant" and "Le plus proche" as buttons that stay pressed, Liste / Carte, and the results as cards: photo or category drawing, name, category, place and distance, "Ouvert" / "Fermé", a "Voir" button. Without a search, the category cards;
+  - `/recherche?…&vue=carte`: the same search on a map. It asks `/search` with the visible area (`bbox`, the best 50) each time the map stops moving, without the position or the page. A fixed place shows the drawing of its category, a home its sector of about 550 m, and tapping one opens its card with "Voir la fiche". Mobile activities have no point and stay in the list. The map opens only when chosen: the tile server sees the area displayed;
+  - `/fiches/{slug}`: large squares Appeler, WhatsApp, Où ?, Horaires, Photos, Partager (the phone's share sheet, or the address copied), and "Ouvert · ferme à 18 h", worked out in the browser so that a copy kept offline tells the truth of the moment.
+  - A bar at the bottom of these pages: Accueil, Explorer, Carte, Profil (the professionals' space; visitors need no account).
 - **Position**: rounded to about 110 m in the address bar.
 - **Who asks the API**: the browser fetches the results through the `/api/v1` rewrite, so the API limits each visitor, not the web server.
 
 ## Visual identity
+
+- **Drawings** (`apps/web/src/components/category-art.tsx`): one original drawing per first-level category (cream disc, orange shapes, thick brown outline); a subcategory shows its category's, an unknown category the shop. The same drawing is used on the home page, in the results, on a listing and as a map marker. A test checks that every seeded category has its own.
+- **Icons** (`components/icon.tsx`): the actions (call, WhatsApp, search, share…), drawn for CornerGood on a 24-unit grid, in the colour of the text around them. No icon library.
+- **Words** of these screens: `apps/web/src/lib/ui-text.ts`, French only for now; English and Ewe will be objects of the same shape.
+- Ratings and prices are not shown: they are outside the MVP (ADR-002, ADR-025).
 
 Logo and palette proposed on 2026-11-29. The colours are in `apps/web/src/lib/brand.ts` and, for the pages, in `globals.css`; a test checks that the two agree.
 

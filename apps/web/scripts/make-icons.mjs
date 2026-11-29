@@ -33,11 +33,19 @@ const ICONS = {
   "public/icons/icon-512.png": { size: 512, height: 0.9, background: null },
   // Android crops it to its own shape, keeping at least the circle of
   // radius 0.4 around the centre: the pin stays inside it, on white.
-  "public/icons/maskable-512.png": { size: 512, height: 0.64, background: "white" },
+  "public/icons/maskable-512.png": {
+    size: 512,
+    height: 0.64,
+    background: "white",
+  },
   // iPhone rounds the corners itself and wants no transparency.
   "src/app/apple-icon.png": { size: 180, height: 0.78, background: "white" },
 };
-const FAVICON = { path: "src/app/favicon.ico", sizes: [16, 32, 48], height: 0.96 };
+const FAVICON = {
+  path: "src/app/favicon.ico",
+  sizes: [16, 32, 48],
+  height: 0.96,
+};
 const PAGE_LOGO = { path: "public/brand/logo.webp", width: 480 };
 
 export const ICON_FILES = [...Object.keys(ICONS), FAVICON.path, PAGE_LOGO.path];
@@ -46,7 +54,9 @@ async function loadSharp() {
   try {
     return createRequire(import.meta.url)("sharp");
   } catch {
-    throw new Error("sharp is missing: run npm install at the root (Next.js brings it).");
+    throw new Error(
+      "sharp is missing: run npm install at the root (Next.js brings it).",
+    );
   }
 }
 
@@ -61,7 +71,10 @@ async function cutSymbol(sharp) {
   const start = SYMBOL.seedY * W + SYMBOL.seedX;
   const stack = [start];
   keep[start] = 1;
-  let minX = W, maxX = 0, minY = H, maxY = 0;
+  let minX = W,
+    maxX = 0,
+    minY = H,
+    maxY = 0;
   while (stack.length > 0) {
     const p = stack.pop();
     const x = p % W;
@@ -86,7 +99,12 @@ async function cutSymbol(sharp) {
     if (keep[i]) data.copy(pixels, i * 4, i * 4, i * 4 + 4);
   }
   return sharp(pixels, { raw: { width: W, height: H, channels: 4 } })
-    .extract({ left: minX, top: minY, width: maxX - minX + 1, height: maxY - minY + 1 })
+    .extract({
+      left: minX,
+      top: minY,
+      width: maxX - minX + 1,
+      height: maxY - minY + 1,
+    })
     .png()
     .toBuffer();
 }
@@ -101,9 +119,10 @@ async function iconPixels(sharp, symbol, { size, height, background }) {
       width: size,
       height: size,
       channels: 4,
-      background: background === "white"
-        ? { r: 255, g: 255, b: 255, alpha: 1 }
-        : { r: 0, g: 0, b: 0, alpha: 0 },
+      background:
+        background === "white"
+          ? { r: 255, g: 255, b: 255, alpha: 1 }
+          : { r: 0, g: 0, b: 0, alpha: 0 },
     },
   })
     .composite([
@@ -162,7 +181,7 @@ export function encodePng(size, pixels) {
 export function decodePng(bytes) {
   const size = bytes.readUInt32BE(16);
   const idat = [];
-  for (let at = 8; at < bytes.length; ) {
+  for (let at = 8; at < bytes.length;) {
     const length = bytes.readUInt32BE(at);
     const type = bytes.toString("ascii", at + 4, at + 8);
     if (type === "IDAT") idat.push(bytes.subarray(at + 8, at + 8 + length));
@@ -171,8 +190,14 @@ export function decodePng(bytes) {
   const rows = inflateSync(Buffer.concat(idat));
   const pixels = Buffer.alloc(size * size * 4);
   for (let y = 0; y < size; y += 1) {
-    if (rows[y * (size * 4 + 1)] !== 0) throw new Error("unexpected PNG filter");
-    rows.copy(pixels, y * size * 4, y * (size * 4 + 1) + 1, (y + 1) * (size * 4 + 1));
+    if (rows[y * (size * 4 + 1)] !== 0)
+      throw new Error("unexpected PNG filter");
+    rows.copy(
+      pixels,
+      y * size * 4,
+      y * (size * 4 + 1) + 1,
+      (y + 1) * (size * 4 + 1),
+    );
   }
   return { size, pixels };
 }
@@ -205,7 +230,11 @@ export async function renderIcons() {
   }
   const favicons = [];
   for (const size of FAVICON.sizes) {
-    const pixels = await iconPixels(sharp, symbol, { size, height: FAVICON.height, background: null });
+    const pixels = await iconPixels(sharp, symbol, {
+      size,
+      height: FAVICON.height,
+      background: null,
+    });
     favicons.push({ size, png: encodePng(size, pixels) });
   }
   files[FAVICON.path] = encodeIco(favicons);

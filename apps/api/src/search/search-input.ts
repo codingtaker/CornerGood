@@ -76,6 +76,10 @@ export interface SearchQuery {
   /** The visitor's position, with the radius around it. */
   near: { point: Point; radiusMetres: number } | null;
   bbox: Bbox | null;
+  /** open=now: only listings open at this moment, by their opening hours. */
+  openNow: boolean;
+  /** sort=distance: nearest first instead of the score (needs a position). */
+  sortByDistance: boolean;
   page: number;
   limit: number;
 }
@@ -179,6 +183,14 @@ export function readSearchQuery(query: Record<string, unknown>): SearchQuery {
     }
   }
 
+  const open = one(query.open);
+  if (open && open !== 'now') problems.open = 'Seule valeur : now.';
+  const sort = one(query.sort);
+  if (sort && sort !== 'distance') problems.sort = 'Seule valeur : distance.';
+  else if (sort && !near && !problems.position) {
+    problems.sort = 'Le tri par distance demande une position (lat et lng).';
+  }
+
   const page = integer(one(query.page)) ?? 1;
   if (!(page >= 1 && page <= MAX_PAGE)) {
     problems.page = `Page de 1 à ${MAX_PAGE}.`;
@@ -207,6 +219,8 @@ export function readSearchQuery(query: Record<string, unknown>): SearchQuery {
     entityType,
     near,
     bbox,
+    openNow: open === 'now',
+    sortByDistance: sort === 'distance',
     page,
     limit,
   };

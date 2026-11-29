@@ -1,3 +1,4 @@
+import { artFor } from "@/components/category-art";
 import { circle } from "./map-shapes";
 import {
   countLabel,
@@ -57,6 +58,7 @@ export function mapQuery(criteria: SearchCriteria, bounds: Bounds): string {
     service: criteria.service,
     commune: criteria.commune,
     entityType: criteria.entityType,
+    open: criteria.open,
   };
   const base = searchQuery(rest);
   const area = `bbox=${encodeURIComponent(bboxParam(bounds))}&limit=${MAP_LIMIT}`;
@@ -72,7 +74,11 @@ export function toFeatures(results: SearchResult[]): {
   const sectors: GeoJSON.Feature[] = [];
   for (const result of results) {
     if (!result.position) continue;
-    const properties = { slug: result.slug };
+    // art: the drawing of its category, the marker of a fixed place.
+    const properties = {
+      slug: result.slug,
+      art: artFor(result.category.slug, result.category.parentSlug),
+    };
     if (result.locationType === "HOME_BASED") {
       sectors.push({
         ...circle(result.position, SECTOR_RADIUS_M),

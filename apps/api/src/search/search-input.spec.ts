@@ -1,4 +1,5 @@
 import { InvalidInputError } from '../auth/account-input';
+import { lomeMoment } from './search.service';
 import {
   DEFAULT_RADIUS_METRES,
   fold,
@@ -44,6 +45,8 @@ describe('search input (contract §4.1)', () => {
       entityType: null,
       near: null,
       bbox: null,
+      openNow: false,
+      sortByDistance: false,
       page: 1,
       limit: 20,
     });
@@ -133,5 +136,48 @@ describe('search input (contract §4.1)', () => {
     expect(readSearchQuery({ q: ['couture', 'garage'] }).words).toEqual([
       'couture',
     ]);
+  });
+
+  it('reads open=now and sort=distance, the latter only with a position', () => {
+    expect(readSearchQuery({ q: 'couture' })).toMatchObject({
+      openNow: false,
+      sortByDistance: false,
+    });
+    expect(readSearchQuery({ q: 'couture', open: 'now' }).openNow).toBe(true);
+    expect(
+      readSearchQuery({
+        q: 'couture',
+        lat: '6.13',
+        lng: '1.22',
+        sort: 'distance',
+      }).sortByDistance,
+    ).toBe(true);
+    expect(problems({ q: 'couture', sort: 'distance' })).toHaveProperty('sort');
+    expect(problems({ q: 'couture', open: 'yes' })).toHaveProperty('open');
+    expect(
+      problems({ q: 'couture', sort: 'name', lat: '6.13', lng: '1.22' }),
+    ).toHaveProperty('sort');
+  });
+
+  it('does not take open=now alone as a criterion', () => {
+    expect(problems({ open: 'now' })).toHaveProperty('q');
+  });
+});
+
+describe('lomeMoment', () => {
+  it('gives the day key and the time in Lomé (UTC)', () => {
+    expect(lomeMoment(new Date('2026-11-30T10:05:00Z'))).toEqual({
+      day: 'mon',
+      time: '10:05',
+    });
+    expect(lomeMoment(new Date('2026-12-06T23:59:00Z'))).toEqual({
+      day: 'sun',
+      time: '23:59',
+    });
+    // 00:30 in Paris on Monday is still Sunday 23:30 in Lomé.
+    expect(lomeMoment(new Date('2026-12-07T00:30:00+01:00'))).toEqual({
+      day: 'sun',
+      time: '23:30',
+    });
   });
 });

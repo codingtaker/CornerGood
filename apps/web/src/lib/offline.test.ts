@@ -49,7 +49,9 @@ describe("startServiceWorker", () => {
     const active = { postMessage: vi.fn() };
     stubWorker({
       register,
-      ready: Promise.resolve({ active } as unknown as ServiceWorkerRegistration),
+      ready: Promise.resolve({
+        active,
+      } as unknown as ServiceWorkerRegistration),
     });
     await startServiceWorker(true);
     expect(register).toHaveBeenCalledWith("/sw.js", { scope: "/" });

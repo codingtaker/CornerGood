@@ -3,25 +3,18 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SAVED_AT_HEADER, savedAtLabel } from "@/lib/offline";
+import { ResultCard } from "@/components/result-card";
 import {
   countLabel,
-  formatDistance,
   searchHref,
   type SearchCriteria,
   type SearchPage,
-  type SearchResult,
 } from "@/lib/search";
 
 type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "done"; page: SearchPage; savedAt: string | null };
-
-const WHERE_LABEL: Record<SearchResult["locationType"], string> = {
-  FIXED: "",
-  MOBILE: "Se déplace",
-  HOME_BASED: "À domicile",
-};
 
 /**
  * Asked from the browser, through the /api/v1 rewrite: the API then counts
@@ -135,58 +128,5 @@ export function SearchResults({
         </nav>
       )}
     </section>
-  );
-}
-
-function ResultCard({ result }: { result: SearchResult }) {
-  const where = WHERE_LABEL[result.locationType];
-  return (
-    <Link
-      href={`/fiches/${encodeURIComponent(result.slug)}`}
-      className="flex gap-3 rounded-md border border-foreground/15 p-3"
-    >
-      {result.coverPhotoUrl ? (
-        // Approved photos only; cached briefly, no next/image optimisation.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={result.coverPhotoUrl}
-          alt=""
-          loading="lazy"
-          className="h-20 w-20 shrink-0 rounded-md bg-foreground/5 object-cover"
-        />
-      ) : (
-        <div
-          aria-hidden
-          className="flex h-20 w-20 shrink-0 items-center justify-center rounded-md bg-accent/10 text-2xl font-bold text-accent"
-        >
-          {result.name.charAt(0).toUpperCase()}
-        </div>
-      )}
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-semibold">{result.name}</span>
-        <span className="text-sm">{result.category.name}</span>
-        {result.matchedServices.length > 0 && (
-          <span className="truncate text-sm text-accent">
-            {result.matchedServices.join(", ")}
-          </span>
-        )}
-        <span className="text-sm opacity-80">
-          {[
-            result.commune.name,
-            where,
-            result.distanceMeters !== null
-              ? `à ${formatDistance(result.distanceMeters)}`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-        {result.verificationStatus === "VERIFIED" && (
-          <span className="text-xs font-semibold text-green-800">
-            Vérifiée par l&apos;équipe
-          </span>
-        )}
-      </div>
-    </Link>
   );
 }

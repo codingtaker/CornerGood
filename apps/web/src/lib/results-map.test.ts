@@ -9,7 +9,8 @@ function result(overrides: Partial<SearchResult>): SearchResult {
     slug: "atelier",
     name: "Atelier",
     entityType: "BUSINESS",
-    category: { slug: "reparation", name: "Réparation" },
+    category: { slug: "reparation", name: "Réparation", parentSlug: null },
+    openNow: null,
     matchedServices: [],
     commune: { slug: "golfe-1", name: "Golfe 1" },
     locationType: "FIXED",
@@ -50,6 +51,15 @@ describe("results map", () => {
     );
   });
 
+  it("keeps the open-now filter on the map, but not the distance sort", () => {
+    expect(
+      mapQuery(
+        { q: "pain", open: true, lat: 6.1, lng: 1.2, sort: "distance" },
+        bounds,
+      ),
+    ).toBe("q=pain&open=now&bbox=1.2012%2C6.12%2C1.25%2C6.15&limit=50");
+  });
+
   it("draws a point for a place, a sector for a home, nothing if mobile", () => {
     const { points, sectors } = toFeatures([
       result({ slug: "fixe" }),
@@ -59,13 +69,33 @@ describe("results map", () => {
     expect(points.features).toEqual([
       {
         type: "Feature",
-        properties: { slug: "fixe" },
+        properties: { slug: "fixe", art: "repair" },
         geometry: { type: "Point", coordinates: [1.22, 6.13] },
       },
     ]);
     expect(sectors.features).toHaveLength(1);
-    expect(sectors.features[0].properties).toEqual({ slug: "domicile" });
+    expect(sectors.features[0].properties).toEqual({
+      slug: "domicile",
+      art: "repair",
+    });
     expect(sectors.features[0].geometry.type).toBe("Polygon");
+  });
+
+  it("marks a subcategory with the drawing of its category", () => {
+    const { points } = toFeatures([
+      result({
+        slug: "maquis",
+        category: {
+          slug: "maquis",
+          name: "Maquis",
+          parentSlug: "restauration",
+        },
+      }),
+    ]);
+    expect(points.features[0].properties).toEqual({
+      slug: "maquis",
+      art: "restaurant",
+    });
   });
 
   it("says how much of the area is shown", () => {

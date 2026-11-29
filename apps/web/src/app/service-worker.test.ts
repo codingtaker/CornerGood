@@ -9,12 +9,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const ORIGIN = "https://cornergood.test";
-const code = readFileSync(join(__dirname, "..", "..", "public", "sw.js"), "utf8");
+const code = readFileSync(
+  join(__dirname, "..", "..", "public", "sw.js"),
+  "utf8",
+);
 
 class FakeCache {
   entries = new Map<string, Response>();
   async match(key: Request | string) {
-    const hit = this.entries.get(typeof key === "string" ? new URL(key, ORIGIN).href : key.url);
+    const hit = this.entries.get(
+      typeof key === "string" ? new URL(key, ORIGIN).href : key.url,
+    );
     return hit ? hit.clone() : undefined;
   }
   async put(key: Request | string, response: Response) {
@@ -23,7 +28,9 @@ class FakeCache {
     this.entries.set(url, response);
   }
   async delete(key: Request | string) {
-    return this.entries.delete(typeof key === "string" ? new URL(key, ORIGIN).href : key.url);
+    return this.entries.delete(
+      typeof key === "string" ? new URL(key, ORIGIN).href : key.url,
+    );
   }
   async keys() {
     return [...this.entries.keys()].map((url) => new Request(url));
@@ -72,7 +79,8 @@ function load() {
     clients: { claim: async () => undefined },
   };
   const fetchFn = (input: Request | string) => {
-    const url = typeof input === "string" ? new URL(input, ORIGIN).href : input.url;
+    const url =
+      typeof input === "string" ? new URL(input, ORIGIN).href : input.url;
     fetched.push(url);
     return network(url);
   };
@@ -135,17 +143,25 @@ afterEach(() => {
 
 describe("public pages", () => {
   it("come from the network, and from the kept copy when offline, with its date", async () => {
-    expect(await (await page("/fiches/atelier-afi"))!.text()).toBe("network /fiches/atelier-afi");
+    expect(await (await page("/fiches/atelier-afi"))!.text()).toBe(
+      "network /fiches/atelier-afi",
+    );
 
     network = offline;
     const copy = (await page("/fiches/atelier-afi"))!;
     expect(await copy.text()).toBe("network /fiches/atelier-afi");
-    expect(copy.headers.get("x-cornergood-saved-at")).toBe("2026-11-29T10:00:00.000Z");
+    expect(copy.headers.get("x-cornergood-saved-at")).toBe(
+      "2026-11-29T10:00:00.000Z",
+    );
     // The page asks, once, whether it came from a copy.
-    expect(await message({ type: "copy-date", path: "/fiches/atelier-afi" })).toEqual({
+    expect(
+      await message({ type: "copy-date", path: "/fiches/atelier-afi" }),
+    ).toEqual({
       savedAt: "2026-11-29T10:00:00.000Z",
     });
-    expect(await message({ type: "copy-date", path: "/fiches/atelier-afi" })).toEqual({
+    expect(
+      await message({ type: "copy-date", path: "/fiches/atelier-afi" }),
+    ).toEqual({
       savedAt: null,
     });
   });
@@ -155,7 +171,9 @@ describe("public pages", () => {
     await page("/recherche?q=ecran");
     network = offline;
     expect(await (await page("/"))!.text()).toBe("network /");
-    expect(await (await page("/recherche?q=ecran"))!.text()).toBe("network /recherche");
+    expect(await (await page("/recherche?q=ecran"))!.text()).toBe(
+      "network /recherche",
+    );
     expect((await page("/recherche?q=pain"))!.status).toBe(503);
   });
 
@@ -174,7 +192,9 @@ describe("public pages", () => {
     network = async () => reply("Introuvable", { status: 404 });
     expect((await page("/fiches/atelier-afi"))!.status).toBe(404);
     network = offline;
-    expect(await (await page("/fiches/atelier-afi"))!.text()).toBe("Pas de connexion.");
+    expect(await (await page("/fiches/atelier-afi"))!.text()).toBe(
+      "Pas de connexion.",
+    );
   });
 
   it("fall back on the copy when the server fails", async () => {
@@ -206,7 +226,13 @@ describe("public pages", () => {
 });
 
 describe("pages that are never kept", () => {
-  it.each(["/pro", "/pro/fiches/12", "/admin/moderation", "/connexion", "/inscription"])(
+  it.each([
+    "/pro",
+    "/pro/fiches/12",
+    "/admin/moderation",
+    "/connexion",
+    "/inscription",
+  ])(
     "%s goes to the network, and offline shows the offline page",
     async (path) => {
       await page(path);
@@ -222,7 +248,9 @@ describe("pages that are never kept", () => {
     expect(fetched).toContain(`${ORIGIN}/_next/static/css/app-1a2b.css`);
     network = offline;
     expect(await (await page("/pro"))!.text()).toBe(OFFLINE_HTML);
-    expect(await (await request("/_next/static/css/app-1a2b.css"))!.text()).toBe("css");
+    expect(
+      await (await request("/_next/static/css/app-1a2b.css"))!.text(),
+    ).toBe("css");
   });
 });
 
@@ -238,11 +266,14 @@ describe("API answers", () => {
   it("keep the photos of a listing", async () => {
     await request("/api/v1/listings/atelier-afi/photos/7");
     network = offline;
-    expect((await request("/api/v1/listings/atelier-afi/photos/7"))!.ok).toBe(true);
+    expect((await request("/api/v1/listings/atelier-afi/photos/7"))!.ok).toBe(
+      true,
+    );
   });
 
   it("store nothing the API marks no-store", async () => {
-    network = async () => reply("{}", { headers: { "cache-control": "no-store" } });
+    network = async () =>
+      reply("{}", { headers: { "cache-control": "no-store" } });
     await request("/api/v1/search?q=ecran");
     network = offline;
     expect((await request("/api/v1/search?q=ecran"))!.type).toBe("error");
@@ -259,24 +290,40 @@ describe("API answers", () => {
   });
 
   it("lets other sites and other methods through untouched", async () => {
-    expect(await request("https://tile.openstreetmap.org/15/1/2.png")).toBeUndefined();
+    expect(
+      await request("https://tile.openstreetmap.org/15/1/2.png"),
+    ).toBeUndefined();
     // Even with the path of something this site keeps.
-    expect(await request("https://other.test/api/v1/search?q=ecran")).toBeUndefined();
-    expect(await request("https://other.test/_next/static/a.js")).toBeUndefined();
-    expect(await request("/api/v1/search?q=ecran", { method: "POST" })).toBeUndefined();
+    expect(
+      await request("https://other.test/api/v1/search?q=ecran"),
+    ).toBeUndefined();
+    expect(
+      await request("https://other.test/_next/static/a.js"),
+    ).toBeUndefined();
+    expect(
+      await request("/api/v1/search?q=ecran", { method: "POST" }),
+    ).toBeUndefined();
   });
 
   it("answer the reference lists from the copy, refreshed behind", async () => {
     await request("/api/v1/categories");
     network = async () => reply("new list");
-    expect(await (await request("/api/v1/categories"))!.text()).toBe("network /api/v1/categories");
-    expect(await (await request("/api/v1/categories"))!.text()).toBe("new list");
+    expect(await (await request("/api/v1/categories"))!.text()).toBe(
+      "network /api/v1/categories",
+    );
+    expect(await (await request("/api/v1/categories"))!.text()).toBe(
+      "new list",
+    );
   });
 });
 
 describe("Next.js files and versions", () => {
   it("keeps the logo and the icons for offline pages", async () => {
-    for (const path of ["/brand/logo.webp", "/icons/icon-192.png", "/favicon.ico"]) {
+    for (const path of [
+      "/brand/logo.webp",
+      "/icons/icon-192.png",
+      "/favicon.ico",
+    ]) {
       await request(path);
     }
     network = offline;
@@ -287,9 +334,9 @@ describe("Next.js files and versions", () => {
   it("serves the hashed files from the cache, without the network", async () => {
     await request("/_next/static/chunks/main-9f.js");
     network = offline;
-    expect(await (await request("/_next/static/chunks/main-9f.js"))!.text()).toBe(
-      "network /_next/static/chunks/main-9f.js",
-    );
+    expect(
+      await (await request("/_next/static/chunks/main-9f.js"))!.text(),
+    ).toBe("network /_next/static/chunks/main-9f.js");
   });
 
   it("caches the files of the first page, but only this site's Next.js files", async () => {

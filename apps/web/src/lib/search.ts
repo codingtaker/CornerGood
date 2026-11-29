@@ -5,7 +5,10 @@ export interface SearchResult {
   slug: string;
   name: string;
   entityType: EntityType;
-  category: { slug: string; name: string };
+  /** parentSlug: the first-level category of a subcategory (ADR-065). */
+  category: { slug: string; name: string; parentSlug: string | null };
+  /** Open at the time of the search; null when today's hours are unknown. */
+  openNow: boolean | null;
   matchedServices: string[];
   commune: { slug: string; name: string };
   locationType: "FIXED" | "MOBILE" | "HOME_BASED";
@@ -30,6 +33,10 @@ export interface SearchCriteria {
   entityType?: EntityType;
   lat?: number;
   lng?: number;
+  /** Only what is open at this moment (open=now). */
+  open?: true;
+  /** Nearest first (sort=distance); needs the position. */
+  sort?: "distance";
   page?: number;
   /** "map" shows the results on a map (vue=carte), otherwise a list. */
   view?: "map";
@@ -73,6 +80,10 @@ export function readCriteria(params: URLSearchParams): SearchCriteria {
     criteria.lat = lat;
     criteria.lng = lng;
   }
+  if (params.get("open") === "now") criteria.open = true;
+  if (params.get("sort") === "distance" && criteria.lat !== undefined) {
+    criteria.sort = "distance";
+  }
   const page = number(params.get("page"));
   if (page !== undefined && Number.isInteger(page) && page > 1) {
     criteria.page = page;
@@ -92,6 +103,10 @@ export function searchQuery(criteria: SearchCriteria): string {
   if (criteria.lat !== undefined && criteria.lng !== undefined) {
     params.set("lat", String(roundCoordinate(criteria.lat)));
     params.set("lng", String(roundCoordinate(criteria.lng)));
+  }
+  if (criteria.open) params.set("open", "now");
+  if (criteria.sort === "distance" && criteria.lat !== undefined) {
+    params.set("sort", "distance");
   }
   if (criteria.page && criteria.page > 1) {
     params.set("page", String(criteria.page));
