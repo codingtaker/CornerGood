@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SAVED_AT_HEADER, savedAtLabel } from "@/lib/offline";
 import {
   countLabel,
   formatDistance,
@@ -14,7 +15,7 @@ import {
 type State =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "done"; page: SearchPage };
+  | { kind: "done"; page: SearchPage; savedAt: string | null };
 
 const WHERE_LABEL: Record<SearchResult["locationType"], string> = {
   FIXED: "",
@@ -42,7 +43,12 @@ export function SearchResults({
       .then(async (response) => {
         const body: unknown = await response.json().catch(() => null);
         if (response.ok) {
-          setState({ kind: "done", page: body as SearchPage });
+          setState({
+            kind: "done",
+            page: body as SearchPage,
+            // Set when the service worker answered from its copy (offline).
+            savedAt: savedAtLabel(response.headers.get(SAVED_AT_HEADER)),
+          });
           return;
         }
         const message =
@@ -72,10 +78,16 @@ export function SearchResults({
   }
 
   const { data, meta } = state.page;
+  const copyNote = state.savedAt && (
+    <p role="status" className="text-sm text-amber-900">
+      Hors ligne : résultats enregistrés {state.savedAt}.
+    </p>
+  );
   const lastPage = Math.max(1, Math.ceil(meta.total / meta.limit));
   if (meta.total === 0) {
     return (
       <div aria-live="polite" className="flex flex-col gap-2">
+        {copyNote}
         <p className="font-semibold">Aucune activité trouvée.</p>
         <p className="text-sm opacity-80">
           Essayez un autre mot, une autre commune, ou retirez un critère.
@@ -86,6 +98,7 @@ export function SearchResults({
 
   return (
     <section aria-live="polite" className="flex flex-col gap-3">
+      {copyNote}
       <p className="text-sm opacity-80">{countLabel(meta.total)}</p>
       <ul className="flex flex-col gap-3">
         {data.map((result) => (
