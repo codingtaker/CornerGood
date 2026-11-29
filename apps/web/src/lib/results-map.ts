@@ -54,6 +54,7 @@ export function mapQuery(criteria: SearchCriteria, bounds: Bounds): string {
   const rest: SearchCriteria = {
     q: criteria.q,
     category: criteria.category,
+    service: criteria.service,
     commune: criteria.commune,
     entityType: criteria.entityType,
   };

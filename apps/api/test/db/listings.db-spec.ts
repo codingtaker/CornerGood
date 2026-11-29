@@ -164,6 +164,33 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
       expect(categories.length).toBeGreaterThan(0);
       expect(categories.every((c) => c.applicableTo !== 'BUSINESS')).toBe(true);
     });
+
+    it('lets the lists be kept a day, and answers 304 when they have not changed (§8)', async () => {
+      for (const path of [
+        '/api/v1/categories',
+        '/api/v1/communes',
+        '/api/v1/services?category=reparation',
+      ]) {
+        const first = await http()
+          .get(path)
+          .expect(200)
+          .expect('Cache-Control', 'public, max-age=86400');
+        const etag = first.headers.etag as string | undefined;
+        expect(etag).toBeDefined();
+        await http()
+          .get(path)
+          .set('If-None-Match', etag as string)
+          .expect(304);
+      }
+      // An error, and the commune of a position, are never kept.
+      await http()
+        .get('/api/v1/services')
+        .expect(400)
+        .expect('Cache-Control', 'no-store');
+      await http()
+        .get('/api/v1/communes/locate?lat=6.17&lng=1.21')
+        .expect('Cache-Control', 'no-store');
+    });
   });
 
   describe('subcategories (ADR-065)', () => {

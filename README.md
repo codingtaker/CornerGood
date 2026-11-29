@@ -91,10 +91,12 @@ The API refuses to start in production when `DATABASE_URL` connects with adminis
 
 | Route (`/api/v1`) | Access | Effect |
 |---|---|---|
-| `GET /communes` | public | The 13 communes, to choose one from a list (ADR-044) |
+| `GET /communes` | public, kept 24 h | The 13 communes, to choose one from a list (ADR-044) |
 | `GET /communes/locate?lat=&lng=` | public, not cached | The commune whose official boundary covers the point (`inside`); else the nearest within 50 m, for a GPS fix just outside Grand Lomé (`nearby`); else `null` |
-| `GET /categories?entityType=BUSINESS\|COMMUNITY` | public | Active categories of one kind of listing, in two levels: each has `parentId`, `null` at the first level |
-| `GET /services?category=reparation` | public | Active services of one category, by name |
+| `GET /categories?entityType=BUSINESS\|COMMUNITY` | public, kept 24 h | Active categories of one kind of listing, in two levels: each has `parentId`, `null` at the first level |
+| `GET /services?category=reparation` | public, kept 24 h | Active services of one category, by name (for a subcategory, those of its parent) |
+
+The three lists are sent with `Cache-Control: public, max-age=86400` and an `ETag` (contract §8): a phone keeps them a day, then gets a `304` without the body if nothing changed. The header is set only on success, never on an error.
 
 A listing is created as a **draft** from `/pro/fiches/nouvelle`, in three ways:
 
@@ -211,7 +213,7 @@ The commune found from the position is only proposed: the person confirms or cha
 - **Score** (ADR-015, ADR-064): `0.40 × category + 0.30 × service + 0.20 × proximity + 0.10 × completeness`, computed in SQL before paging; ties go by `id`. Proximity is `1 − distance / radius`, or `0.5` for a mobile activity serving the place. Completeness counts a quarter each for an approved photo, opening hours, a service and a second contact. The weights are in `apps/api/src/search/search.service.ts`.
 - **What is read**: only what the public may see: `public_locations`, active services, approved photos. With a position, the answer is cached `private`, not `public`.
 - **Screens**:
-  - `/` (home): "Que cherchez-vous ?", activity, commune, "Autour de moi", then the categories to browse;
+  - `/` (home): "Que cherchez-vous ?", activity, commune, "Autour de moi", then the categories to browse. Once an activity is chosen, a "Service" list offers its catalogue (`service=` in the address);
   - `/recherche`: the same form and the results, 20 per page;
   - `/recherche?…&vue=carte`: the same search on a map. It asks `/search` with the visible area (`bbox`, the best 50) each time the map stops moving, without the position or the page. A fixed place is a dot, a home its sector of about 550 m, and tapping one opens its card with "Voir la fiche". Mobile activities have no point and stay in the list. The map opens only when chosen: the tile server sees the area displayed.
 - **Position**: rounded to about 110 m in the address bar.

@@ -31,8 +31,27 @@ const communes = [
   { id: "k1", slug: "golfe-1", name: "Golfe 1", prefecture: "Golfe" },
 ];
 
+const catalogue = {
+  services: [
+    { id: "s1", slug: "reparation-moto", name: "Mécanique moto" },
+    {
+      id: "s2",
+      slug: "reparation-ecran-telephone",
+      name: "Écran de téléphone",
+    },
+  ],
+};
+
 describe("SearchForm", () => {
-  beforeEach(() => push.mockReset());
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    push.mockReset();
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify(catalogue))),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+  });
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -50,6 +69,45 @@ describe("SearchForm", () => {
     expect(push).toHaveBeenCalledWith(
       "/recherche?q=%C3%A9cran&commune=golfe-1",
     );
+  });
+
+  it("offers the services of the chosen activity, and searches by one", async () => {
+    render(<SearchForm categories={categories} communes={communes} />);
+    expect(screen.queryByLabelText("Service")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Activité"), {
+      target: { value: "mecanique-moto" },
+    });
+    const list = await screen.findByLabelText("Service");
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/v1/services?category=mecanique-moto",
+    );
+    fireEvent.change(list, { target: { value: "reparation-moto" } });
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+    expect(push).toHaveBeenCalledWith(
+      "/recherche?category=mecanique-moto&service=reparation-moto",
+    );
+  });
+
+  it("drops the service when the activity changes", async () => {
+    render(
+      <SearchForm
+        categories={categories}
+        communes={communes}
+        initial={{ category: "reparation", service: "reparation-moto" }}
+      />,
+    );
+    const list = await screen.findByLabelText<HTMLSelectElement>("Service");
+    expect(list.value).toBe("reparation-moto");
+    fireEvent.change(screen.getByLabelText("Activité"), {
+      target: { value: "mecanique-moto" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+    expect(push).toHaveBeenCalledWith("/recherche?category=mecanique-moto");
+    // No activity, no service list.
+    fireEvent.change(screen.getByLabelText("Activité"), {
+      target: { value: "" },
+    });
+    expect(screen.queryByLabelText("Service")).toBeNull();
   });
 
   it("asks for something to look for instead of an empty search", () => {

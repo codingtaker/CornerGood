@@ -41,6 +41,18 @@ describe("search criteria", () => {
     expect(searchHref({})).toBe("/recherche");
   });
 
+  it("keeps the service after the activity", () => {
+    expect(
+      readCriteria(
+        new URLSearchParams("service=reparation-moto&category=reparation"),
+      ),
+    ).toEqual({ category: "reparation", service: "reparation-moto" });
+    expect(
+      searchHref({ service: "reparation-moto", category: "reparation" }),
+    ).toBe("/recherche?category=reparation&service=reparation-moto");
+    expect(hasCriterion({ service: "reparation-moto" })).toBe(true);
+  });
+
   it("keeps the map view in the address, last", () => {
     expect(readCriteria(new URLSearchParams("vue=carte&q=garage"))).toEqual({
       q: "garage",
