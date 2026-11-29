@@ -24,6 +24,8 @@ export interface SearchPage {
 export interface SearchCriteria {
   q?: string;
   category?: string;
+  /** A service of the catalogue; meaningful with its category. */
+  service?: string;
   commune?: string;
   entityType?: EntityType;
   lat?: number;
@@ -57,7 +59,7 @@ export function readCriteria(params: URLSearchParams): SearchCriteria {
   const criteria: SearchCriteria = {};
   const q = params.get("q")?.trim();
   if (q) criteria.q = q.slice(0, MAX_QUERY_LENGTH);
-  for (const key of ["category", "commune"] as const) {
+  for (const key of ["category", "service", "commune"] as const) {
     const value = params.get(key)?.trim();
     if (value) criteria[key] = value;
   }
@@ -84,6 +86,7 @@ export function searchQuery(criteria: SearchCriteria): string {
   const params = new URLSearchParams();
   if (criteria.q) params.set("q", criteria.q);
   if (criteria.category) params.set("category", criteria.category);
+  if (criteria.service) params.set("service", criteria.service);
   if (criteria.commune) params.set("commune", criteria.commune);
   if (criteria.entityType) params.set("entityType", criteria.entityType);
   if (criteria.lat !== undefined && criteria.lng !== undefined) {
@@ -107,6 +110,7 @@ export function hasCriterion(criteria: SearchCriteria): boolean {
   return Boolean(
     (criteria.q && criteria.q.length >= MIN_QUERY_LENGTH) ||
     criteria.category ||
+    criteria.service ||
     criteria.commune ||
     criteria.entityType ||
     criteria.lat !== undefined,

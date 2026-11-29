@@ -48,12 +48,14 @@ const categories: Category[] = [
     slug: "reparation",
     name: "Réparation",
     applicableTo: "BUSINESS",
+    parentId: null,
   },
   {
     id: "cat-ecole",
     slug: "etablissement-scolaire",
     name: "École",
     applicableTo: "COMMUNITY",
+    parentId: null,
   },
 ];
 

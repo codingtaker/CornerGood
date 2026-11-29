@@ -32,11 +32,18 @@ describe("results map", () => {
   it("keeps the criteria but not the position nor the page", () => {
     expect(
       mapQuery(
-        { q: "écran", category: "reparation", lat: 6.1, lng: 1.2, page: 3 },
+        {
+          q: "écran",
+          category: "reparation",
+          service: "reparation-ecran-telephone",
+          lat: 6.1,
+          lng: 1.2,
+          page: 3,
+        },
         bounds,
       ),
     ).toBe(
-      "q=%C3%A9cran&category=reparation&bbox=1.2012%2C6.12%2C1.25%2C6.15&limit=50",
+      "q=%C3%A9cran&category=reparation&service=reparation-ecran-telephone&bbox=1.2012%2C6.12%2C1.25%2C6.15&limit=50",
     );
     expect(mapQuery({}, bounds)).toBe(
       "bbox=1.2012%2C6.12%2C1.25%2C6.15&limit=50",

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { firstLevel } from "@/lib/categories";
 import type { Category } from "@/lib/listings";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
 import { searchHref } from "@/lib/search";
@@ -18,10 +19,12 @@ export default async function HomePage() {
     loadCategories(),
     loadCommunes(),
   ]);
-  const business = categories.filter(
+  // The links name first-level categories; the search takes in their
+  // subcategories (ADR-065).
+  const business = firstLevel(categories).filter(
     (category) => category.applicableTo !== "COMMUNITY",
   );
-  const community = categories.filter(
+  const community = firstLevel(categories).filter(
     (category) => category.applicableTo !== "BUSINESS",
   );
 

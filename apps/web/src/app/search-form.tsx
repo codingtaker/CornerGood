@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { capturePosition } from "@/lib/geolocation";
-import type { Category, Commune } from "@/lib/listings";
+import { CategoryOptions } from "./category-options";
+import type { CatalogueService, Category, Commune } from "@/lib/listings";
 import {
   hasCriterion,
   MAX_QUERY_LENGTH,
@@ -27,6 +28,12 @@ export function SearchForm({
   const router = useRouter();
   const [q, setQ] = useState(initial.q ?? "");
   const [category, setCategory] = useState(initial.category ?? "");
+  const [service, setService] = useState(initial.service ?? "");
+  // The catalogue of the chosen activity, with the activity it was read for.
+  const [catalogue, setCatalogue] = useState<{
+    category: string;
+    services: CatalogueService[];
+  } | null>(null);
   const [commune, setCommune] = useState(initial.commune ?? "");
   const [position, setPosition] = useState(
     initial.lat !== undefined && initial.lng !== undefined
@@ -36,10 +43,33 @@ export function SearchForm({
   const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  // Services belong to the activity (ADR-006, ADR-065): read again when it
+  // changes. The API lets the browser keep the list a day (§8).
+  useEffect(() => {
+    if (!category) return;
+    const controller = new AbortController();
+    fetch(`/api/v1/services?category=${encodeURIComponent(category)}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const body = (await response.json()) as {
+          services: CatalogueService[];
+        };
+        setCatalogue({ category, services: body.services });
+      })
+      // Without the list, the search still works by activity.
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [category]);
+  const services =
+    category && catalogue?.category === category ? catalogue.services : [];
+
   function criteria(near = position): SearchCriteria {
     return {
       q: q.trim() || undefined,
       category: category || undefined,
+      service: (category && service) || undefined,
       commune: commune || undefined,
       entityType: initial.entityType,
       view: initial.view,
@@ -99,15 +129,19 @@ export function SearchForm({
           <span>Activité</span>
           <select
             value={category}
-            onChange={(event) => setCategory(event.target.value)}
+            onChange={(event) => {
+              setCategory(event.target.value);
+              // A service of the old activity means nothing in the new one.
+              setService("");
+            }}
             className="rounded-md border border-foreground/20 px-2 py-2"
           >
             <option value="">Toutes</option>
-            {categories.map((item) => (
-              <option key={item.slug} value={item.slug}>
-                {item.name}
-              </option>
-            ))}
+            <CategoryOptions
+              categories={categories}
+              value="slug"
+              wholeLabel={(name) => `Toute la catégorie ${name}`}
+            />
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -126,6 +160,24 @@ export function SearchForm({
           </select>
         </label>
       </div>
+
+      {services.length > 0 && (
+        <label className="flex flex-col gap-1 text-sm">
+          <span>Service</span>
+          <select
+            value={service}
+            onChange={(event) => setService(event.target.value)}
+            className="rounded-md border border-foreground/20 px-2 py-2"
+          >
+            <option value="">Tous les services</option>
+            {services.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {position && (
         <p className="flex items-center justify-between rounded-md bg-accent/10 px-3 py-2 text-sm">

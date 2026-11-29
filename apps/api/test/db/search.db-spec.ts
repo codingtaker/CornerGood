@@ -108,7 +108,9 @@ describeWithDatabase('public search', () => {
         description: 'Une activité du quartier.',
         phone: '+22890000001',
         whatsapp: options.whatsapp ? '+22890000002' : null,
-        opening_hours: options.hours ? { mon: [['08:00', '18:00']] } : null,
+        opening_hours: options.hours
+          ? JSON.stringify({ mon: [['08:00', '18:00']] })
+          : null,
         publication_status: status,
         published_at: status === 'PUBLISHED' ? sql<Date>`now()` : null,
       })
@@ -275,6 +277,23 @@ describeWithDatabase('public search', () => {
     expect(names(await found({ q: 'boutique' }))).toEqual(['Boutique Ama']);
     // Every word must be found somewhere in the listing.
     expect(names(await found({ q: 'ecran boutique' }))).toEqual([]);
+  });
+
+  it('finds the subcategories of a first-level category (ADR-065)', async () => {
+    await listing({ name: 'Chez Ama', category: 'maquis' });
+    await listing({ name: 'Le Palmier', category: 'restauration' });
+    await listing({ name: 'Atelier Kossi' });
+    expect(names(await found({ category: 'restauration' })).sort()).toEqual([
+      'Chez Ama',
+      'Le Palmier',
+    ]);
+    expect(names(await found({ category: 'maquis' }))).toEqual(['Chez Ama']);
+    // The parent's name counts for the words.
+    expect(names(await found({ q: 'restauration' })).sort()).toEqual([
+      'Chez Ama',
+      'Le Palmier',
+    ]);
+    expect(names(await found({ q: 'maquis' }))).toEqual(['Chez Ama']);
   });
 
   it('names the services that answer the query', async () => {
