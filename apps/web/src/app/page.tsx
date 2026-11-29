@@ -28,7 +28,17 @@ export default async function HomePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold text-accent">CornerGood</h1>
+        <h1>
+          {/* The logo, made from brand/ by scripts/make-icons.mjs. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo.webp"
+            alt="CornerGood"
+            width={480}
+            height={346}
+            className="mx-auto h-auto w-60"
+          />
+        </h1>
         <p className="text-lg">
           Trouvez les activités, artisans et services de proximité du Grand
           Lomé.

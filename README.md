@@ -210,11 +210,21 @@ The commune found from the position is only proposed: the person confirms or cha
 - **Position**: rounded to about 110 m in the address bar.
 - **Who asks the API**: the browser fetches the results through the `/api/v1` rewrite, so the API limits each visitor, not the web server.
 
+## Visual identity
+
+Logo and palette proposed on 2026-11-29. The colours are in `apps/web/src/lib/brand.ts` and, for the pages, in `globals.css`; a test checks that the two agree.
+
+| Colour | Value | Used for |
+|---|---|---|
+| Logo orange (`brand`) | `#F97316` | Logo, icons, app bar, light backgrounds, map fills. Never text: 2.8:1 on white |
+| Dark orange (`accent`) | `#C2410C` | Buttons (white text), links, map markers: 5.2:1 on white, above the 4.5:1 WCAG asks for text |
+| Brown (`brown`) | `#542B1C` | Headings (`h1`, `h2`): 12:1 |
+
 ## Installing on a phone
 
-- **Manifest**: `apps/web/src/app/manifest.ts`, served at `/manifest.webmanifest`. It opens the app full screen (`standalone`) on the home page, which needs no sign-in, with the orange of the site (`src/lib/brand.ts`, the same values as `globals.css`).
+- **Manifest**: `apps/web/src/app/manifest.ts`, served at `/manifest.webmanifest`. It opens the app full screen (`standalone`) on the home page, which needs no sign-in, with the orange of the logo.
 - **Installing**: Chrome on Android offers "Installer l'application" or "Ajouter à l'écran d'accueil". On an iPhone, use Safari's "Partager" menu, then "Sur l'écran d'accueil". Both need HTTPS, except on `localhost`.
-- **Icons**: a white pin on orange, drawn by `apps/web/scripts/make-icons.mjs` with no image library: 192 and 512 px, a 512 px maskable icon that Android crops to its own shape, a 180 px icon for iPhone, `icon.svg`, and a 16/32/48 px favicon. After changing the drawing, run `node scripts/make-icons.mjs` in `apps/web`; a test fails while the files and the drawing differ.
+- **Icons**: the logo's symbol (the pin with the shop), made by `apps/web/scripts/make-icons.mjs` from `apps/web/brand/cornergood-logo.webp`: 192 and 512 px on a transparent background, a 512 px maskable icon on white that Android crops to its own shape, a 180 px icon for iPhone, and a 16/32/48 px favicon. The script also makes `public/brand/logo.webp`, the whole logo shown on the home page (480 px wide, about 40 kB). It uses sharp, which Next.js installs. After changing the logo, run `node scripts/make-icons.mjs` in `apps/web`. The tests check the sizes, the transparency, and that the maskable pin stays inside the part Android keeps.
 
 ## Offline mode
 

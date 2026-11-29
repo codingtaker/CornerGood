@@ -275,6 +275,15 @@ describe("API answers", () => {
 });
 
 describe("Next.js files and versions", () => {
+  it("keeps the logo and the icons for offline pages", async () => {
+    for (const path of ["/brand/logo.webp", "/icons/icon-192.png", "/favicon.ico"]) {
+      await request(path);
+    }
+    network = offline;
+    expect((await request("/brand/logo.webp"))!.ok).toBe(true);
+    expect((await request("/icons/icon-192.png"))!.ok).toBe(true);
+  });
+
   it("serves the hashed files from the cache, without the network", async () => {
     await request("/_next/static/chunks/main-9f.js");
     network = offline;
