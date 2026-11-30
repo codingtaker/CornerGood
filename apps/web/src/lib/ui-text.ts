@@ -3,8 +3,9 @@
  * English, the same shape for both (UiText): the components never hold a
  * sentence, they ask this file. Ewe will be one more object of this shape.
  * Short words on purpose: each sits next to an icon that already says most
- * of it. The professionals' space, the back-office and the API messages stay
- * in French for now.
+ * of it. The professionals' space and the back-office stay in French, by
+ * decision (ADR-067): their users are the professionals and the team in
+ * Lomé. The API messages are French too (ADR-056).
  */
 
 import type { Day } from "./listings";
