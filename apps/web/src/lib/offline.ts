@@ -9,7 +9,15 @@ export const SAVED_AT_HEADER = "x-cornergood-saved-at";
  * "le 28/11 à 14:05", in Lomé time (UTC, no daylight saving), or null when
  * the date cannot be read.
  */
-export function savedAtLabel(iso: string | null | undefined): string | null {
+export function savedAtLabel(
+  iso: string | null | undefined,
+  when: (day: string, month: string, hour: string, minute: string) => string = (
+    day,
+    month,
+    hour,
+    minute,
+  ) => `le ${day}/${month} à ${hour}:${minute}`,
+): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
@@ -21,7 +29,12 @@ export function savedAtLabel(iso: string | null | undefined): string | null {
     timeZone: "Africa/Lome",
   }).formatToParts(date);
   const part = (type: string) => parts.find((p) => p.type === type)?.value;
-  return `le ${part("day")}/${part("month")} à ${part("hour")}:${part("minute")}`;
+  return when(
+    part("day") ?? "",
+    part("month") ?? "",
+    part("hour") ?? "",
+    part("minute") ?? "",
+  );
 }
 
 /**

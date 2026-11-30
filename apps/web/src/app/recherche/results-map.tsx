@@ -9,7 +9,9 @@ import {
   artSvg,
   type ArtKey,
 } from "@/components/category-art";
+import { useUi } from "@/components/lang-provider";
 import { ACCENT, BRAND_ORANGE } from "@/lib/brand";
+import { categoryName, type UiText } from "@/lib/ui-text";
 import { MAP_ATTRIBUTION, TILES_URL } from "@/lib/map-tiles";
 import { setWorkerUrl } from "@/lib/maplibre-worker";
 import {
@@ -39,7 +41,7 @@ async function markerImage(key: ArtKey): Promise<HTMLImageElement> {
 }
 
 /** The card of a tapped listing, built from nodes: names are never parsed as HTML. */
-function card(result: SearchResult): HTMLElement {
+function card(result: SearchResult, ui: UiText): HTMLElement {
   const box = document.createElement("div");
   box.className = "flex flex-col gap-0.5 text-sm";
   // The drawing of its category: a constant of category-art.tsx.
@@ -53,15 +55,15 @@ function card(result: SearchResult): HTMLElement {
   name.textContent = result.name;
   const what = document.createElement("span");
   what.textContent = [
-    result.category.name,
+    categoryName(ui, result.category),
     result.commune.name,
-    result.locationType === "HOME_BASED" ? "À domicile (secteur)" : "",
+    result.locationType === "HOME_BASED" ? ui.map.homeSector : "",
   ]
     .filter(Boolean)
     .join(" · ");
   const link = document.createElement("a");
   link.href = `/fiches/${encodeURIComponent(result.slug)}`;
-  link.textContent = "Voir la fiche";
+  link.textContent = ui.map.see;
   link.className = "font-semibold text-accent underline";
   box.append(art, name, what, link);
   return box;
@@ -77,6 +79,7 @@ function card(result: SearchResult): HTMLElement {
  * when the visitor chooses it.
  */
 export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
+  const ui = useUi();
   const container = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "loading" });
@@ -173,19 +176,19 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                   kind: "error",
                   text:
                     (body as { message?: string } | null)?.message ??
-                    "La recherche n'a pas abouti. Réessayez dans un instant.",
+                    ui.results.failed,
                 });
                 return;
               }
               const page = body as SearchPage;
               draw(page);
-              setStatus({ kind: "done", text: mapStatus(page) });
+              setStatus({ kind: "done", text: mapStatus(page, ui) });
             })
             .catch((error: unknown) => {
               if ((error as Error).name === "AbortError") return;
               setStatus({
                 kind: "error",
-                text: "Pas de connexion. Vérifiez le réseau, puis réessayez.",
+                text: ui.results.offline,
               });
             });
         };
@@ -238,7 +241,7 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
             if (!result) return;
             new maplibre.Popup({ closeButton: true, maxWidth: "240px" })
               .setLngLat(event.lngLat)
-              .setDOMContent(card(result))
+              .setDOMContent(card(result, ui))
               .addTo(current);
           });
           current.on("mouseenter", layer, () => {
@@ -258,15 +261,10 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
       request?.abort();
       map?.remove();
     };
-  }, [criteria]);
+  }, [criteria, ui]);
 
   if (failed) {
-    return (
-      <p role="alert">
-        La carte ne peut pas s&apos;afficher sur cet appareil ou sans réseau.
-        Utilisez la liste.
-      </p>
-    );
+    return <p role="alert">{ui.map.failed}</p>;
   }
 
   return (
@@ -274,21 +272,17 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
       <div
         ref={container}
         role="region"
-        aria-label="Carte des résultats"
+        aria-label={ui.map.label}
         className="h-[60dvh] min-h-80 w-full overflow-hidden rounded-2xl border border-line"
       />
       <p
         aria-live="polite"
         role={status.kind === "error" ? "alert" : undefined}
-        className={`text-sm ${status.kind === "error" ? "text-red-700" : ""}`}
+        className={`text-sm ${status.kind === "error" ? "text-danger" : ""}`}
       >
-        {status.kind === "loading" ? "Recherche dans la zone…" : status.text}
+        {status.kind === "loading" ? ui.map.loading : status.text}
       </p>
-      <p className="text-xs text-muted">
-        Dessin de l&apos;activité : lieu fixe. Cercle : activité à domicile,
-        montrée par son secteur. Les activités qui se déplacent
-        n&apos;apparaissent que dans la liste.
-      </p>
+      <p className="text-xs text-muted">{ui.map.legend}</p>
     </section>
   );
 }

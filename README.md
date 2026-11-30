@@ -241,6 +241,19 @@ Logo and palette proposed on 2026-11-29. The colours are in `apps/web/src/lib/br
 | Dark orange (`accent`) | `#C2410C` | Buttons (white text), links, map markers: 5.2:1 on white, above the 4.5:1 WCAG asks for text |
 | Brown (`brown`) | `#542B1C` | Headings (`h1`, `h2`): 12:1 |
 
+## Language and themes
+
+Both are chosen in **Réglages / Settings**, at the top of the home page and of the inner pages (ADR-067, proposed).
+
+- **Language**: French (default) or English. The choice is a cookie, `cornergood-lang`, kept a year. The server reads it (`apps/web/src/lib/lang.ts`) and writes the page in that language; components drawn in the browser get it through `LangProvider` and `useUi()`. All the words are in `apps/web/src/lib/ui-text.ts`, one object per language with the same keys (a test checks it); Ewe will be one more object.
+  - Translated: what a visitor sees: the home page, search, map, listing page, report form, first-visit welcome, offline banner, and the names of the 19 first-level categories. Times, distances and dates follow the language (`14 h 30` / `14:30`, `1,2 km` / `1.2 km`).
+  - Still in French: the professionals' space, the back-office, the messages of the API (ADR-056), and the names of subcategories and services, which are data.
+  - The offline page is written in both languages, since it is kept once for every visit. A page kept offline stays in the language it was seen in.
+- **Theme**: light, dark, or system (the phone's setting, the default). Kept on the phone (`localStorage`, `apps/web/src/lib/theme.ts`) and applied by a small script in `<head>` before the page is drawn, so a dark choice never flashes light.
+  - The dark theme is soft: a warm near-black `#191512` (never pure black), a cream text `#ECE3DB` (never pure white), a toned-down orange `#E8955C` with dark text on its buttons, light map tiles dimmed to 80 %.
+  - Every colour is a variable of `globals.css` (`--muted`, `--on-accent`, `--ok`, `--danger`, `--warn`, `--cream`, `--deep`…), with a value per theme; the screens use no fixed colour. `globals.test.ts` computes the contrast of every text on its background in both themes: 4.5:1 at least, and the brown lines of the drawings 3:1 on their disc, which stays light.
+  - The logo, whose letters are brown, sits on a light plate in the dark theme.
+
 ## Installing on a phone
 
 - **Manifest**: `apps/web/src/app/manifest.ts`, served at `/manifest.webmanifest`. It opens the app full screen (`standalone`) on the home page, which needs no sign-in, with the orange of the logo.

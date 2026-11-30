@@ -65,7 +65,7 @@ export function ListingDecision({ listingId }: { listingId: string }) {
         type="button"
         onClick={() => void decide("reject")}
         disabled={pending !== null}
-        className="rounded-2xl border border-red-700 px-4 py-3 font-semibold text-red-700 disabled:opacity-60"
+        className="rounded-2xl border border-danger px-4 py-3 font-semibold text-danger disabled:opacity-60"
       >
         {pending === "reject" ? "Refus…" : "Rejeter avec motif"}
       </button>

@@ -4,9 +4,10 @@ import { Suspense } from "react";
 import { BottomNav } from "@/components/bottom-nav";
 import { CategoryGrid } from "@/components/category-grid";
 import { Icon } from "@/components/icon";
+import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
-import { ui } from "@/lib/ui-text";
+import { getUi } from "@/lib/lang";
 import { AroundMe } from "./around-me";
 import { DiscoverStrip } from "./discover-strip";
 import { Onboarding } from "./onboarding";
@@ -23,6 +24,7 @@ export default async function HomePage() {
   // would otherwise serve empty lists for an hour. The lists themselves are
   // still read again at most every hour (reference-data.ts).
   await connection();
+  const ui = await getUi();
   const [categories, communes] = await Promise.all([
     loadCategories(),
     loadCommunes(),
@@ -48,17 +50,20 @@ export default async function HomePage() {
               alt="CornerGood"
               width={480}
               height={346}
-              className="h-auto w-28"
+              className="logo-plate h-auto w-28"
             />
           </h1>
-          <p className="flex min-h-10 items-center gap-1 rounded-full bg-surface px-3 text-sm font-semibold text-brown shadow-soft">
+          <Preferences />
+        </header>
+        <div className="flex flex-col gap-1">
+          <p className="flex items-center gap-1 text-sm font-semibold text-muted">
             <Icon name="pin" size={18} className="text-accent" />
             {ui.home.where}
           </p>
-        </header>
-        <p className="text-2xl leading-tight font-bold text-brown">
-          {ui.home.greeting}
-        </p>
+          <p className="text-2xl leading-tight font-bold text-brown">
+            {ui.home.greeting}
+          </p>
+        </div>
 
         <VisualSearch categories={categories} />
         <AroundMe communes={communes} />
@@ -68,12 +73,14 @@ export default async function HomePage() {
           categories={business}
           layout="row"
           moreHref="/recherche"
+          t={ui}
         />
         <CategoryGrid
           title={ui.home.community}
           categories={community}
           layout="row"
           moreHref="/recherche"
+          t={ui}
         />
 
         <DiscoverStrip />
@@ -94,8 +101,8 @@ export default async function HomePage() {
           <Icon name="arrowRight" size={24} className="text-accent" />
         </Link>
 
-        <section className="flex flex-col gap-3 rounded-3xl bg-brown p-5 text-white shadow-soft">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+        <section className="flex flex-col gap-3 rounded-3xl bg-deep p-5 text-on-deep shadow-soft">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-on-deep">
             <Icon name="store" size={26} />
             {ui.home.proTitle}
           </h2>
@@ -103,13 +110,13 @@ export default async function HomePage() {
           <div className="grid grid-cols-2 gap-2">
             <Link
               href="/inscription"
-              className="flex min-h-12 items-center justify-center rounded-xl bg-white px-3 text-center font-semibold text-brown"
+              className="flex min-h-12 items-center justify-center rounded-xl bg-on-deep px-3 text-center font-semibold text-deep"
             >
               {ui.home.proSignUp}
             </Link>
             <Link
               href="/pro"
-              className="flex min-h-12 items-center justify-center rounded-xl border border-white px-3 text-center font-semibold"
+              className="flex min-h-12 items-center justify-center rounded-xl border border-on-deep px-3 text-center font-semibold"
             >
               {ui.home.proSpace}
             </Link>

@@ -1,7 +1,7 @@
 import { artFor } from "@/components/category-art";
 import { circle } from "./map-shapes";
+import { fr, type UiText } from "./ui-text";
 import {
-  countLabel,
   searchQuery,
   type SearchCriteria,
   type SearchPage,
@@ -102,13 +102,9 @@ export function toFeatures(results: SearchResult[]): {
 }
 
 /** What the line under the map says about the area. */
-export function mapStatus(page: SearchPage): string {
+export function mapStatus(page: SearchPage, t: UiText = fr): string {
   const { total } = page.meta;
-  if (total === 0) {
-    return "Aucune activité dans cette zone. Déplacez la carte ou dézoomez.";
-  }
-  if (total > page.data.length) {
-    return `Les ${page.data.length} premières sur ${total} : zoomez pour voir les autres.`;
-  }
-  return `${countLabel(total)} dans cette zone.`;
+  if (total === 0) return t.map.none;
+  if (total > page.data.length) return t.map.partial(page.data.length, total);
+  return t.map.all(t.results.count(total));
 }

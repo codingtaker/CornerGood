@@ -6,24 +6,32 @@ import { CategoryArt } from "@/components/category-art";
 import { Icon } from "@/components/icon";
 import type { Category } from "@/lib/listings";
 import { MAX_QUERY_LENGTH, MIN_QUERY_LENGTH, searchHref } from "@/lib/search";
-import { ui } from "@/lib/ui-text";
+import { categoryName, type UiText } from "@/lib/ui-text";
+import { useUi } from "@/components/lang-provider";
 
 /** Lowercase without accents, to match "ecran" with "Écran". */
 function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-/** Up to 4 categories whose name holds what is typed, first-level first. */
+/**
+ * Up to 4 categories whose name holds what is typed, first-level first; in
+ * English, the English names of the first-level categories count too.
+ */
 export function suggestCategories(
   categories: Category[],
   typed: string,
+  t?: UiText,
 ): Category[] {
   const words = fold(typed)
     .split(/\s+/)
     .filter((w) => w.length >= 2);
   if (words.length === 0) return [];
   return categories
-    .filter((c) => words.some((word) => fold(c.name).includes(word)))
+    .filter((c) => {
+      const names = [c.name, ...(t ? [categoryName(t, c)] : [])].map(fold);
+      return words.some((word) => names.some((name) => name.includes(word)));
+    })
     .sort((a, b) => Number(Boolean(a.parentId)) - Number(Boolean(b.parentId)))
     .slice(0, 4);
 }
@@ -34,10 +42,11 @@ export function suggestCategories(
  * drawings, to tap instead of finishing the word.
  */
 export function VisualSearch({ categories }: { categories: Category[] }) {
+  const ui = useUi();
   const router = useRouter();
   const [q, setQ] = useState("");
   const listId = useId();
-  const suggestions = suggestCategories(categories, q);
+  const suggestions = suggestCategories(categories, q, ui);
   const parentOf = (category: Category) =>
     categories.find((c) => c.id === category.parentId)?.slug ?? null;
 
@@ -72,7 +81,7 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
         </div>
         <button
           type="submit"
-          className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent text-xs font-semibold text-white shadow-soft"
+          className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent text-xs font-semibold text-on-accent shadow-soft"
         >
           <Icon name="search" size={22} />
           {ui.home.searchButton}
@@ -98,7 +107,7 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
                   parentSlug={parentOf(category)}
                   size={40}
                 />
-                {category.name}
+                {categoryName(ui, category)}
               </button>
             </li>
           ))}

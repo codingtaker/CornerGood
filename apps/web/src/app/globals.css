@@ -6,8 +6,16 @@
  * of the logo (src/lib/brand.ts says which is used for what); a test checks
  * that brand.ts and this file agree. System fonts: no font download, which
  * matters on slow mobile connections.
+ *
+ * Three themes (ADR-067): light, dark, and system (the phone's setting, the
+ * default). <html data-theme="light|dark"> forces one; without it the
+ * phone decides. The dark theme is soft on purpose: a warm near-black, never
+ * pure black; a cream text, never pure white; a muted orange, never glaring.
+ * Every text colour keeps at least 4.5:1 on what it sits on, in both
+ * themes (globals.test.ts checks each pair).
  */
 :root {
+  color-scheme: light;
   --background: #f7f3ef;
   --surface: #ffffff;
   --foreground: #1f1a17;
@@ -16,7 +24,92 @@
   --line: #eadfd6;
   --brand: #f97316;
   --accent: #c2410c;
+  /* Text on an accent background (buttons). */
+  --on-accent: #ffffff;
   --brown: #542b1c;
+  /* The light panel behind a category drawing. */
+  --cream: #fff1e2;
+  /* The disc of a drawing: stays light so its brown lines stay visible. */
+  --art-disc: #fff1e2;
+  /* The dark panel of the home page (professionals). */
+  --deep: #542b1c;
+  --on-deep: #ffffff;
+  --ok: #166534;
+  --ok-bg: #dcfce7;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --on-danger: #ffffff;
+  --warn: #78350f;
+  --warn-bg: #fef3c7;
+  --shadow-color: rgb(84 43 28 / 0.18);
+  /* Behind the logo, whose letters are brown: none on light. */
+  --logo-plate: transparent;
+}
+
+/* The soft dark theme, chosen… */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #191512;
+  --surface: #231e1a;
+  --foreground: #ece3db;
+  --muted: #b5a497;
+  --line: #3a322c;
+  --brand: #f97316;
+  --accent: #e8955c;
+  --on-accent: #1f1915;
+  --brown: #f0d3bd;
+  --cream: #2e2621;
+  --art-disc: #e3d2bf;
+  --deep: #3a2a20;
+  --on-deep: #f3e8df;
+  --ok: #8fd6a8;
+  --ok-bg: #1d3427;
+  --danger: #f3a3a3;
+  --danger-bg: #3b1f1f;
+  --on-danger: #1f1915;
+  --warn: #f0c98a;
+  --warn-bg: #3a2f1a;
+  --shadow-color: rgb(0 0 0 / 0.45);
+  --logo-plate: #efe2d4;
+}
+
+/* … or asked by the phone when no theme is forced. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #191512;
+    --surface: #231e1a;
+    --foreground: #ece3db;
+    --muted: #b5a497;
+    --line: #3a322c;
+    --brand: #f97316;
+    --accent: #e8955c;
+    --on-accent: #1f1915;
+    --brown: #f0d3bd;
+    --cream: #2e2621;
+    --art-disc: #e3d2bf;
+    --deep: #3a2a20;
+    --on-deep: #f3e8df;
+    --ok: #8fd6a8;
+    --ok-bg: #1d3427;
+    --danger: #f3a3a3;
+    --danger-bg: #3b1f1f;
+    --on-danger: #1f1915;
+    --warn: #f0c98a;
+    --warn-bg: #3a2f1a;
+    --shadow-color: rgb(0 0 0 / 0.45);
+    --logo-plate: #efe2d4;
+  }
+}
+
+/* The map tiles are light images: dimmed in the dark theme, no glare. */
+:root[data-theme="dark"] .maplibregl-canvas {
+  filter: brightness(0.8) contrast(1.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .maplibregl-canvas {
+    filter: brightness(0.8) contrast(1.05);
+  }
 }
 
 @theme inline {
@@ -27,8 +120,19 @@
   --color-line: var(--line);
   --color-brand: var(--brand);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
   --color-brown: var(--brown);
-  --shadow-soft: 0 6px 24px -10px rgb(84 43 28 / 0.18);
+  --color-cream: var(--cream);
+  --color-deep: var(--deep);
+  --color-on-deep: var(--on-deep);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-on-danger: var(--on-danger);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --shadow-soft: 0 6px 24px -10px var(--shadow-color);
 }
 
 @layer base {
@@ -73,7 +177,7 @@
     border-radius: 1rem;
     background: var(--accent);
     padding: 0.75rem 1.25rem;
-    color: #ffffff;
+    color: var(--on-accent);
     font-weight: 600;
     text-align: center;
   }
@@ -104,17 +208,24 @@
     display: none;
   }
 
+  /* The logo stays readable on the dark theme: a soft light plate. */
+  .logo-plate {
+    border-radius: 1rem;
+    background: var(--logo-plate);
+    padding: 0.25rem 0.5rem;
+  }
+
   .notice-error {
     border-radius: 1rem;
-    background: #fef2f2;
+    background: var(--danger-bg);
     padding: 0.625rem 0.875rem;
-    color: #991b1b;
+    color: var(--danger);
   }
   .notice-success {
     border-radius: 1rem;
-    background: #f0fdf4;
+    background: var(--ok-bg);
     padding: 0.625rem 0.875rem;
-    color: #14532d;
+    color: var(--ok);
   }
 }
 

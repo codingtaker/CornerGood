@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icon";
-import { capturePosition } from "@/lib/geolocation";
+import { capturePosition, positionMessage } from "@/lib/geolocation";
 import type { Commune } from "@/lib/listings";
 import { searchHref } from "@/lib/search";
-import { ui } from "@/lib/ui-text";
+import { useUi } from "@/components/lang-provider";
 
 /**
  * "Autour de moi": one large button with the pin. The phone asks for the
@@ -14,6 +14,7 @@ import { ui } from "@/lib/ui-text";
  * whoever refuses the GPS, or has none, the commune list does the same job.
  */
 export function AroundMe({ communes }: { communes: Commune[] }) {
+  const ui = useUi();
   const router = useRouter();
   const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -25,7 +26,7 @@ export function AroundMe({ communes }: { communes: Commune[] }) {
       const { lat, lng } = await capturePosition();
       router.push(searchHref({ lat, lng, sort: "distance" }));
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(positionMessage(error, ui.geo));
     } finally {
       setLocating(false);
     }
@@ -37,9 +38,9 @@ export function AroundMe({ communes }: { communes: Commune[] }) {
         type="button"
         onClick={() => void locate()}
         disabled={locating}
-        className="flex min-h-20 items-center gap-4 rounded-3xl bg-accent px-4 py-3 text-left text-white shadow-soft disabled:opacity-70"
+        className="flex min-h-20 items-center gap-4 rounded-3xl bg-accent px-4 py-3 text-left text-on-accent shadow-soft disabled:opacity-70"
       >
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-accent">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-on-accent text-accent">
           <Icon name="locate" size={34} />
         </span>
         <span className="flex flex-1 flex-col">
@@ -51,7 +52,7 @@ export function AroundMe({ communes }: { communes: Commune[] }) {
         <Icon name="arrowRight" size={24} />
       </button>
       {message && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}

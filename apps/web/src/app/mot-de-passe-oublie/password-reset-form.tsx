@@ -154,7 +154,7 @@ export function PasswordResetForm() {
           className={inputClass}
         />
         {fieldErrors.code && (
-          <span className="text-sm text-red-700">{fieldErrors.code}</span>
+          <span className="text-sm text-danger">{fieldErrors.code}</span>
         )}
       </label>
       <label className="flex flex-col gap-1">
@@ -168,7 +168,7 @@ export function PasswordResetForm() {
           className={inputClass}
         />
         {fieldErrors.password ? (
-          <span className="text-sm text-red-700">{fieldErrors.password}</span>
+          <span className="text-sm text-danger">{fieldErrors.password}</span>
         ) : (
           <span className="text-sm text-muted">8 caractères au moins.</span>
         )}

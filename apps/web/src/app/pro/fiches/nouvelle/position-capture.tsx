@@ -195,7 +195,7 @@ export function PositionCapture({
       {withMap &&
         position &&
         (position.confirmed ? (
-          <p className="font-medium text-green-900">Emplacement confirmé.</p>
+          <p className="font-medium text-ok">Emplacement confirmé.</p>
         ) : (
           <button
             type="button"

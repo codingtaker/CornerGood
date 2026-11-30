@@ -150,7 +150,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
             className="field"
           />
           {fieldErrors[field] && (
-            <span className="text-sm text-red-700">{fieldErrors[field]}</span>
+            <span className="text-sm text-danger">{fieldErrors[field]}</span>
           )}
           {field === "password" && mode === "register" && (
             <span className="text-sm text-muted">8 caractères au moins.</span>

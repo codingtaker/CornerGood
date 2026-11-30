@@ -34,8 +34,11 @@ export function capturePosition(
   return new Promise((resolve, reject) => {
     if (!geolocation) {
       reject(
-        new Error(
-          "Ce navigateur ne donne pas la position. Choisissez la commune dans la liste.",
+        Object.assign(
+          new Error(
+            "Ce navigateur ne donne pas la position. Choisissez la commune dans la liste.",
+          ),
+          { code: 0 },
         ),
       );
       return;
@@ -48,9 +51,34 @@ export function capturePosition(
           accuracyM: Math.round(position.coords.accuracy),
           capturedAt: new Date(position.timestamp).toISOString(),
         }),
-      (error) => reject(new Error(geolocationMessage(error.code))),
+      (error) =>
+        reject(
+          Object.assign(new Error(geolocationMessage(error.code)), {
+            code: error.code,
+          }),
+        ),
       // A cached position could be from somewhere else: always a new one.
       { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
     );
   });
+}
+
+/**
+ * The message of a failed capture in the visitor's language: the codes of
+ * the browser (1 refused, 3 too slow, others unavailable), 0 no geolocation.
+ */
+export function positionMessage(
+  error: unknown,
+  words: {
+    unsupported: string;
+    refused: string;
+    timeout: string;
+    unavailable: string;
+  },
+): string {
+  const code = (error as { code?: number } | null)?.code;
+  if (code === 0) return words.unsupported;
+  if (code === 1) return words.refused;
+  if (code === 3) return words.timeout;
+  return words.unavailable;
 }

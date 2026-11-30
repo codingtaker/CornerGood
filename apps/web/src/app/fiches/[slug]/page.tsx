@@ -14,7 +14,8 @@ import {
 } from "@/lib/contact-links";
 import { formatDate, type PublicListing } from "@/lib/listings";
 import { loadCategories } from "@/lib/reference-data";
-import { ui } from "@/lib/ui-text";
+import { getUi } from "@/lib/lang";
+import { categoryName } from "@/lib/ui-text";
 import {
   ListingActions,
   OpenNow,
@@ -48,10 +49,15 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const listing = await loadListing((await params).slug);
-  if (!listing) return { title: "Fiche introuvable · CornerGood" };
-  const where = listing.location ? ` à ${listing.location.commune.name}` : "";
-  const description = `${listing.category.name}${where}. Sur CornerGood, les activités du Grand Lomé.`;
+  const [listing, ui] = await Promise.all([
+    loadListing((await params).slug),
+    getUi(),
+  ]);
+  if (!listing) return { title: ui.listing.notFoundTitle };
+  const description = ui.listing.metaDescription(
+    categoryName(ui, listing.category),
+    listing.location?.commune.name ?? "",
+  );
   return {
     title: `${listing.name} · CornerGood`,
     description,
@@ -66,6 +72,7 @@ export default async function PublicListingPage({
 }) {
   const listing = await loadListing((await params).slug);
   if (!listing) notFound();
+  const ui = await getUi();
   // The parent of a subcategory, for its drawing (ADR-065).
   const categories = await loadCategories();
   const own = categories.find((c) => c.slug === listing.category.slug);
@@ -114,7 +121,10 @@ export default async function PublicListingPage({
       label: ui.listing.share,
       share: {
         title: listing.name,
-        text: `${listing.name} · ${listing.category.name} sur CornerGood`,
+        text: ui.listing.shareText(
+          listing.name,
+          categoryName(ui, listing.category),
+        ),
       },
     },
   ];
@@ -138,15 +148,16 @@ export default async function PublicListingPage({
                 parentSlug={parentSlug}
                 size={26}
               />
-              {listing.category.name}
-              {listing.entityType === "COMMUNITY" && " · Lieu communautaire"}
+              {categoryName(ui, listing.category)}
+              {listing.entityType === "COMMUNITY" &&
+                ` · ${ui.listing.community}`}
             </span>
             <OpenNow hours={listing.openingHours} />
           </div>
           {listing.verificationStatus === "VERIFIED" && (
-            <p className="flex items-center gap-1 text-sm font-semibold text-green-800">
+            <p className="flex items-center gap-1 text-sm font-semibold text-ok">
               <Icon name="check" size={16} />
-              Informations vérifiées par CornerGood
+              {ui.listing.verified}
             </p>
           )}
         </div>
@@ -157,12 +168,12 @@ export default async function PublicListingPage({
           <img
             id="photos"
             src={photo(cover.id)}
-            alt={`Photo : ${listing.name}`}
+            alt={ui.listing.photo(listing.name)}
             className="aspect-[4/3] w-full scroll-mt-4 rounded-3xl bg-line object-cover shadow-soft"
           />
         ) : (
           // No photo: the drawing of its category, light on a slow network.
-          <div className="flex aspect-[16/9] w-full items-center justify-center rounded-3xl bg-[#fff1e2]">
+          <div className="flex aspect-[16/9] w-full items-center justify-center rounded-3xl bg-cream">
             <CategoryArt
               slug={listing.category.slug}
               parentSlug={parentSlug}
@@ -192,10 +203,9 @@ export default async function PublicListingPage({
                 className="mt-0.5 shrink-0 text-accent"
               />
               {location.type === "FIXED" &&
-                (location.addressHint || "Grand Lomé")}
-              {location.type === "HOME_BASED" &&
-                "À domicile : l'adresse exacte se demande par téléphone."}
-              {location.type === "MOBILE" && "Se déplace chez ses clients."}
+                (location.addressHint || ui.listing.area)}
+              {location.type === "HOME_BASED" && ui.listing.homeBased}
+              {location.type === "MOBILE" && ui.listing.mobile}
             </p>
           </div>
         )}
@@ -230,15 +240,15 @@ export default async function PublicListingPage({
 
         {location?.position && (
           <section id="ou" className="flex scroll-mt-4 flex-col gap-3">
-            <h2 className="text-xl font-bold">Localisation</h2>
+            <h2 className="text-xl font-bold">{ui.listing.mapTitle}</h2>
             <div className="overflow-hidden rounded-3xl shadow-soft">
               <PlaceMapLoader
                 point={location.position}
                 approximate={location.approximate}
                 label={
                   location.approximate
-                    ? `Secteur de ${listing.name}`
-                    : `Emplacement de ${listing.name}`
+                    ? ui.listing.sectorOf(listing.name)
+                    : ui.listing.placeOf(listing.name)
                 }
               />
             </div>
@@ -258,7 +268,7 @@ export default async function PublicListingPage({
 
         {listing.services.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-bold">Services</h2>
+            <h2 className="text-xl font-bold">{ui.listing.servicesTitle}</h2>
             <div className="card">
               <ServicesHighlights services={listing.services} />
             </div>
@@ -267,23 +277,29 @@ export default async function PublicListingPage({
 
         {listing.openingHours && (
           <section id="horaires" className="flex scroll-mt-4 flex-col gap-3">
-            <h2 className="text-xl font-bold">Horaires</h2>
+            <h2 className="text-xl font-bold">{ui.listing.hoursTitle}</h2>
             <div className="card">
-              <OpeningHoursTable hours={listing.openingHours} />
+              <OpeningHoursTable
+                hours={listing.openingHours}
+                days={ui.days}
+                closed={ui.closedDay}
+                caption={ui.hoursCaption}
+                time={ui.time}
+              />
             </div>
           </section>
         )}
 
         {others.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-bold">Photos</h2>
+            <h2 className="text-xl font-bold">{ui.listing.photosTitle}</h2>
             <ul className="-mx-4 flex snap-x snap-mandatory gap-3 no-scrollbar overflow-x-auto px-4 pb-2">
               {others.map((other, index) => (
                 <li key={other.id} className="w-[80%] shrink-0 snap-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={photo(other.id)}
-                    alt={`Photo ${index + 2} : ${listing.name}`}
+                    alt={ui.listing.photoN(index + 2, listing.name)}
                     loading="lazy"
                     className="aspect-[4/3] w-full rounded-3xl bg-line object-cover"
                   />
@@ -294,7 +310,9 @@ export default async function PublicListingPage({
         )}
 
         <p className="text-sm text-muted">
-          Mise à jour le {formatDate(listing.updatedAt)}
+          {ui.listing.updated(
+            formatDate(listing.updatedAt, ui.lang === "en" ? "en-GB" : "fr-FR"),
+          )}
         </p>
         <ReportForm slug={listing.slug} />
       </main>

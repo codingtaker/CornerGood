@@ -102,7 +102,7 @@ export default async function OwnListingPage({
       {listing.rejection && (
         <div
           role="status"
-          className="flex flex-col gap-1 rounded-2xl bg-red-50 px-3 py-2 text-red-900"
+          className="flex flex-col gap-1 rounded-2xl bg-danger-bg px-3 py-2 text-danger"
         >
           <p className="font-semibold">
             {listing.status === "REJECTED"

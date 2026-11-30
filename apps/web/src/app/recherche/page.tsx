@@ -6,7 +6,8 @@ import { CategoryGrid } from "@/components/category-grid";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { firstLevel } from "@/lib/categories";
-import { ui } from "@/lib/ui-text";
+import { getUi } from "@/lib/lang";
+import type { UiText } from "@/lib/ui-text";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
 import {
   hasCriterion,
@@ -37,6 +38,7 @@ export default async function SearchPage({
     if (first !== undefined) params.set(key, first);
   }
   const criteria = readCriteria(params);
+  const ui = await getUi();
   const query = searchQuery(criteria);
   const [categories, communes] = await Promise.all([
     loadCategories(),
@@ -48,8 +50,9 @@ export default async function SearchPage({
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-5 pb-32">
         <PageHeader
           title={hasCriterion(criteria) ? ui.explore.results : ui.explore.title}
+          backLabel={ui.listing.back}
         />
-        <h1 className="sr-only">Recherche</h1>
+        <h1 className="sr-only">{ui.explore.results}</h1>
         {/* key: a new search starts from its own address, not the last form. */}
         <SearchForm
           key={`form-${query}`}
@@ -58,7 +61,7 @@ export default async function SearchPage({
           initial={criteria}
         />
         <SearchFilters criteria={criteria} />
-        <ViewSwitch criteria={criteria} />
+        <ViewSwitch criteria={criteria} ui={ui} />
         {criteria.view === "map" ? (
           <ResultsMapLoader key={query} criteria={criteria} />
         ) : hasCriterion(criteria) ? (
@@ -71,12 +74,14 @@ export default async function SearchPage({
               categories={firstLevel(categories).filter(
                 (c) => c.applicableTo !== "COMMUNITY",
               )}
+              t={ui}
             />
             <CategoryGrid
               title={ui.home.community}
               categories={firstLevel(categories).filter(
                 (c) => c.applicableTo !== "BUSINESS",
               )}
+              t={ui}
             />
           </>
         )}
@@ -89,7 +94,13 @@ export default async function SearchPage({
 }
 
 /** Liste or Carte, for the same search; the map has no pages. */
-function ViewSwitch({ criteria }: { criteria: SearchCriteria }) {
+function ViewSwitch({
+  criteria,
+  ui,
+}: {
+  criteria: SearchCriteria;
+  ui: UiText;
+}) {
   const views = [
     { label: ui.views.list, view: undefined, icon: "list" as const },
     { label: ui.views.map, view: "map" as const, icon: "map" as const },
@@ -107,7 +118,7 @@ function ViewSwitch({ criteria }: { criteria: SearchCriteria }) {
             href={searchHref({ ...criteria, view, page: undefined })}
             aria-current={current ? "page" : undefined}
             className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${
-              current ? "bg-accent text-white" : "text-brown"
+              current ? "bg-accent text-on-accent" : "text-brown"
             }`}
           >
             <Icon name={icon} size={22} />

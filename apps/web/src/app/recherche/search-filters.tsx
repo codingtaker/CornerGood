@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/icon";
-import { capturePosition } from "@/lib/geolocation";
+import { capturePosition, positionMessage } from "@/lib/geolocation";
 import { searchHref, type SearchCriteria } from "@/lib/search";
-import { ui } from "@/lib/ui-text";
+import { useUi } from "@/components/lang-provider";
 
 /**
  * The filters as large buttons that stay pressed: "Ouvert maintenant" (by
@@ -14,6 +14,7 @@ import { ui } from "@/lib/ui-text";
  * the first page.
  */
 export function SearchFilters({ criteria }: { criteria: SearchCriteria }) {
+  const ui = useUi();
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -36,7 +37,7 @@ export function SearchFilters({ criteria }: { criteria: SearchCriteria }) {
       const { lat, lng } = await capturePosition();
       go({ ...criteria, lat, lng, sort: "distance" });
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(positionMessage(error, ui.geo));
     } finally {
       setLocating(false);
     }
@@ -66,7 +67,7 @@ export function SearchFilters({ criteria }: { criteria: SearchCriteria }) {
         />
       </div>
       {message && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}
@@ -94,7 +95,7 @@ function Toggle({
       disabled={disabled}
       onClick={onClick}
       className={`flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold shadow-soft disabled:opacity-60 ${
-        pressed ? "bg-accent text-white" : "bg-surface text-brown"
+        pressed ? "bg-accent text-on-accent" : "bg-surface text-brown"
       }`}
     >
       <Icon name={pressed ? "check" : icon} size={22} />

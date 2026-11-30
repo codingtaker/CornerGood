@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useUi } from "@/components/lang-provider";
 import {
   MAX_CONTACT_LENGTH,
   MAX_DESCRIPTION_LENGTH,
-  REASON_LABELS,
   REPORT_REASONS,
 } from "@/lib/reports";
 
@@ -15,6 +15,7 @@ const field = "field";
  * optional and read by the CornerGood team only.
  */
 export function ReportForm({ slug }: { slug: string }) {
+  const ui = useUi();
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
@@ -47,11 +48,11 @@ export function ReportForm({ slug }: { slug: string }) {
           message?: string;
           fields?: Record<string, string>;
         };
-        setMessage(body.message ?? "Une erreur est survenue. Réessayez.");
+        setMessage(body.message ?? ui.report.failed);
         setErrors(body.fields ?? {});
       }
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(ui.report.offline);
     }
     setPending(false);
   }
@@ -59,7 +60,7 @@ export function ReportForm({ slug }: { slug: string }) {
   if (sent) {
     return (
       <p role="status" className="notice-success">
-        Merci. L&apos;équipe CornerGood va vérifier cette fiche.
+        {ui.report.thanks}
       </p>
     );
   }
@@ -70,31 +71,31 @@ export function ReportForm({ slug }: { slug: string }) {
         onClick={() => setOpen(true)}
         className="self-start text-sm text-muted underline"
       >
-        Signaler une erreur sur cette fiche
+        {ui.report.open}
       </button>
     );
   }
 
   const error = (name: string) =>
     errors[name] ? (
-      <span className="text-sm text-red-700">{errors[name]}</span>
+      <span className="text-sm text-danger">{errors[name]}</span>
     ) : null;
 
   return (
     <form onSubmit={submit} className="card flex flex-col gap-3" noValidate>
-      <h2 className="text-lg font-semibold">Signaler une erreur</h2>
+      <h2 className="text-lg font-semibold">{ui.report.title}</h2>
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">Qu&apos;est-ce qui ne va pas ?</legend>
+        <legend className="font-medium">{ui.report.reasonLegend}</legend>
         {REPORT_REASONS.map((reason) => (
           <label key={reason} className="flex items-center gap-2">
             <input type="radio" name="reason" value={reason} />
-            {REASON_LABELS[reason]}
+            {ui.report.reasons[reason]}
           </label>
         ))}
         {error("reason")}
       </fieldset>
       <label className="flex flex-col gap-1">
-        <span className="font-medium">Expliquez en quelques mots</span>
+        <span className="font-medium">{ui.report.describe}</span>
         <textarea
           name="description"
           rows={3}
@@ -104,19 +105,14 @@ export function ReportForm({ slug }: { slug: string }) {
         {error("description")}
       </label>
       <label className="flex flex-col gap-1">
-        <span className="font-medium">
-          Votre téléphone ou e-mail (facultatif)
-        </span>
+        <span className="font-medium">{ui.report.contact}</span>
         <input
           name="reporterContact"
           maxLength={MAX_CONTACT_LENGTH}
           autoComplete="off"
           className={field}
         />
-        <span className="text-sm text-muted">
-          Seulement si vous acceptez que l&apos;équipe vous recontacte. Il
-          n&apos;est jamais affiché.
-        </span>
+        <span className="text-sm text-muted">{ui.report.contactHint}</span>
         {error("reporterContact")}
       </label>
       {message && (
@@ -125,7 +121,7 @@ export function ReportForm({ slug }: { slug: string }) {
         </p>
       )}
       <button type="submit" disabled={pending} className="btn-primary">
-        {pending ? "Envoi…" : "Envoyer le signalement"}
+        {pending ? ui.report.sending : ui.report.send}
       </button>
     </form>
   );

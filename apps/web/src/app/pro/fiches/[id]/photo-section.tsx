@@ -110,7 +110,7 @@ export function PhotoSection({
                 {photo.isCover && " · couverture"}
               </span>
               {photo.rejectionReason && (
-                <span className="text-sm text-red-800">
+                <span className="text-sm text-danger">
                   {photo.rejectionReason}
                 </span>
               )}
@@ -120,7 +120,7 @@ export function PhotoSection({
                   onClick={() => remove(photo)}
                   disabled={pending !== null}
                   aria-label={`Supprimer la photo ${index + 1}`}
-                  className="self-start text-sm text-red-700 underline disabled:opacity-60"
+                  className="self-start text-sm text-danger underline disabled:opacity-60"
                 >
                   Supprimer
                 </button>
