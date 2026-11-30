@@ -83,7 +83,12 @@ export function PasswordResetForm() {
 
   if (step === "phone") {
     return (
-      <form onSubmit={sendCode} className="card flex flex-col gap-4" noValidate>
+      <form
+        method="post"
+        onSubmit={sendCode}
+        className="card flex flex-col gap-4"
+        noValidate
+      >
         <label className="flex flex-col gap-1">
           <span className="font-medium">Numéro de téléphone</span>
           <input
@@ -126,7 +131,12 @@ export function PasswordResetForm() {
   }
 
   return (
-    <form onSubmit={reset} className="card flex flex-col gap-4" noValidate>
+    <form
+      method="post"
+      onSubmit={reset}
+      className="card flex flex-col gap-4"
+      noValidate
+    >
       <p>
         Numéro : <strong>{phone}</strong>{" "}
         <button

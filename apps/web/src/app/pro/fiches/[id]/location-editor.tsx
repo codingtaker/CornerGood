@@ -159,7 +159,12 @@ export function LocationEditor({
     ) : null;
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-4 card" noValidate>
+    <form
+      method="post"
+      onSubmit={save}
+      className="flex flex-col gap-4 card"
+      noValidate
+    >
       <h2 className="text-lg font-semibold">Modifier le lieu</h2>
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium">Type de lieu</legend>
