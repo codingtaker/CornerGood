@@ -156,7 +156,7 @@ describe("SearchForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Autour de moi" }));
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith(
-        "/recherche?category=reparation&lat=6.131&lng=1.223",
+        "/recherche?category=reparation&lat=6.131&lng=1.223&sort=distance",
       ),
     );
   });

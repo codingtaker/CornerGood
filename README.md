@@ -207,24 +207,59 @@ The commune found from the position is only proposed: the person confirms or cha
   - `entityType`;
   - `lat` and `lng` together, with `radius` (100 to 20000 m, default 3000);
   - `bbox` = `minLng,minLat,maxLng,maxLat`;
-  - `page` (1 to 50) and `limit` (1 to 50, default 20).
+  - `page` (1 to 50) and `limit` (1 to 50, default 20);
+  - filters, not criteria: `open=now` (open at this moment, by the opening hours, in Lomé time) and `sort=distance` (nearest first, needs `lat` and `lng`; mobile activities last).
+- **Each result** also gives `openNow` (`true`, `false`, or `null` when today's hours are unknown) and `category.parentSlug` (the first-level category of a subcategory, for its drawing).
 - **Words**: each word of `q` must be in the name, the category or an active service of the listing, without accents or case ("ecran" finds "Remplacement d'écran"). Short words such as "de" or "la" are dropped. Migration 0010 adds `search_fold()`, the SQL side of this folding.
 - **Places**: a fixed place is found within the radius of its point; a home by its sector centre or its commune; a mobile activity by the communes it serves (RM-023). `bbox` keeps only listings with a point.
 - **Score** (ADR-015, ADR-064): `0.40 × category + 0.30 × service + 0.20 × proximity + 0.10 × completeness`, computed in SQL before paging; ties go by `id`. Proximity is `1 − distance / radius`, or `0.5` for a mobile activity serving the place. Completeness counts a quarter each for an approved photo, opening hours, a service and a second contact. The weights are in `apps/api/src/search/search.service.ts`.
 - **What is read**: only what the public may see: `public_locations`, active services, approved photos. With a position, the answer is cached `private`, not `public`.
-- **Screens**:
-  - `/` (home): "Que cherchez-vous ?", activity, commune, "Autour de moi", then the categories to browse. Once an activity is chosen, a "Service" list offers its catalogue (`service=` in the address);
-  - `/recherche`: the same form and the results, 20 per page;
-  - `/recherche?…&vue=carte`: the same search on a map. It asks `/search` with the visible area (`bbox`, the best 50) each time the map stops moving, without the position or the page. A fixed place is a dot, a home its sector of about 550 m, and tapping one opens its card with "Voir la fiche". Mobile activities have no point and stay in the list. The map opens only when chosen: the tile server sees the area displayed.
+- **Screens** (ADR-066, "one icon = one action"):
+  - `/` (home): the logo, a large search field that suggests activities with their drawings as soon as two letters are typed, "Autour de moi" (the position, then the nearest first) with a commune list for those without GPS, the categories as picture cards, "À découvrir" (6 activities, the most complete first), the map, and the professionals' corner. A three-picture welcome shows once per phone (`localStorage`), skippable;
+  - `/recherche`: the full form (activity, commune, "Service" list once an activity is chosen), the filters "Ouvert maintenant" and "Le plus proche" as buttons that stay pressed, Liste / Carte, and the results as cards: photo or category drawing, name, category, place and distance, "Ouvert" / "Fermé", a "Voir" button. Without a search, the category cards;
+  - `/recherche?…&vue=carte`: the same search on a map. It asks `/search` with the visible area (`bbox`, the best 50) each time the map stops moving, without the position or the page. A fixed place shows the drawing of its category, a home its sector of about 550 m, and tapping one opens its card with "Voir la fiche". Mobile activities have no point and stay in the list. The map opens only when chosen: the tile server sees the area displayed;
+  - `/fiches/{slug}`: large squares Appeler, WhatsApp, Où ?, Horaires, Photos, Partager (the phone's share sheet, or the address copied), and "Ouvert · ferme à 18 h", worked out in the browser so that a copy kept offline tells the truth of the moment.
+  - A bar at the bottom of these pages: Accueil, Explorer, Carte, Profil (the professionals' space; visitors need no account).
 - **Position**: rounded to about 110 m in the address bar.
 - **Who asks the API**: the browser fetches the results through the `/api/v1` rewrite, so the API limits each visitor, not the web server.
 
+## Visual identity
+
+- **Drawings** (`apps/web/src/components/category-art.tsx`): one original drawing per first-level category (cream disc, orange shapes, thick brown outline); a subcategory shows its category's, an unknown category the shop. The same drawing is used on the home page, in the results, on a listing and as a map marker. A test checks that every seeded category has its own.
+- **Icons** (`components/icon.tsx`): the actions (call, WhatsApp, search, share…), drawn for CornerGood on a 24-unit grid, in the colour of the text around them. No icon library.
+- **Words** of these screens: `apps/web/src/lib/ui-text.ts`, French only for now; English and Ewe will be objects of the same shape.
+- Ratings and prices are not shown: they are outside the MVP (ADR-002, ADR-025).
+
+Logo and palette proposed on 2026-11-29. The colours are in `apps/web/src/lib/brand.ts` and, for the pages, in `globals.css`; a test checks that the two agree.
+
+| Colour | Value | Used for |
+|---|---|---|
+| Logo orange (`brand`) | `#F97316` | Logo, icons, app bar, light backgrounds, map fills. Never text: 2.8:1 on white |
+| Dark orange (`accent`) | `#C2410C` | Buttons (white text), links, map markers: 5.2:1 on white, above the 4.5:1 WCAG asks for text |
+| Brown (`brown`) | `#542B1C` | Headings (`h1`, `h2`): 12:1 |
+
 ## Installing on a phone
 
-- **Manifest**: `apps/web/src/app/manifest.ts`, served at `/manifest.webmanifest`. It opens the app full screen (`standalone`) on the home page, which needs no sign-in, with the orange of the site (`src/lib/brand.ts`, the same values as `globals.css`).
+- **Manifest**: `apps/web/src/app/manifest.ts`, served at `/manifest.webmanifest`. It opens the app full screen (`standalone`) on the home page, which needs no sign-in, with the orange of the logo.
 - **Installing**: Chrome on Android offers "Installer l'application" or "Ajouter à l'écran d'accueil". On an iPhone, use Safari's "Partager" menu, then "Sur l'écran d'accueil". Both need HTTPS, except on `localhost`.
-- **Icons**: a white pin on orange, drawn by `apps/web/scripts/make-icons.mjs` with no image library: 192 and 512 px, a 512 px maskable icon that Android crops to its own shape, a 180 px icon for iPhone, `icon.svg`, and a 16/32/48 px favicon. After changing the drawing, run `node scripts/make-icons.mjs` in `apps/web`; a test fails while the files and the drawing differ.
-- **Offline**: not yet. There is no service worker, so the installed app needs the network like the site (ADR-022 describes the planned cache).
+- **Icons**: the logo's symbol (the pin with the shop), made by `apps/web/scripts/make-icons.mjs` from `apps/web/brand/cornergood-logo.webp`: 192 and 512 px on a transparent background, a 512 px maskable icon on white that Android crops to its own shape, a 180 px icon for iPhone, and a 16/32/48 px favicon. The script also makes `public/brand/logo.webp`, the whole logo shown on the home page (480 px wide, about 40 kB). It uses sharp, which Next.js installs. After changing the logo, run `node scripts/make-icons.mjs` in `apps/web`. The tests check the sizes, the transparency, and that the maskable pin stays inside the part Android keeps.
+
+## Offline mode
+
+`apps/web/public/sw.js`, a service worker started by every page in production only (ADR-022, contract §8). It is a plain script with no build step; `src/app/service-worker.test.ts` runs it against an in-memory Cache API.
+
+| Requests | Strategy |
+|---|---|
+| `/_next/static/…` (names carry a hash) | Cache first |
+| `/api/v1/categories`, `/communes`, `/services`, icons, `manifest.webmanifest`, `/data/…` | The kept copy at once, refreshed behind |
+| Pages `/`, `/recherche`, `/fiches/…`; `/api/v1/search`; `/api/v1/listings/{slug}` and its photos | Network first; the copy if the network fails, answers a 5xx, or takes more than 6 s. A copy older than 24 h is deleted, never shown. A `404` or `410` deletes the copy at once (a suspended listing) |
+| Everything else: `/pro`, `/admin`, sign-in pages, `/api/v1/auth`, `/pro`, `/admin`, `/communes/locate`, any `POST`, other sites (map tiles) | Not handled, never stored. Offline, a page shows `/hors-ligne` ("Pas de connexion") at the address asked for |
+
+- **Date of a copy**: a page or search result served from a copy says "Hors ligne : page enregistrée le 28/11 à 14:05", in Lomé time. The worker marks each copy with an `x-cornergood-saved-at` header.
+- **API answers marked `no-store` are never stored.** Public pages are chosen by address, because Next.js sends `no-store` on every page rendered per request. They hold no personal data: the public pages never show who is signed in.
+- **Limits**: 200 static files, 40 reference answers and 80 pages or results; the oldest go first. The map needs the network, since its tiles are not kept (OpenStreetMap's tile policy forbids bulk copies).
+- **New version**: change `VERSION` in `sw.js` and the old caches are deleted when the new worker starts. `/sw.js` is served with `no-cache`, so phones check it on every visit.
+- **Development**: `npm run dev` registers no worker, and removes one left by a production run on the same address.
 
 ## Useful commands
 

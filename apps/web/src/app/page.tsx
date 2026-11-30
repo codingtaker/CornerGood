@@ -1,14 +1,22 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { Suspense } from "react";
+import { BottomNav } from "@/components/bottom-nav";
+import { CategoryGrid } from "@/components/category-grid";
+import { Icon } from "@/components/icon";
 import { firstLevel } from "@/lib/categories";
-import type { Category } from "@/lib/listings";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
-import { searchHref } from "@/lib/search";
-import { SearchForm } from "./search-form";
+import { ui } from "@/lib/ui-text";
+import { AroundMe } from "./around-me";
+import { DiscoverStrip } from "./discover-strip";
+import { Onboarding } from "./onboarding";
+import { VisualSearch } from "./visual-search";
 
 /**
- * The home page is the search (ADR-014): what, where, or around me; then the
- * activities to browse, and the way in for professionals.
+ * The home page is the search (ADR-014), built to be understood from its
+ * pictures: the logo, a large search field, "Autour de moi", the activities
+ * as picture cards, a few listings to discover, the map, and the bar at the
+ * bottom. One picture, one action.
  */
 export default async function HomePage() {
   // Rendered on each visit, never at build time: a build without the API
@@ -19,7 +27,7 @@ export default async function HomePage() {
     loadCategories(),
     loadCommunes(),
   ]);
-  // The links name first-level categories; the search takes in their
+  // The cards name first-level categories; the search takes in their
   // subcategories (ADR-065).
   const business = firstLevel(categories).filter(
     (category) => category.applicableTo !== "COMMUNITY",
@@ -29,65 +37,77 @@ export default async function HomePage() {
   );
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold text-accent">CornerGood</h1>
-        <p className="text-lg">
-          Trouvez les activités, artisans et services de proximité du Grand
-          Lomé.
-        </p>
-      </header>
+    <>
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-7 px-4 pt-6 pb-28">
+        <header className="flex flex-col items-center gap-1">
+          <h1>
+            {/* The logo, made from brand/ by scripts/make-icons.mjs. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo.webp"
+              alt="CornerGood"
+              width={480}
+              height={346}
+              className="h-auto w-52"
+            />
+          </h1>
+          <p className="flex items-center gap-1 font-semibold text-brown">
+            <Icon name="pin" size={20} className="text-accent" />
+            {ui.home.where}
+          </p>
+        </header>
 
-      <SearchForm categories={categories} communes={communes} />
+        <VisualSearch categories={categories} />
+        <AroundMe communes={communes} />
 
-      <CategoryLinks title="Activités et services" categories={business} />
-      <CategoryLinks title="Structures du quartier" categories={community} />
+        <CategoryGrid title={ui.home.categories} categories={business} />
+        <CategoryGrid title={ui.home.community} categories={community} />
 
-      <section className="flex flex-col gap-2 rounded-md bg-accent/10 p-4">
-        <h2 className="font-semibold">Vous avez une activité ?</h2>
-        <p className="text-sm">
-          Créez sa fiche gratuitement : elle sera visible après vérification par
-          l&apos;équipe.
-        </p>
-        <nav className="flex gap-4">
-          <Link
-            href="/inscription"
-            className="font-semibold text-accent underline"
-          >
-            Créer un compte pro
-          </Link>
-          <Link href="/pro" className="font-semibold underline">
-            Espace pro
-          </Link>
-        </nav>
-      </section>
-    </main>
-  );
-}
+        <DiscoverStrip />
 
-function CategoryLinks({
-  title,
-  categories,
-}: {
-  title: string;
-  categories: Category[];
-}) {
-  if (categories.length === 0) return null;
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="font-semibold">{title}</h2>
-      <ul className="flex flex-wrap gap-2">
-        {categories.map((category) => (
-          <li key={category.slug}>
+        <Link
+          href="/recherche?vue=carte"
+          className="flex min-h-20 items-center gap-4 rounded-2xl border-2 border-brand bg-brand/10 px-4 py-3"
+        >
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-accent">
+            <Icon name="map" size={32} />
+          </span>
+          <span className="flex flex-1 flex-col">
+            <span className="text-xl font-bold text-brown">
+              {ui.home.mapTitle}
+            </span>
+            <span>{ui.home.mapHint}</span>
+          </span>
+          <Icon name="arrowRight" size={24} className="text-accent" />
+        </Link>
+
+        <section className="flex flex-col gap-3 rounded-2xl bg-brown p-4 text-white">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+            <Icon name="store" size={26} />
+            {ui.home.proTitle}
+          </h2>
+          <p className="text-sm">{ui.home.proText}</p>
+          <div className="grid grid-cols-2 gap-2">
             <Link
-              href={searchHref({ category: category.slug })}
-              className="inline-block rounded-full border border-foreground/20 px-3 py-1 text-sm"
+              href="/inscription"
+              className="flex min-h-12 items-center justify-center rounded-xl bg-white px-3 text-center font-semibold text-brown"
             >
-              {category.name}
+              {ui.home.proSignUp}
             </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+            <Link
+              href="/pro"
+              className="flex min-h-12 items-center justify-center rounded-xl border border-white px-3 text-center font-semibold"
+            >
+              {ui.home.proSpace}
+            </Link>
+          </div>
+        </section>
+      </main>
+      {/* Suspense: they read the address, known only in the browser. */}
+      <Suspense fallback={null}>
+        <BottomNav />
+      </Suspense>
+      <Onboarding />
+    </>
   );
 }

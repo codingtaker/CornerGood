@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { APP_DESCRIPTION, APP_NAME, THEME_COLOR } from "@/lib/brand";
+import { OfflineSupport } from "./offline-support";
 import "./globals.css";
 
 // favicon.ico, icon.svg and apple-icon.png in this folder, and manifest.ts,
@@ -25,7 +27,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {/* Suspense: it reads the address, which static pages know only in
+            the browser. */}
+        <Suspense fallback={null}>
+          <OfflineSupport />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

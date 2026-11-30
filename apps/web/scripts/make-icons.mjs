@@ -1,92 +1,140 @@
 /*
- * Draws the CornerGood icons: a white map pin on the orange of the site.
- * No image library and no download: the pin is plain geometry, rasterised
- * here and written as PNG (and ICO for the favicon) with node:zlib only.
+ * Makes the CornerGood icons and the page logo from the logo file,
+ * brand/cornergood-logo.webp (pin, shop and people above the name).
  *
- *   node scripts/make-icons.mjs
+ *   node scripts/make-icons.mjs        (in apps/web)
  *
- * rewrites the files listed in ICON_FILES. A test checks that the committed
- * files are exactly what this script draws, so the drawing and the files
- * cannot drift apart.
+ * The symbol alone (the pin with the shop) gives the app icons and the
+ * favicon; the whole logo, trimmed and reduced, is shown on the home page.
+ * It uses sharp, the image library Next.js installs; the PNG files are then
+ * written by this script itself (8-bit RGBA, no filter), which the tests
+ * can read back without any library.
  */
-import { deflateSync } from "node:zlib";
-import { writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { readFileSync, writeFileSync } from "node:fs";
+import { deflateSync, inflateSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-/** The accent colour of the site (globals.css, viewport themeColor). */
-export const ORANGE = [0xe8, 0x59, 0x0c];
-const WHITE = [0xff, 0xff, 0xff];
+const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
+export const LOGO = "brand/cornergood-logo.webp";
 
-// The pin, in a 1 x 1 square: a circle with a hole, ending in a tip.
-// It stays inside the central circle of radius 0.4 that Android keeps when
-// it crops a maskable icon (the farthest point is 0.32 from the centre).
-const PIN = { cx: 0.5, cy: 0.4, r: 0.22, hole: 0.09, tipY: 0.8 };
-const CORNER = 0.22; // rounded corners of the icons that are not cropped
-
-const tipDistance = PIN.tipY - PIN.cy;
-const tangentAngle = Math.acos(PIN.r / tipDistance);
-const TANGENT = {
-  dx: PIN.r * Math.sin(tangentAngle),
-  y: PIN.cy + PIN.r * Math.cos(tangentAngle),
-};
-
-function inPin(x, y) {
-  const dx = x - PIN.cx;
-  const dy = y - PIN.cy;
-  if (dx * dx + dy * dy <= PIN.r * PIN.r) return true;
-  // Triangle between the two tangent points and the tip.
-  if (y < TANGENT.y || y > PIN.tipY) return false;
-  const halfWidth = (TANGENT.dx * (PIN.tipY - y)) / (PIN.tipY - TANGENT.y);
-  return Math.abs(dx) <= halfWidth;
-}
-
-function inHole(x, y) {
-  const dx = x - PIN.cx;
-  const dy = y - PIN.cy;
-  return dx * dx + dy * dy <= PIN.hole * PIN.hole;
-}
-
-function inRoundedSquare(x, y) {
-  const nx = Math.min(x, 1 - x);
-  const ny = Math.min(y, 1 - y);
-  if (nx >= CORNER || ny >= CORNER) return true;
-  const dx = CORNER - nx;
-  const dy = CORNER - ny;
-  return dx * dx + dy * dy <= CORNER * CORNER;
-}
-
-const SAMPLES = 4; // 4 x 4 points per pixel: smooth edges
-
-/**
- * RGBA pixels of a size x size icon. fullBleed: orange to the edges (a
- * maskable or Apple icon, which the system crops itself); otherwise rounded
- * corners, transparent outside.
+/*
+ * Where the symbol is in the logo file, in its pixels. It is taken as the
+ * region connected to the top of the pin, which leaves out the arcs around
+ * it; the brown arc touching the tip is left out by its colour.
  */
-export function drawIcon(size, fullBleed) {
-  const pixels = Buffer.alloc(size * size * 4);
-  for (let py = 0; py < size; py += 1) {
-    for (let px = 0; px < size; px += 1) {
-      let covered = 0;
-      let white = 0;
-      for (let sy = 0; sy < SAMPLES; sy += 1) {
-        for (let sx = 0; sx < SAMPLES; sx += 1) {
-          const x = (px + (sx + 0.5) / SAMPLES) / size;
-          const y = (py + (sy + 0.5) / SAMPLES) / size;
-          if (!fullBleed && !inRoundedSquare(x, y)) continue;
-          covered += 1;
-          if (inPin(x, y) && !inHole(x, y)) white += 1;
-        }
+const SYMBOL = { seedX: 766, seedY: 70, arcBelowY: 600 };
+
+/** How the symbol sits in each icon. */
+const ICONS = {
+  // Shown as is, on any background: transparent around the pin.
+  "public/icons/icon-192.png": { size: 192, height: 0.9, background: null },
+  "public/icons/icon-512.png": { size: 512, height: 0.9, background: null },
+  // Android crops it to its own shape, keeping at least the circle of
+  // radius 0.4 around the centre: the pin stays inside it, on white.
+  "public/icons/maskable-512.png": {
+    size: 512,
+    height: 0.64,
+    background: "white",
+  },
+  // iPhone rounds the corners itself and wants no transparency.
+  "src/app/apple-icon.png": { size: 180, height: 0.78, background: "white" },
+};
+const FAVICON = {
+  path: "src/app/favicon.ico",
+  sizes: [16, 32, 48],
+  height: 0.96,
+};
+const PAGE_LOGO = { path: "public/brand/logo.webp", width: 480 };
+
+export const ICON_FILES = [...Object.keys(ICONS), FAVICON.path, PAGE_LOGO.path];
+
+async function loadSharp() {
+  try {
+    return createRequire(import.meta.url)("sharp");
+  } catch {
+    throw new Error(
+      "sharp is missing: run npm install at the root (Next.js brings it).",
+    );
+  }
+}
+
+/** The symbol, cut out of the logo, on a transparent background. */
+async function cutSymbol(sharp) {
+  const { data, info } = await sharp(join(WEB, LOGO))
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width: W, height: H } = info;
+  const keep = new Uint8Array(W * H);
+  const start = SYMBOL.seedY * W + SYMBOL.seedX;
+  const stack = [start];
+  keep[start] = 1;
+  let minX = W,
+    maxX = 0,
+    minY = H,
+    maxY = 0;
+  while (stack.length > 0) {
+    const p = stack.pop();
+    const x = p % W;
+    const y = (p - x) / W;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+    for (const q of [p - 1, p + 1, p - W, p + W]) {
+      if (q < 0 || q >= W * H || keep[q]) continue;
+      const alpha = data[q * 4 + 3];
+      const brown = data[q * 4] < 170 && alpha > 60;
+      if ((q - (q % W)) / W >= SYMBOL.arcBelowY && brown) continue;
+      if (alpha > 20) {
+        keep[q] = 1;
+        stack.push(q);
       }
-      const at = (py * size + px) * 4;
-      const share = covered === 0 ? 0 : white / covered;
-      for (let c = 0; c < 3; c += 1) {
-        pixels[at + c] = Math.round(ORANGE[c] + (WHITE[c] - ORANGE[c]) * share);
-      }
-      pixels[at + 3] = Math.round((covered / (SAMPLES * SAMPLES)) * 255);
     }
   }
-  return pixels;
+  const pixels = Buffer.alloc(W * H * 4);
+  for (let i = 0; i < W * H; i += 1) {
+    if (keep[i]) data.copy(pixels, i * 4, i * 4, i * 4 + 4);
+  }
+  return sharp(pixels, { raw: { width: W, height: H, channels: 4 } })
+    .extract({
+      left: minX,
+      top: minY,
+      width: maxX - minX + 1,
+      height: maxY - minY + 1,
+    })
+    .png()
+    .toBuffer();
+}
+
+/** RGBA pixels of a square icon with the symbol centred. */
+async function iconPixels(sharp, symbol, { size, height, background }) {
+  const pin = await sharp(symbol)
+    .resize({ height: Math.round(size * height), kernel: "lanczos3" })
+    .toBuffer({ resolveWithObject: true });
+  const { data } = await sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background:
+        background === "white"
+          ? { r: 255, g: 255, b: 255, alpha: 1 }
+          : { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite([
+      {
+        input: pin.data,
+        left: Math.round((size - pin.info.width) / 2),
+        top: Math.round((size - pin.info.height) / 2),
+      },
+    ])
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return data;
 }
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -110,7 +158,7 @@ function chunk(type, data) {
   return Buffer.concat([length, body, crc]);
 }
 
-/** A PNG file (8-bit RGBA, no filter) of RGBA pixels. */
+/** A PNG file (8-bit RGBA, no filter) of square RGBA pixels. */
 export function encodePng(size, pixels) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
@@ -127,6 +175,31 @@ export function encodePng(size, pixels) {
     chunk("IDAT", deflateSync(rows, { level: 9 })),
     chunk("IEND", Buffer.alloc(0)),
   ]);
+}
+
+/** Reads back a PNG written by encodePng: { size, pixels }. */
+export function decodePng(bytes) {
+  const size = bytes.readUInt32BE(16);
+  const idat = [];
+  for (let at = 8; at < bytes.length;) {
+    const length = bytes.readUInt32BE(at);
+    const type = bytes.toString("ascii", at + 4, at + 8);
+    if (type === "IDAT") idat.push(bytes.subarray(at + 8, at + 8 + length));
+    at += 12 + length;
+  }
+  const rows = inflateSync(Buffer.concat(idat));
+  const pixels = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    if (rows[y * (size * 4 + 1)] !== 0)
+      throw new Error("unexpected PNG filter");
+    rows.copy(
+      pixels,
+      y * size * 4,
+      y * (size * 4 + 1) + 1,
+      (y + 1) * (size * 4 + 1),
+    );
+  }
+  return { size, pixels };
 }
 
 /** An ICO file holding PNG images, which every current browser reads. */
@@ -147,44 +220,36 @@ export function encodeIco(images) {
   return Buffer.concat([header, ...entries, ...images.map((i) => i.png)]);
 }
 
-const png = (size, fullBleed) => encodePng(size, drawIcon(size, fullBleed));
-
-/** The same pin as a vector, for browsers that take an SVG icon. */
-export function iconSvg() {
-  const f = (n) => Number((n * 100).toFixed(2));
-  const left = `${f(PIN.cx - TANGENT.dx)} ${f(TANGENT.y)}`;
-  const right = `${f(PIN.cx + TANGENT.dx)} ${f(TANGENT.y)}`;
-  const orange = `#${ORANGE.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
-  return [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">',
-    `<rect width="100" height="100" rx="${f(CORNER)}" fill="${orange}"/>`,
-    `<path d="M${left}A${f(PIN.r)} ${f(PIN.r)} 0 1 1 ${right}L${f(PIN.cx)} ${f(PIN.tipY)}Z" fill="#fff"/>`,
-    `<circle cx="${f(PIN.cx)}" cy="${f(PIN.cy)}" r="${f(PIN.hole)}" fill="${orange}"/>`,
-    "</svg>",
-    "",
-  ].join("");
+/** Every file, by its path from apps/web. */
+export async function renderIcons() {
+  const sharp = await loadSharp();
+  const symbol = await cutSymbol(sharp);
+  const files = {};
+  for (const [path, spec] of Object.entries(ICONS)) {
+    files[path] = encodePng(spec.size, await iconPixels(sharp, symbol, spec));
+  }
+  const favicons = [];
+  for (const size of FAVICON.sizes) {
+    const pixels = await iconPixels(sharp, symbol, {
+      size,
+      height: FAVICON.height,
+      background: null,
+    });
+    favicons.push({ size, png: encodePng(size, pixels) });
+  }
+  files[FAVICON.path] = encodeIco(favicons);
+  // The whole logo for the page: margins trimmed, small enough for a phone.
+  files[PAGE_LOGO.path] = await sharp(readFileSync(join(WEB, LOGO)))
+    .trim()
+    .resize({ width: PAGE_LOGO.width })
+    .webp({ quality: 85 })
+    .toBuffer();
+  return files;
 }
-
-/** Every icon file, by its path from apps/web. */
-export function renderIcons() {
-  return {
-    "public/icons/icon-192.png": png(192, false),
-    "public/icons/icon-512.png": png(512, false),
-    "public/icons/maskable-512.png": png(512, true),
-    "src/app/apple-icon.png": png(180, true),
-    "src/app/icon.svg": Buffer.from(iconSvg(), "utf8"),
-    "src/app/favicon.ico": encodeIco(
-      [16, 32, 48].map((size) => ({ size, png: png(size, false) })),
-    ),
-  };
-}
-
-export const ICON_FILES = Object.keys(renderIcons());
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const web = join(dirname(fileURLToPath(import.meta.url)), "..");
-  for (const [path, bytes] of Object.entries(renderIcons())) {
-    writeFileSync(join(web, path), bytes);
+  for (const [path, bytes] of Object.entries(await renderIcons())) {
+    writeFileSync(join(WEB, path), bytes);
     console.log(`${path} (${bytes.length} bytes)`);
   }
 }

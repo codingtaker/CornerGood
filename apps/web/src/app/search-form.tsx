@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/icon";
 import { capturePosition } from "@/lib/geolocation";
 import { CategoryOptions } from "./category-options";
 import type { CatalogueService, Category, Commune } from "@/lib/listings";
@@ -65,7 +66,10 @@ export function SearchForm({
   const services =
     category && catalogue?.category === category ? catalogue.services : [];
 
-  function criteria(near = position): SearchCriteria {
+  function criteria(
+    near = position,
+    sort: SearchCriteria["sort"] = initial.sort,
+  ): SearchCriteria {
     return {
       q: q.trim() || undefined,
       category: category || undefined,
@@ -73,6 +77,9 @@ export function SearchForm({
       commune: commune || undefined,
       entityType: initial.entityType,
       view: initial.view,
+      // The filters stay as they were; nearest first needs the position.
+      open: initial.open,
+      sort: near ? sort : undefined,
       ...(near ? near : {}),
     };
   }
@@ -95,7 +102,8 @@ export function SearchForm({
     try {
       const { lat, lng } = await capturePosition();
       setPosition({ lat, lng });
-      go(criteria({ lat, lng }));
+      // Around me: the nearest first.
+      go(criteria({ lat, lng }, "distance"));
     } catch (error) {
       setMessage((error as Error).message);
     } finally {
@@ -113,16 +121,19 @@ export function SearchForm({
       }}
     >
       <label className="flex flex-col gap-1">
-        <span className="font-semibold">Que cherchez-vous ?</span>
-        <input
-          type="search"
-          name="q"
-          value={q}
-          maxLength={MAX_QUERY_LENGTH}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder="Couturière, écran de téléphone, pharmacie…"
-          className="rounded-md border border-foreground/20 px-3 py-2"
-        />
+        <span className="font-semibold text-brown">Que cherchez-vous ?</span>
+        <span className="flex items-center gap-2 rounded-2xl border-2 border-brand bg-white px-3 focus-within:ring-2 focus-within:ring-accent">
+          <Icon name="search" size={24} className="shrink-0 text-accent" />
+          <input
+            type="search"
+            name="q"
+            value={q}
+            maxLength={MAX_QUERY_LENGTH}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="Couturière, écran de téléphone, pharmacie…"
+            className="min-w-0 flex-1 bg-transparent py-3 outline-none"
+          />
+        </span>
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
@@ -163,7 +174,10 @@ export function SearchForm({
 
       {services.length > 0 && (
         <label className="flex flex-col gap-1 text-sm">
-          <span>Service</span>
+          <span className="flex items-center gap-1 font-semibold">
+            <Icon name="checkCircle" size={18} className="text-accent" />
+            Service
+          </span>
           <select
             value={service}
             onChange={(event) => setService(event.target.value)}
@@ -192,20 +206,24 @@ export function SearchForm({
         </p>
       )}
 
-      <button
-        type="submit"
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white"
-      >
-        Rechercher
-      </button>
-      <button
-        type="button"
-        onClick={() => void aroundMe()}
-        disabled={locating}
-        className="rounded-md border border-accent px-4 py-3 font-semibold text-accent disabled:opacity-60"
-      >
-        {locating ? "Recherche de votre position…" : "Autour de moi"}
-      </button>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="submit"
+          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent px-3 font-semibold text-white"
+        >
+          <Icon name="search" size={22} />
+          Rechercher
+        </button>
+        <button
+          type="button"
+          onClick={() => void aroundMe()}
+          disabled={locating}
+          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-accent px-3 font-semibold text-accent disabled:opacity-60"
+        >
+          <Icon name="locate" size={22} />
+          {locating ? "Position…" : "Autour de moi"}
+        </button>
+      </div>
       {message && (
         <p role="alert" className="text-sm text-red-700">
           {message}

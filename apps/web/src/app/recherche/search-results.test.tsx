@@ -8,7 +8,8 @@ function result(overrides: Partial<SearchResult> = {}): SearchResult {
     slug: "atelier-kossi",
     name: "Atelier Kossi",
     entityType: "BUSINESS",
-    category: { slug: "reparation", name: "Réparation" },
+    category: { slug: "reparation", name: "Réparation", parentSlug: null },
+    openNow: null,
     matchedServices: ["Remplacement d'écran de téléphone"],
     commune: { slug: "golfe-1", name: "Golfe 1" },
     locationType: "FIXED",
@@ -59,12 +60,16 @@ describe("SearchResults", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/search?q=ecran");
     const kossi = screen.getByRole("link", { name: /Atelier Kossi/ });
     expect(kossi.getAttribute("href")).toBe("/fiches/atelier-kossi");
-    expect(kossi.textContent).toContain("Golfe 1 · à 640 m");
+    expect(kossi.textContent).toContain("Golfe 1 · 640 m");
     expect(kossi.textContent).toContain("Remplacement d'écran de téléphone");
-    expect(kossi.textContent).toContain("Vérifiée par l'équipe");
+    expect(kossi.textContent).toContain("Vérifiée");
+    // The drawing of its category, the photo being there.
+    expect(kossi.querySelector("[data-art=repair]")).not.toBeNull();
     const ama = screen.getByRole("link", { name: /Plombier Ama/ });
     expect(ama.textContent).toContain("Golfe 1 · Se déplace");
     expect(ama.textContent).not.toContain("Vérifiée");
+    // Hours unknown today: neither open nor closed is claimed.
+    expect(ama.textContent).not.toMatch(/Ouvert|Fermé/);
   });
 
   it("links to the other pages of the same search", async () => {
@@ -111,5 +116,30 @@ describe("SearchResults", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Pas de connexion",
     );
+  });
+
+  it("says when the results are the copy kept offline, and of when", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          data: [result()],
+          meta: { page: 1, limit: 20, total: 1 },
+        }),
+        { headers: { "x-cornergood-saved-at": "2026-11-28T14:05:00Z" } },
+      ),
+    );
+    render(<SearchResults criteria={{ q: "ecran" }} query="q=ecran" />);
+    expect((await screen.findByRole("status")).textContent).toBe(
+      "Hors ligne : résultats enregistrés le 28/11 à 14:05.",
+    );
+  });
+
+  it("says nothing of the kind for fresh results", async () => {
+    fetchMock.mockResolvedValue(
+      json({ data: [result()], meta: { page: 1, limit: 20, total: 1 } }),
+    );
+    render(<SearchResults criteria={{ q: "ecran" }} query="q=ecran" />);
+    await screen.findByText("1 résultat");
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

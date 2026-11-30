@@ -3,6 +3,13 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import {
+  ART_KEYS,
+  artFor,
+  artSvg,
+  type ArtKey,
+} from "@/components/category-art";
+import { ACCENT, BRAND_ORANGE } from "@/lib/brand";
 import { MAP_ATTRIBUTION, TILES_URL } from "@/lib/map-tiles";
 import { setWorkerUrl } from "@/lib/maplibre-worker";
 import {
@@ -15,7 +22,6 @@ import {
 } from "@/lib/results-map";
 import type { SearchCriteria, SearchPage, SearchResult } from "@/lib/search";
 
-const ACCENT = "#e8590c";
 /** Wait for the map to stop before asking: one search per move, not per frame. */
 const SETTLE_MS = 400;
 
@@ -24,10 +30,25 @@ type Status =
   | { kind: "done"; text: string }
   | { kind: "error"; text: string };
 
+/** A category drawing as a marker image, drawn at twice its size for sharp screens. */
+async function markerImage(key: ArtKey): Promise<HTMLImageElement> {
+  const image = new Image(96, 96);
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(artSvg(key, 96))}`;
+  await image.decode();
+  return image;
+}
+
 /** The card of a tapped listing, built from nodes: names are never parsed as HTML. */
 function card(result: SearchResult): HTMLElement {
   const box = document.createElement("div");
   box.className = "flex flex-col gap-0.5 text-sm";
+  // The drawing of its category: a constant of category-art.tsx.
+  const art = document.createElement("span");
+  art.setAttribute("aria-hidden", "true");
+  art.innerHTML = artSvg(
+    artFor(result.category.slug, result.category.parentSlug),
+    40,
+  );
   const name = document.createElement("strong");
   name.textContent = result.name;
   const what = document.createElement("span");
@@ -42,7 +63,7 @@ function card(result: SearchResult): HTMLElement {
   link.href = `/fiches/${encodeURIComponent(result.slug)}`;
   link.textContent = "Voir la fiche";
   link.className = "font-semibold text-accent underline";
-  box.append(name, what, link);
+  box.append(art, name, what, link);
   return box;
 }
 
@@ -109,20 +130,9 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                 type: "fill",
                 source: "sectors",
                 paint: {
-                  "fill-color": ACCENT,
+                  "fill-color": BRAND_ORANGE,
                   "fill-opacity": 0.2,
                   "fill-outline-color": ACCENT,
-                },
-              },
-              {
-                id: "points",
-                type: "circle",
-                source: "points",
-                paint: {
-                  "circle-color": ACCENT,
-                  "circle-radius": 8,
-                  "circle-stroke-color": "#ffffff",
-                  "circle-stroke-width": 2,
                 },
               },
             ],
@@ -180,7 +190,41 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
             });
         };
 
-        current.on("load", ask);
+        // A fixed place shows the drawing of its category (one look per
+        // category, as everywhere on the site); plain dots if the drawings
+        // cannot be made.
+        current.on("load", () => {
+          Promise.all(
+            ART_KEYS.map(async (key) =>
+              current.addImage(key, await markerImage(key), { pixelRatio: 2 }),
+            ),
+          )
+            .then(() =>
+              current.addLayer({
+                id: "points",
+                type: "symbol",
+                source: "points",
+                layout: {
+                  "icon-image": ["get", "art"],
+                  "icon-allow-overlap": true,
+                },
+              }),
+            )
+            .catch(() =>
+              current.addLayer({
+                id: "points",
+                type: "circle",
+                source: "points",
+                paint: {
+                  "circle-color": ACCENT,
+                  "circle-radius": 8,
+                  "circle-stroke-color": "#ffffff",
+                  "circle-stroke-width": 2,
+                },
+              }),
+            )
+            .finally(() => !cancelled && ask());
+        });
         current.on("moveend", () => {
           clearTimeout(timer);
           timer = setTimeout(ask, SETTLE_MS);
@@ -241,9 +285,9 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
         {status.kind === "loading" ? "Recherche dans la zone…" : status.text}
       </p>
       <p className="text-xs opacity-70">
-        Point : lieu fixe. Cercle : activité à domicile, montrée par son
-        secteur. Les activités qui se déplacent n&apos;apparaissent que dans la
-        liste.
+        Dessin de l&apos;activité : lieu fixe. Cercle : activité à domicile,
+        montrée par son secteur. Les activités qui se déplacent
+        n&apos;apparaissent que dans la liste.
       </p>
     </section>
   );

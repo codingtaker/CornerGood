@@ -86,3 +86,40 @@ describe("labels", () => {
     expect(countLabel(37)).toBe("37 résultats");
   });
 });
+
+describe("filters in the address", () => {
+  it("reads open=now, and sort=distance only with a position", () => {
+    expect(readCriteria(new URLSearchParams("q=pain&open=now"))).toEqual({
+      q: "pain",
+      open: true,
+    });
+    expect(readCriteria(new URLSearchParams("q=pain&sort=distance"))).toEqual({
+      q: "pain",
+    });
+    expect(
+      readCriteria(new URLSearchParams("lat=6.13&lng=1.22&sort=distance")).sort,
+    ).toBe("distance");
+    expect(
+      readCriteria(new URLSearchParams("q=pain&open=yes")).open,
+    ).toBeUndefined();
+  });
+
+  it("writes them after the place, the distance sort only with a position", () => {
+    expect(
+      searchHref({
+        q: "pain",
+        open: true,
+        lat: 6.1311,
+        lng: 1.2234,
+        sort: "distance",
+      }),
+    ).toBe("/recherche?q=pain&lat=6.131&lng=1.223&open=now&sort=distance");
+    expect(searchHref({ q: "pain", sort: "distance" })).toBe(
+      "/recherche?q=pain",
+    );
+  });
+
+  it("does not take a filter alone as a search", () => {
+    expect(hasCriterion({ open: true })).toBe(false);
+  });
+});

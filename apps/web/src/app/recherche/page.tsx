@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { BottomNav } from "@/components/bottom-nav";
+import { CategoryGrid } from "@/components/category-grid";
+import { Icon } from "@/components/icon";
+import { firstLevel } from "@/lib/categories";
+import { ui } from "@/lib/ui-text";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
 import {
   hasCriterion,
@@ -10,6 +16,7 @@ import {
 } from "@/lib/search";
 import { SearchForm } from "../search-form";
 import { ResultsMapLoader } from "./results-map-loader";
+import { SearchFilters } from "./search-filters";
 import { SearchResults } from "./search-results";
 
 export const metadata: Metadata = {
@@ -36,51 +43,72 @@ export default async function SearchPage({
   ]);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 py-6">
-      <Link href="/" className="text-sm font-semibold text-accent">
-        CornerGood
-      </Link>
-      <h1 className="text-2xl font-bold">Recherche</h1>
-      {/* key: a new search starts from its own address, not the last form. */}
-      <SearchForm
-        key={`form-${query}`}
-        categories={categories}
-        communes={communes}
-        initial={criteria}
-      />
-      <ViewSwitch criteria={criteria} />
-      {criteria.view === "map" ? (
-        <ResultsMapLoader key={query} criteria={criteria} />
-      ) : hasCriterion(criteria) ? (
-        <SearchResults key={query} criteria={criteria} query={query} />
-      ) : (
-        <p>Dites ce que vous cherchez, ou choisissez une commune.</p>
-      )}
-    </main>
+    <>
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-6 pb-28">
+        <Link href="/" className="text-sm font-semibold text-accent">
+          CornerGood
+        </Link>
+        <h1 className="text-2xl font-bold">Recherche</h1>
+        {/* key: a new search starts from its own address, not the last form. */}
+        <SearchForm
+          key={`form-${query}`}
+          categories={categories}
+          communes={communes}
+          initial={criteria}
+        />
+        <SearchFilters criteria={criteria} />
+        <ViewSwitch criteria={criteria} />
+        {criteria.view === "map" ? (
+          <ResultsMapLoader key={query} criteria={criteria} />
+        ) : hasCriterion(criteria) ? (
+          <SearchResults key={query} criteria={criteria} query={query} />
+        ) : (
+          // Explorer without a search yet: the activities, as on the home page.
+          <>
+            <CategoryGrid
+              title={ui.home.categories}
+              categories={firstLevel(categories).filter(
+                (c) => c.applicableTo !== "COMMUNITY",
+              )}
+            />
+            <CategoryGrid
+              title={ui.home.community}
+              categories={firstLevel(categories).filter(
+                (c) => c.applicableTo !== "BUSINESS",
+              )}
+            />
+          </>
+        )}
+      </main>
+      <Suspense fallback={null}>
+        <BottomNav />
+      </Suspense>
+    </>
   );
 }
 
 /** Liste or Carte, for the same search; the map has no pages. */
 function ViewSwitch({ criteria }: { criteria: SearchCriteria }) {
   const views = [
-    { label: "Liste", view: undefined },
-    { label: "Carte", view: "map" as const },
+    { label: ui.views.list, view: undefined, icon: "list" as const },
+    { label: ui.views.map, view: "map" as const, icon: "map" as const },
   ];
   return (
-    <nav aria-label="Affichage des résultats" className="flex gap-2">
-      {views.map(({ label, view }) => {
+    <nav aria-label={ui.views.label} className="flex gap-2">
+      {views.map(({ label, view, icon }) => {
         const current = criteria.view === view;
         return (
           <Link
             key={label}
             href={searchHref({ ...criteria, view, page: undefined })}
             aria-current={current ? "page" : undefined}
-            className={`flex-1 rounded-md border px-3 py-2 text-center font-semibold ${
+            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 font-semibold ${
               current
                 ? "border-accent bg-accent text-white"
-                : "border-foreground/20"
+                : "border-foreground/20 text-brown"
             }`}
           >
+            <Icon name={icon} size={22} />
             {label}
           </Link>
         );

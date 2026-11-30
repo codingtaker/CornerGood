@@ -7,6 +7,7 @@ import type {
   LocationType,
   VerificationStatus,
 } from '../database/database.types';
+import { DAYS } from '../listings/opening-hours';
 import type { SearchQuery } from './search-input';
 
 /*
@@ -44,7 +45,13 @@ export interface SearchResult {
   slug: string;
   name: string;
   entityType: EntityType;
-  category: { slug: string; name: string };
+  /** parentSlug: the first-level category of a subcategory (ADR-065). */
+  category: { slug: string; name: string; parentSlug: string | null };
+  /**
+   * Open at the moment of the search, by its opening hours (Lomé time);
+   * null when the hours of that day are not given.
+   */
+  openNow: boolean | null;
   /** Services of the listing that answer the query, by name. */
   matchedServices: string[];
   commune: { slug: string; name: string };
@@ -69,6 +76,8 @@ interface Row {
   entity_type: EntityType;
   category_slug: string;
   category_name: string;
+  parent_slug: string | null;
+  open_now: boolean | null;
   commune_slug: string;
   commune_name: string;
   location_type: LocationType;
@@ -82,6 +91,16 @@ interface Row {
 }
 
 const like = (word: string) => `%${word}%`;
+
+/**
+ * The day key and "HH:MM" of a moment in Lomé (UTC all year, no daylight
+ * saving), as the opening hours store them (ADR-062).
+ */
+export function lomeMoment(now: Date): { day: string; time: string } {
+  const day = DAYS[(now.getUTCDay() + 6) % 7];
+  const time = now.toISOString().slice(11, 16);
+  return { day, time };
+}
 const or = (parts: RawBuilder<unknown>[]) =>
   parts.length === 0 ? sql`false` : sql`(${sql.join(parts, sql` OR `)})`;
 
@@ -89,8 +108,19 @@ const or = (parts: RawBuilder<unknown>[]) =>
 export class SearchService {
   constructor(@Inject(KYSELY) private readonly db: Kysely<Database>) {}
 
+  /** The clock; tests set it to check "open now" at a chosen moment. */
+  now: () => Date = () => new Date();
+
   async search(query: SearchQuery): Promise<SearchPage> {
     const { words, near } = query;
+    // Open now: the day is given and one of its ranges holds this minute.
+    // "HH:MM" strings compare in time order, "24:00" included.
+    const moment = lomeMoment(this.now());
+    const openNow = sql<boolean | null>`CASE
+      WHEN e.opening_hours ? ${moment.day}::text THEN EXISTS (
+        SELECT 1 FROM jsonb_array_elements(e.opening_hours -> ${moment.day}::text) r
+        WHERE r ->> 0 <= ${moment.time}::text AND ${moment.time}::text < r ->> 1)
+      ELSE NULL END`;
     const here = near
       ? sql`ST_SetSRID(ST_MakePoint(${near.point.lng}, ${near.point.lat}), 4326)::geography`
       : null;
@@ -146,6 +176,7 @@ export class SearchService {
         (pl.geom IS NOT NULL AND ST_DWithin(pl.geom, ${here}, ${near.radiusMetres}))
         OR (pl.location_type <> 'FIXED' AND ${inCommune(hereCommune)}))`);
     }
+    if (query.openNow) filters.push(sql`(${openNow}) IS TRUE`);
     if (query.bbox) {
       const b = query.bbox;
       filters.push(sql`(pl.geom IS NOT NULL AND ST_Intersects(pl.geom,
@@ -199,6 +230,10 @@ export class SearchService {
       + ${sql.lit(SCORE_WEIGHTS.proximity)} * ${proximityPart}
       + ${sql.lit(SCORE_WEIGHTS.completeness)} * ${completenessPart})`;
 
+    // Nearest first when asked; a mobile activity, without a point, last.
+    const order = query.sortByDistance
+      ? sql`${distance} ASC NULLS LAST, ${score} DESC, e.id ASC`
+      : sql`${score} DESC, e.id ASC`;
     const from = sql`
       FROM establishments e
       JOIN categories c ON c.id = e.category_id
@@ -211,6 +246,7 @@ export class SearchService {
       SELECT
         e.id, e.slug, e.name, e.entity_type, e.verification_status,
         c.slug AS category_slug, c.name AS category_name,
+        pc.slug AS parent_slug, ${openNow} AS open_now,
         co.slug AS commune_slug, co.name AS commune_name,
         pl.location_type,
         ST_Y(pl.geom::geometry) AS lat, ST_X(pl.geom::geometry) AS lng,
@@ -225,7 +261,7 @@ export class SearchService {
           ORDER BY s.name) AS matched_services,
         count(*) OVER () AS total
       ${from}
-      ORDER BY ${score} DESC, e.id ASC
+      ORDER BY ${order}
       LIMIT ${query.limit} OFFSET ${offset}
     `.execute(this.db);
 
@@ -242,7 +278,12 @@ export class SearchService {
         slug: row.slug,
         name: row.name,
         entityType: row.entity_type,
-        category: { slug: row.category_slug, name: row.category_name },
+        category: {
+          slug: row.category_slug,
+          name: row.category_name,
+          parentSlug: row.parent_slug,
+        },
+        openNow: row.open_now,
         matchedServices: row.matched_services,
         commune: { slug: row.commune_slug, name: row.commune_name },
         locationType: row.location_type,
