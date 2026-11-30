@@ -35,7 +35,7 @@ export default async function ModerationQueuePage() {
         <p role="alert">La file est indisponible pour le moment.</p>
       )}
       {listings?.length === 0 && (
-        <p role="status" className="opacity-80">
+        <p role="status" className="text-muted">
           Aucune fiche n&apos;attend de décision.
         </p>
       )}
@@ -45,16 +45,16 @@ export default async function ModerationQueuePage() {
             <li key={listing.id}>
               <Link
                 href={`/admin/fiches/${listing.id}`}
-                className="flex flex-col gap-1 rounded-md border border-foreground/20 p-4 focus-visible:ring-2 focus-visible:ring-accent"
+                className="flex flex-col gap-1 card focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span className="font-semibold">{listing.name}</span>
-                <span className="text-sm opacity-80">
+                <span className="text-sm text-muted">
                   {listing.category}
                   {listing.commune && ` · ${listing.commune}`}
                   {listing.locationType &&
                     ` · ${LOCATION_LABELS[listing.locationType]}`}
                 </span>
-                <span className="text-sm opacity-70">
+                <span className="text-sm text-muted">
                   Envoyée le {formatDate(listing.submittedAt)}
                   {listing.pendingPhotos > 0 &&
                     ` · ${listing.pendingPhotos} photo${listing.pendingPhotos > 1 ? "s" : ""} à vérifier`}

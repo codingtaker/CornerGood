@@ -40,13 +40,13 @@ export function ListingDecision({ listingId }: { listingId: string }) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-foreground/20 p-4">
+    <section className="card flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Décision</h2>
       <button
         type="button"
         onClick={() => void decide("approve")}
         disabled={pending !== null}
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
+        className="btn-primary"
       >
         {pending === "approve" ? "Publication…" : "Publier"}
       </button>
@@ -58,19 +58,19 @@ export function ListingDecision({ listingId }: { listingId: string }) {
           rows={3}
           maxLength={MAX_REASON_LENGTH}
           placeholder="Ce qu'il faut corriger, en mots simples."
-          className="rounded-md border border-foreground/30 px-3 py-2 text-base"
+          className="field"
         />
       </label>
       <button
         type="button"
         onClick={() => void decide("reject")}
         disabled={pending !== null}
-        className="rounded-md border border-red-700 px-4 py-3 font-semibold text-red-700 disabled:opacity-60"
+        className="rounded-2xl border border-red-700 px-4 py-3 font-semibold text-red-700 disabled:opacity-60"
       >
         {pending === "reject" ? "Refus…" : "Rejeter avec motif"}
       </button>
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}

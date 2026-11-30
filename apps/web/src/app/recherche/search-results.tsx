@@ -82,7 +82,7 @@ export function SearchResults({
       <div aria-live="polite" className="flex flex-col gap-2">
         {copyNote}
         <p className="font-semibold">Aucune activité trouvée.</p>
-        <p className="text-sm opacity-80">
+        <p className="text-sm text-muted">
           Essayez un autre mot, une autre commune, ou retirez un critère.
         </p>
       </div>
@@ -92,7 +92,7 @@ export function SearchResults({
   return (
     <section aria-live="polite" className="flex flex-col gap-3">
       {copyNote}
-      <p className="text-sm opacity-80">{countLabel(meta.total)}</p>
+      <p className="text-sm text-muted">{countLabel(meta.total)}</p>
       <ul className="flex flex-col gap-3">
         {data.map((result) => (
           <li key={result.slug}>

@@ -275,7 +275,7 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
         ref={container}
         role="region"
         aria-label="Carte des résultats"
-        className="h-[60dvh] min-h-80 w-full overflow-hidden rounded-md border border-foreground/30"
+        className="h-[60dvh] min-h-80 w-full overflow-hidden rounded-2xl border border-line"
       />
       <p
         aria-live="polite"
@@ -284,7 +284,7 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
       >
         {status.kind === "loading" ? "Recherche dans la zone…" : status.text}
       </p>
-      <p className="text-xs opacity-70">
+      <p className="text-xs text-muted">
         Dessin de l&apos;activité : lieu fixe. Cercle : activité à domicile,
         montrée par son secteur. Les activités qui se déplacent
         n&apos;apparaissent que dans la liste.

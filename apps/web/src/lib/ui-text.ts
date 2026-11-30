@@ -9,6 +9,7 @@
 export const fr = {
   home: {
     where: "Grand Lomé",
+    greeting: "Que cherchez-vous aujourd'hui ?",
     searchLabel: "Que cherchez-vous ?",
     searchPlaceholder: "Un nom, un service, une activité…",
     searchButton: "Chercher",
@@ -53,7 +54,15 @@ export const fr = {
     allServices: "Tous les services",
   },
   views: { label: "Affichage des résultats", list: "Liste", map: "Carte" },
+  explore: { title: "Explorer", results: "Recherche" },
   listing: {
+    back: "Retour",
+    welcome: "Bienvenue chez",
+    locatedIn: "Situé à",
+    readMore: "Lire la suite",
+    readLess: "Réduire",
+    allServices: (count: number) => `Voir les ${count} services`,
+    fewerServices: "Moins de services",
     call: "Appeler",
     whatsapp: "WhatsApp",
     location: "Où ?",

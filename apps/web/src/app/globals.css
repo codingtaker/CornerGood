@@ -1,9 +1,19 @@
 @import "tailwindcss";
 
-/* Colours of the logo (src/lib/brand.ts says which is used for what). */
+/*
+ * The CornerGood look: a warm light background, white cards with generous
+ * rounding and very soft shadows, large rounded fields and buttons. Colours
+ * of the logo (src/lib/brand.ts says which is used for what); a test checks
+ * that brand.ts and this file agree. System fonts: no font download, which
+ * matters on slow mobile connections.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #1b2430;
+  --background: #f7f3ef;
+  --surface: #ffffff;
+  --foreground: #1f1a17;
+  /* Secondary text: 5.9:1 on the background, 6.5:1 on white. */
+  --muted: #6b5b52;
+  --line: #eadfd6;
   --brand: #f97316;
   --accent: #c2410c;
   --brown: #542b1c;
@@ -11,10 +21,14 @@
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
   --color-brand: var(--brand);
   --color-accent: var(--accent);
   --color-brown: var(--brown);
+  --shadow-soft: 0 6px 24px -10px rgb(84 43 28 / 0.18);
 }
 
 @layer base {
@@ -24,10 +38,89 @@
   }
 }
 
+@layer components {
+  /* A white card: listings, forms, sections. */
+  .card {
+    background: var(--surface);
+    border-radius: 1.5rem;
+    box-shadow: var(--shadow-soft);
+    padding: 1rem;
+  }
+
+  /* Text fields, lists, areas. */
+  .field {
+    width: 100%;
+    min-height: 3rem;
+    border-radius: 1rem;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    padding: 0.625rem 0.875rem;
+    font-size: 1rem;
+  }
+  .field:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-color: transparent;
+  }
+
+  /* The main action of a screen: dark orange, white text (5.2:1). */
+  .btn-primary {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 1rem;
+    background: var(--accent);
+    padding: 0.75rem 1.25rem;
+    color: #ffffff;
+    font-weight: 600;
+    text-align: center;
+  }
+  .btn-secondary {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 1rem;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    padding: 0.75rem 1.25rem;
+    color: var(--brown);
+    font-weight: 600;
+    text-align: center;
+  }
+  .btn-primary:disabled,
+  .btn-secondary:disabled {
+    opacity: 0.6;
+  }
+
+  /* Rows that scroll sideways: swiped, without a scroll bar. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .notice-error {
+    border-radius: 1rem;
+    background: #fef2f2;
+    padding: 0.625rem 0.875rem;
+    color: #991b1b;
+  }
+  .notice-success {
+    border-radius: 1rem;
+    background: #f0fdf4;
+    padding: 0.625rem 0.875rem;
+    color: #14532d;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  /* System fonts: no font download, which matters on slow mobile connections. */
   font-family:
     system-ui,
     -apple-system,

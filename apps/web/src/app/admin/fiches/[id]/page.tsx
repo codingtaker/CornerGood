@@ -56,7 +56,7 @@ export default async function ReviewPage({
           {STATUS_LABELS[listing.status] ?? listing.status}
         </p>
         <h1 className="text-2xl font-bold">{listing.name}</h1>
-        <p className="opacity-80">
+        <p className="text-muted">
           {listing.category.name} ·{" "}
           {listing.entityType === "BUSINESS"
             ? "Activité"
@@ -77,7 +77,7 @@ export default async function ReviewPage({
         {listing.description ? (
           <p className="whitespace-pre-line">{listing.description}</p>
         ) : (
-          <p className="opacity-70">Pas de description.</p>
+          <p className="text-muted">Pas de description.</p>
         )}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
           <dt className="font-medium">Téléphone</dt>
@@ -110,12 +110,12 @@ export default async function ReviewPage({
                   {location.accuracyM !== null &&
                     ` (± ${location.accuracyM} m)`}
                   {location.source && (
-                    <span className="block text-sm opacity-70">
+                    <span className="block text-sm text-muted">
                       {SOURCE_LABELS[location.source] ?? location.source}
                     </span>
                   )}
                   {location.visibility === "APPROXIMATE" && (
-                    <span className="block text-sm opacity-70">
+                    <span className="block text-sm text-muted">
                       Privée : le public ne verra qu&apos;un secteur
                       d&apos;environ 500 m.
                     </span>
@@ -152,7 +152,7 @@ export default async function ReviewPage({
         ) : (
           <p
             role="status"
-            className="rounded-md bg-foreground/5 px-3 py-2 opacity-90"
+            className="rounded-2xl bg-foreground/5 px-3 py-2 opacity-90"
           >
             Vous pouvez vérifier les photos. La publication ou le refus de la
             fiche revient à l&apos;administrateur.
@@ -163,16 +163,13 @@ export default async function ReviewPage({
         <h2 className="text-lg font-semibold">Historique</h2>
         <ol className="flex flex-col gap-2">
           {listing.log.map((entry) => (
-            <li
-              key={entry.id}
-              className="border-l-2 border-foreground/20 pl-3 text-sm"
-            >
+            <li key={entry.id} className="border-l-2 border-line pl-3 text-sm">
               <span className="font-medium">
                 {ACTION_LABELS[entry.action] ?? entry.action}
               </span>{" "}
               · {formatDate(entry.at)} · {entry.actor.name}
               {entry.reason && (
-                <span className="block whitespace-pre-line opacity-80">
+                <span className="block whitespace-pre-line text-muted">
                   {entry.reason}
                 </span>
               )}

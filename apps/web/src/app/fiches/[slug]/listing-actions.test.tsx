@@ -6,7 +6,63 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ListingActions, OpenNow } from "./listing-actions";
+import {
+  ListingActions,
+  OpenNow,
+  READ_MORE_AFTER,
+  ReadMore,
+  SERVICES_SHOWN,
+  ServicesHighlights,
+} from "./listing-actions";
+
+describe("read more", () => {
+  it("shows a short description whole, without a button", () => {
+    render(<ReadMore text="Réparation de téléphones." />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("cuts a long description and opens it on demand", () => {
+    const text = "Un atelier du quartier. ".repeat(20);
+    expect(text.length).toBeGreaterThan(READ_MORE_AFTER);
+    render(<ReadMore text={text} />);
+    const button = screen.getByRole("button", { name: "Lire la suite" });
+    const paragraph = screen.getByText(text.trim(), { exact: false });
+    expect(paragraph.className).toContain("line-clamp-4");
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.textContent).toBe("Réduire");
+    expect(paragraph.className).not.toContain("line-clamp-4");
+    fireEvent.click(button);
+    expect(button.textContent).toBe("Lire la suite");
+    expect(paragraph.className).toContain("line-clamp-4");
+  });
+});
+
+describe("services highlights", () => {
+  const services = Array.from({ length: 7 }, (_, index) => ({
+    id: `s${index}`,
+    name: `Service ${index + 1}`,
+    details: index === 0 ? "en 1 heure" : null,
+  }));
+
+  it("shows the first few with a check, then a button for all", () => {
+    render(<ServicesHighlights services={services} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(SERVICES_SHOWN);
+    expect(screen.getByText(": en 1 heure", { exact: false })).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Voir les 7 services/ }),
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
+    fireEvent.click(screen.getByRole("button", { name: /Moins de services/ }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(SERVICES_SHOWN);
+  });
+
+  it("needs no button when they all fit", () => {
+    render(<ServicesHighlights services={services.slice(0, 3)} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
 
 afterEach(() => {
   cleanup();

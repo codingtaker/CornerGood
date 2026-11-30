@@ -144,7 +144,7 @@ export function PinMap({ point, accuracyM, onMoved }: PinMapProps) {
 
   if (failed) {
     return (
-      <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+      <p role="alert" className="notice-error">
         La carte ne peut pas s&apos;afficher sur cet appareil ou sans réseau.
       </p>
     );
@@ -153,7 +153,7 @@ export function PinMap({ point, accuracyM, onMoved }: PinMapProps) {
     <div
       ref={container}
       aria-label="Carte pour placer l'épingle"
-      className="h-72 w-full overflow-hidden rounded-md border border-foreground/30"
+      className="h-72 w-full overflow-hidden rounded-2xl border border-line"
     />
   );
 }

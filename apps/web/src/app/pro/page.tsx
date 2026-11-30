@@ -33,14 +33,11 @@ export default async function ProPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Mes fiches</h2>
-        <Link
-          href="/pro/fiches/nouvelle"
-          className="rounded-md bg-accent px-4 py-3 text-center font-semibold text-white"
-        >
+        <Link href="/pro/fiches/nouvelle" className="btn-primary">
           Créer une fiche
         </Link>
         {listings.length === 0 ? (
-          <p className="opacity-80">
+          <p className="text-muted">
             Vous n&apos;avez pas encore de fiche. Le plus simple : placez-vous
             devant votre activité et créez-la sur place.
           </p>
@@ -50,10 +47,10 @@ export default async function ProPage() {
               <li key={listing.id}>
                 <Link
                   href={`/pro/fiches/${listing.id}`}
-                  className="flex items-center justify-between gap-3 rounded-md border border-foreground/20 px-3 py-2"
+                  className="card flex items-center justify-between gap-3"
                 >
                   <span className="font-medium">{listing.name}</span>
-                  <span className="text-sm opacity-70">
+                  <span className="text-sm text-muted">
                     {STATUS_LABELS[listing.status] ?? listing.status}
                   </span>
                 </Link>
@@ -69,7 +66,7 @@ export default async function ProPage() {
         </Link>
       )}
 
-      <Link href="/pro/compte" className="underline opacity-80">
+      <Link href="/pro/compte" className="text-muted underline">
         Mon compte et mes données
       </Link>
     </main>

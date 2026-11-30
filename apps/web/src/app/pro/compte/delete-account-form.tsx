@@ -40,7 +40,7 @@ export function DeleteAccountForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={submit} className="card flex flex-col gap-4" noValidate>
       <label className="flex flex-col gap-1">
         <span className="font-medium">Votre mot de passe</span>
         <input
@@ -48,7 +48,7 @@ export function DeleteAccountForm() {
           type="password"
           autoComplete="current-password"
           required
-          className="rounded-md border border-foreground/30 px-3 py-2 text-base"
+          className="field"
         />
       </label>
       <label className="flex items-start gap-2">
@@ -58,14 +58,14 @@ export function DeleteAccountForm() {
         </span>
       </label>
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-60"
+        className="rounded-2xl bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-60"
       >
         {pending ? "Patientez…" : "Supprimer définitivement mon compte"}
       </button>

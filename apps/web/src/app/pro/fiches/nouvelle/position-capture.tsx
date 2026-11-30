@@ -127,7 +127,7 @@ export function PositionCapture({
         type="button"
         onClick={capture}
         disabled={pending}
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
+        className="btn-primary"
       >
         {pending
           ? "Recherche de la position…"
@@ -137,7 +137,7 @@ export function PositionCapture({
       </button>
 
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}
@@ -146,7 +146,7 @@ export function PositionCapture({
         <button
           type="button"
           onClick={() => setMapOpen(true)}
-          className="rounded-md border border-foreground/30 px-4 py-3 font-semibold"
+          className="rounded-2xl border border-line px-4 py-3 font-semibold"
         >
           Placer moi-même sur la carte
         </button>
@@ -154,7 +154,7 @@ export function PositionCapture({
 
       {withMap && mapOpen && (
         <>
-          <p className="text-sm opacity-80">
+          <p className="text-sm text-muted">
             {position
               ? "Vérifiez l'épingle. Si elle n'est pas au bon endroit, faites-la glisser ou touchez le bon endroit."
               : "Agrandissez la carte, puis touchez l'endroit exact de votre activité."}
@@ -168,10 +168,7 @@ export function PositionCapture({
       )}
 
       {position && (
-        <div
-          role="status"
-          className="rounded-md bg-green-50 px-3 py-2 text-green-900"
-        >
+        <div role="status" className="notice-success">
           <p>
             {position.accuracyM !== null
               ? `Position relevée, précise à ${position.accuracyM} m près.`
@@ -203,7 +200,7 @@ export function PositionCapture({
           <button
             type="button"
             onClick={() => onChange({ ...position, confirmed: true })}
-            className="rounded-md border-2 border-accent px-4 py-3 font-semibold text-accent"
+            className="rounded-2xl border-2 border-accent px-4 py-3 font-semibold text-accent"
           >
             Oui, c&apos;est ici
           </button>

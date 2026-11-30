@@ -60,7 +60,7 @@ export default async function ReportsPage({
             className={`rounded-full border px-3 py-1 text-sm ${
               f === filter
                 ? "border-accent bg-accent text-white"
-                : "border-foreground/30"
+                : "border-line"
             }`}
           >
             {f.label}
@@ -72,7 +72,7 @@ export default async function ReportsPage({
         <p role="alert">Les signalements sont indisponibles pour le moment.</p>
       )}
       {reports?.length === 0 && (
-        <p role="status" className="opacity-80">
+        <p role="status" className="text-muted">
           Aucun signalement ici.
         </p>
       )}
@@ -82,17 +82,17 @@ export default async function ReportsPage({
             <li key={report.id}>
               <Link
                 href={`/admin/signalements/${report.id}`}
-                className="flex flex-col gap-1 rounded-md border border-foreground/20 p-4 focus-visible:ring-2 focus-visible:ring-accent"
+                className="flex flex-col gap-1 card focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span className="text-sm font-medium text-accent">
                   {REPORT_STATUS_LABELS[report.status] ?? report.status}
                   {report.handledBy && ` · ${report.handledBy}`}
                 </span>
                 <span className="font-semibold">{report.listing.name}</span>
-                <span className="text-sm opacity-80">
+                <span className="text-sm text-muted">
                   {REASON_LABELS[report.reason] ?? report.reason}
                 </span>
-                <span className="text-sm opacity-70">
+                <span className="text-sm text-muted">
                   Reçu le {formatDate(report.createdAt)}
                 </span>
               </Link>

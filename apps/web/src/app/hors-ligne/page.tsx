@@ -19,7 +19,7 @@ export default function OfflinePage() {
         déjà consultées (accueil, recherches, fiches) restent visibles hors
         ligne pendant 24 heures.
       </p>
-      <p className="text-sm opacity-80">
+      <p className="text-sm text-muted">
         L&apos;espace pro et le back-office demandent toujours le réseau.
       </p>
       {/* An empty href reloads this same address, without any script. */}

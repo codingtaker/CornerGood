@@ -21,7 +21,7 @@ export function OpeningHoursTable({ hours }: { hours: OpeningHours }) {
         {days.map((day) => {
           const ranges = hours[day] ?? [];
           return (
-            <tr key={day} className="border-b border-foreground/10">
+            <tr key={day} className="border-b border-line">
               <th scope="row" className="py-1 pr-4 font-medium">
                 {DAY_LABELS[day]}
               </th>
@@ -50,7 +50,7 @@ export function ServicesList({ services }: { services: ListedService[] }) {
         <li key={service.id}>
           <span className="font-medium">{service.name}</span>
           {service.details && (
-            <span className="opacity-80"> : {service.details}</span>
+            <span className="text-muted"> : {service.details}</span>
           )}
         </li>
       ))}

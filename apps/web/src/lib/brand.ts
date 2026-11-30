@@ -28,5 +28,5 @@ export const BROWN = "#542b1c";
 /** Browser bar and installed app bar. */
 export const THEME_COLOR = BRAND_ORANGE;
 
-/** The page background: the splash screen of the installed app. */
-export const BACKGROUND_COLOR = "#ffffff";
+/** The warm page background: also the splash screen of the installed app. */
+export const BACKGROUND_COLOR = "#f7f3ef";

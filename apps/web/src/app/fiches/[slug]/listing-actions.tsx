@@ -49,10 +49,8 @@ export function ListingActions({ actions }: { actions: ListingAction[] }) {
 }
 
 function tile(primary?: boolean): string {
-  return `flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-2xl px-1 text-sm font-semibold ${
-    primary
-      ? "bg-accent text-white"
-      : "border-2 border-brand/60 bg-white text-brown"
+  return `flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-sm font-semibold shadow-soft ${
+    primary ? "bg-accent text-white" : "bg-surface text-brown"
   }`;
 }
 
@@ -115,11 +113,94 @@ export function OpenNow({ hours }: { hours: OpeningHours | null }) {
       ? ui.listing.closedOpensAt(frenchTime(state.opensAt))
       : ui.listing.closedToday;
   return (
-    <p
-      className={`flex items-center gap-1.5 font-semibold ${state.open ? "text-green-800" : "text-brown"}`}
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold ${
+        state.open ? "bg-green-100 text-green-900" : "bg-line text-brown"
+      }`}
     >
-      <Icon name="clock" size={20} />
+      <Icon name="clock" size={18} />
       {text}
-    </p>
+    </span>
+  );
+}
+
+/**
+ * Long text cut to a few lines, with "Lire la suite" to open it, as in
+ * the reference design; a short text is shown whole, without the button.
+ */
+export function ReadMore({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > READ_MORE_AFTER;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <p
+        className={`whitespace-pre-line text-muted ${long && !open ? "line-clamp-4" : ""}`}
+      >
+        {text}
+      </p>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="min-h-10 font-semibold text-accent"
+        >
+          {open ? ui.listing.readLess : ui.listing.readMore}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Characters past which a description is cut. */
+export const READ_MORE_AFTER = 220;
+
+/** How many services show before "Voir les N services". */
+export const SERVICES_SHOWN = 5;
+
+/**
+ * The services as a list with check marks, like the amenities of the
+ * reference design: the first few, then a button for the rest.
+ */
+export function ServicesHighlights({
+  services,
+}: {
+  services: { id: string; name: string; details: string | null }[];
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? services : services.slice(0, SERVICES_SHOWN);
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2.5">
+        {shown.map((service) => (
+          <li key={service.id} className="flex items-start gap-3">
+            <Icon
+              name="checkCircle"
+              size={22}
+              className="mt-0.5 shrink-0 text-accent"
+            />
+            <span>
+              <span className="font-medium">{service.name}</span>
+              {service.details && (
+                <span className="text-muted"> : {service.details}</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {services.length > SERVICES_SHOWN && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="flex min-h-12 items-center justify-center gap-2 font-semibold text-accent"
+        >
+          {all
+            ? ui.listing.fewerServices
+            : ui.listing.allServices(services.length)}
+          <Icon name={all ? "close" : "arrowRight"} size={18} />
+        </button>
+      )}
+    </div>
   );
 }

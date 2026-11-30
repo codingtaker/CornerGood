@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SectionTitle } from "@/components/page-header";
 import { ResultCard } from "@/components/result-card";
+import { searchHref } from "@/lib/search";
 import type { SearchPage, SearchResult } from "@/lib/search";
 import { ui } from "@/lib/ui-text";
 
@@ -33,14 +35,18 @@ export function DiscoverStrip() {
   if (results === null) return null;
   return (
     <section className="flex flex-col gap-3" aria-label={ui.home.discover}>
-      <h2 className="text-xl font-bold">{ui.home.discover}</h2>
+      <SectionTitle
+        title={ui.home.discover}
+        moreHref={searchHref({ entityType: "BUSINESS" })}
+      />
       {results.length === 0 ? (
-        <p className="text-sm opacity-80">{ui.home.discoverEmpty}</p>
+        <p className="text-sm text-muted">{ui.home.discoverEmpty}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        // Swiped sideways, one card and the edge of the next in view.
+        <ul className="-mx-4 flex snap-x snap-mandatory gap-3 no-scrollbar overflow-x-auto px-4 pb-2">
           {results.map((result) => (
-            <li key={result.slug}>
-              <ResultCard result={result} />
+            <li key={result.slug} className="w-[82%] shrink-0 snap-center">
+              <ResultCard result={result} className="h-full" />
             </li>
           ))}
         </ul>

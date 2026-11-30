@@ -6,7 +6,7 @@ import type { Category, OwnListing } from "@/lib/listings";
 import { CategoryOptions } from "../../../category-options";
 import { HoursEditor, hoursState, openingHours } from "./hours-editor";
 
-const field = "rounded-md border border-foreground/30 px-3 py-2 text-base";
+const field = "field";
 
 /**
  * Completes one's own draft and sends it for validation (S4). Sending saves
@@ -183,15 +183,12 @@ export function DetailsForm({
       {error("location")}
 
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
       {saved && (
-        <p
-          role="status"
-          className="rounded-md bg-green-50 px-3 py-2 text-green-900"
-        >
+        <p role="status" className="notice-success">
           Modifications enregistrées.
         </p>
       )}
@@ -199,7 +196,7 @@ export function DetailsForm({
       <button
         type="submit"
         disabled={pending !== null}
-        className="rounded-md border border-foreground/30 px-4 py-3 font-semibold disabled:opacity-60"
+        className="btn-secondary"
       >
         {pending === "save" ? "Enregistrement…" : "Enregistrer"}
       </button>
@@ -207,11 +204,11 @@ export function DetailsForm({
         type="button"
         onClick={() => void run("send")}
         disabled={pending !== null}
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
+        className="btn-primary"
       >
         {pending === "send" ? "Envoi…" : "Envoyer pour validation"}
       </button>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted">
         Après l&apos;envoi, la fiche et ses photos ne peuvent plus être
         modifiées jusqu&apos;à la décision.
       </p>

@@ -101,7 +101,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
     <form
       ref={form}
       onSubmit={submit}
-      className="flex flex-col gap-4"
+      className="card flex flex-col gap-4"
       noValidate
     >
       {fields.map((field) => (
@@ -147,27 +147,24 @@ export function AccountForm({ mode, next }: AccountFormProps) {
             }
             required={field !== "email"}
             aria-invalid={fieldErrors[field] ? true : undefined}
-            className="rounded-md border border-foreground/30 px-3 py-2 text-base"
+            className="field"
           />
           {fieldErrors[field] && (
             <span className="text-sm text-red-700">{fieldErrors[field]}</span>
           )}
           {field === "password" && mode === "register" && (
-            <span className="text-sm opacity-70">8 caractères au moins.</span>
+            <span className="text-sm text-muted">8 caractères au moins.</span>
           )}
         </label>
       ))}
 
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
       {info && (
-        <p
-          role="status"
-          className="rounded-md bg-green-50 px-3 py-2 text-green-900"
-        >
+        <p role="status" className="notice-success">
           {info}
         </p>
       )}
@@ -177,17 +174,13 @@ export function AccountForm({ mode, next }: AccountFormProps) {
           type="button"
           onClick={sendUnlockCode}
           disabled={pending}
-          className="rounded-md border border-accent px-4 py-3 font-semibold text-accent disabled:opacity-60"
+          className="rounded-2xl border border-accent px-4 py-3 font-semibold text-accent disabled:opacity-60"
         >
           Recevoir un code par SMS pour me connecter
         </button>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn-primary">
         {pending
           ? "Patientez…"
           : mode === "register"

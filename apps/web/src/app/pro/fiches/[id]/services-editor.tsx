@@ -72,7 +72,7 @@ export function ServicesEditor({
 
   if (catalogue.length === 0) {
     return (
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted">
         Pas encore de services proposés pour cette catégorie : décrivez-les dans
         la description.
       </p>
@@ -115,26 +115,23 @@ export function ServicesEditor({
                   maxLength={MAX_DETAILS}
                   placeholder="Précision (facultatif)"
                   aria-label={`${service.name} : précision`}
-                  className="ml-6 rounded-md border border-foreground/30 px-3 py-2 text-base"
+                  className="ml-6 field"
                 />
               )}
             </li>
           );
         })}
       </ul>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted">
         Un service manque ? Décrivez-le dans la description de la fiche.
       </p>
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
       {saved && (
-        <p
-          role="status"
-          className="rounded-md bg-green-50 px-3 py-2 text-green-900"
-        >
+        <p role="status" className="notice-success">
           Services enregistrés.
         </p>
       )}
@@ -142,7 +139,7 @@ export function ServicesEditor({
         type="button"
         onClick={() => void save()}
         disabled={pending}
-        className="rounded-md border border-foreground/30 px-4 py-3 font-semibold disabled:opacity-60"
+        className="btn-secondary"
       >
         {pending ? "Enregistrement…" : "Enregistrer les services"}
       </button>

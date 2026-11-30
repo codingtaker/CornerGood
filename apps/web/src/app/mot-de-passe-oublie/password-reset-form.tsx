@@ -6,7 +6,7 @@ import { requestSmsCode } from "@/lib/sms-code";
 
 type Field = "phone" | "code" | "password";
 
-const inputClass = "rounded-md border border-foreground/30 px-3 py-2 text-base";
+const inputClass = "field";
 
 /** Step 1: the number receives a code. Step 2: code and new password. */
 export function PasswordResetForm() {
@@ -69,15 +69,12 @@ export function PasswordResetForm() {
   const alerts = (
     <>
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
       {info && (
-        <p
-          role="status"
-          className="rounded-md bg-green-50 px-3 py-2 text-green-900"
-        >
+        <p role="status" className="notice-success">
           {info}
         </p>
       )}
@@ -86,7 +83,7 @@ export function PasswordResetForm() {
 
   if (step === "phone") {
     return (
-      <form onSubmit={sendCode} className="flex flex-col gap-4" noValidate>
+      <form onSubmit={sendCode} className="card flex flex-col gap-4" noValidate>
         <label className="flex flex-col gap-1">
           <span className="font-medium">Numéro de téléphone</span>
           <input
@@ -102,11 +99,7 @@ export function PasswordResetForm() {
           />
         </label>
         {alerts}
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Patientez…" : "Recevoir un code par SMS"}
         </button>
         <button
@@ -124,7 +117,7 @@ export function PasswordResetForm() {
         >
           J&apos;ai déjà un code
         </button>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-muted">
           Pas de SMS ? Appelez l&apos;équipe CornerGood : après avoir vérifié
           qui vous êtes, elle vous donne un code.
         </p>
@@ -133,7 +126,7 @@ export function PasswordResetForm() {
   }
 
   return (
-    <form onSubmit={reset} className="flex flex-col gap-4" noValidate>
+    <form onSubmit={reset} className="card flex flex-col gap-4" noValidate>
       <p>
         Numéro : <strong>{phone}</strong>{" "}
         <button
@@ -177,15 +170,11 @@ export function PasswordResetForm() {
         {fieldErrors.password ? (
           <span className="text-sm text-red-700">{fieldErrors.password}</span>
         ) : (
-          <span className="text-sm opacity-70">8 caractères au moins.</span>
+          <span className="text-sm text-muted">8 caractères au moins.</span>
         )}
       </label>
       {alerts}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Patientez…" : "Changer mon mot de passe"}
       </button>
     </form>

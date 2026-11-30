@@ -14,8 +14,16 @@ export default async function SignUpPage({
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-8">
       <div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/logo.webp"
+          alt=""
+          width={480}
+          height={346}
+          className="mx-auto h-auto w-32"
+        />
         <h1 className="text-2xl font-bold">Créer un compte professionnel</h1>
-        <p className="mt-1 opacity-80">
+        <p className="mt-1 text-muted">
           Pour présenter votre activité sur CornerGood.
         </p>
       </div>

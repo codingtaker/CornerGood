@@ -32,28 +32,22 @@ export default async function AdminPage() {
       </header>
       {overview ? (
         <dl className="grid grid-cols-2 gap-4">
-          <div className="rounded-md border border-foreground/20 p-4">
-            <dt className="text-sm opacity-70">Professionnels inscrits</dt>
+          <div className="card">
+            <dt className="text-sm text-muted">Professionnels inscrits</dt>
             <dd className="text-2xl font-bold">{overview.professionals}</dd>
           </div>
-          <div className="rounded-md border border-foreground/20 p-4">
-            <dt className="text-sm opacity-70">Fiches à modérer</dt>
+          <div className="card">
+            <dt className="text-sm text-muted">Fiches à modérer</dt>
             <dd className="text-2xl font-bold">{overview.pendingListings}</dd>
           </div>
         </dl>
       ) : (
         <p role="alert">Les chiffres sont indisponibles pour le moment.</p>
       )}
-      <Link
-        href="/admin/moderation"
-        className="rounded-md bg-accent px-4 py-3 text-center font-semibold text-white"
-      >
+      <Link href="/admin/moderation" className="btn-primary">
         Examiner les fiches en attente
       </Link>
-      <Link
-        href="/admin/signalements?statut=OPEN"
-        className="rounded-md border border-foreground/30 px-4 py-3 text-center font-semibold"
-      >
+      <Link href="/admin/signalements?statut=OPEN" className="btn-secondary">
         Signalements à traiter
       </Link>
       {/* The API refuses the code to a moderator too (403). */}
