@@ -247,7 +247,7 @@ Both are chosen in **Réglages / Settings**, at the top of the home page and of 
 
 - **Language**: French (default) or English. The choice is a cookie, `cornergood-lang`, kept a year. The server reads it (`apps/web/src/lib/lang.ts`) and writes the page in that language; components drawn in the browser get it through `LangProvider` and `useUi()`. All the words are in `apps/web/src/lib/ui-text.ts`, one object per language with the same keys (a test checks it); Ewe will be one more object.
   - Translated: what a visitor sees: the home page, search, map, listing page, report form, first-visit welcome, offline banner, and the names of the 19 first-level categories. Times, distances and dates follow the language (`14 h 30` / `14:30`, `1,2 km` / `1.2 km`).
-  - Still in French: the professionals' space, the back-office, the messages of the API (ADR-056), and the names of subcategories and services, which are data.
+  - In French only, by decision (2026-11-30): the professionals' space and the back-office, used by the professionals and the team in Lomé. Also in French: the messages of the API (ADR-056), and the names of subcategories and services, which are data.
   - The offline page is written in both languages, since it is kept once for every visit. A page kept offline stays in the language it was seen in.
 - **Theme**: light, dark, or system (the phone's setting, the default). Kept on the phone (`localStorage`, `apps/web/src/lib/theme.ts`) and applied by a small script in `<head>` before the page is drawn, so a dark choice never flashes light.
   - The dark theme is soft: a warm near-black `#191512` (never pure black), a cream text `#ECE3DB` (never pure white), a toned-down orange `#E8955C` with dark text on its buttons, light map tiles dimmed to 80 %.
