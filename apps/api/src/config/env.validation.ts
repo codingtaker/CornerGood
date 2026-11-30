@@ -15,12 +15,16 @@ export interface AppEnvironment {
   OTP_SECRET: string;
   /** Who sends the SMS. "console" (development only) writes them in the logs. */
   SMS_PROVIDER: SmsProviderName;
+  /** eSMS Africa key (esms_live_... or esms_test_...); "" for another provider. */
+  ESMS_API_KEY: string;
+  /** Name the SMS come from, registered with eSMS Africa for Togo. */
+  ESMS_SENDER_ID: string;
   /** Folder of the photos (ADR-029), never served as is. */
   MEDIA_DIR: string;
 }
 
-/** Add a provider here and in sms/sms.module.ts when one is chosen. */
-export const SMS_PROVIDERS = ['console'] as const;
+/** Add a provider here and in sms/sms.module.ts. */
+export const SMS_PROVIDERS = ['console', 'esmsafrica'] as const;
 export type SmsProviderName = (typeof SMS_PROVIDERS)[number];
 
 /**
@@ -83,6 +87,38 @@ export function validateEnvironment(
     );
   }
 
+  // eSMS Africa (ADR-057). The key is never written in an error message.
+  const esmsApiKey =
+    typeof rawEnvironment.ESMS_API_KEY === 'string'
+      ? rawEnvironment.ESMS_API_KEY.trim()
+      : '';
+  const esmsSenderId =
+    typeof rawEnvironment.ESMS_SENDER_ID === 'string' &&
+    rawEnvironment.ESMS_SENDER_ID.trim() !== ''
+      ? rawEnvironment.ESMS_SENDER_ID.trim()
+      : 'CornerGood';
+  if (smsProvider === 'esmsafrica') {
+    if (esmsApiKey === '') {
+      errors.push('ESMS_API_KEY is required when SMS_PROVIDER=esmsafrica');
+    } else if (!/^esms_(live|test)_\S+$/.test(esmsApiKey)) {
+      errors.push('ESMS_API_KEY must start with esms_live_ or esms_test_');
+    } else if (
+      esmsApiKey.startsWith('esms_test_') &&
+      nodeEnv === 'production'
+    ) {
+      // A test key answers "sent" but reaches no phone: nobody gets a code.
+      errors.push(
+        'ESMS_API_KEY is a test key, which sends nothing to real phones: use a live key in production',
+      );
+    }
+    // The provider's rule: 3 to 11 letters, digits or hyphens.
+    if (!/^[A-Za-z0-9-]{3,11}$/.test(esmsSenderId)) {
+      errors.push(
+        'ESMS_SENDER_ID must be 3 to 11 letters, digits or hyphens (e.g. CornerGood)',
+      );
+    }
+  }
+
   // From apps/api, where the API runs: the git-ignored folder of the repository.
   const mediaDir =
     typeof rawEnvironment.MEDIA_DIR === 'string' &&
@@ -102,6 +138,8 @@ export function validateEnvironment(
     TRUST_PROXY: trustProxy,
     OTP_SECRET: otpSecret,
     SMS_PROVIDER: smsProvider as SmsProviderName,
+    ESMS_API_KEY: esmsApiKey,
+    ESMS_SENDER_ID: esmsSenderId,
     MEDIA_DIR: mediaDir,
   };
 }
