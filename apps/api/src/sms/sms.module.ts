@@ -1,12 +1,13 @@
 import { Global, Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppEnvironment } from '../config/env.validation';
+import { EsmsAfricaSmsSender } from './esms-africa.sender';
 
 /*
- * Sending SMS, behind one interface so the provider can be chosen later
- * without touching the code that sends (decided on 2026-11-20). Only the
- * "console" provider exists for now; env.validation.ts refuses it in
- * production, because it writes the messages (and their codes) in the logs.
+ * Sending SMS, behind one interface so the provider can change without
+ * touching the code that sends (decided on 2026-11-20). "esmsafrica" sends
+ * for real (ADR-057); "console" is for development, and env.validation.ts
+ * refuses it in production, because it writes the codes in the logs.
  */
 
 export interface SmsSender {
@@ -26,19 +27,30 @@ export class ConsoleSmsSender implements SmsSender {
   }
 }
 
+/** The sender SMS_PROVIDER names. */
+export function createSmsSender(
+  env: Pick<AppEnvironment, 'SMS_PROVIDER' | 'ESMS_API_KEY' | 'ESMS_SENDER_ID'>,
+): SmsSender {
+  switch (env.SMS_PROVIDER) {
+    case 'console':
+      return new ConsoleSmsSender();
+    case 'esmsafrica':
+      return new EsmsAfricaSmsSender(env.ESMS_API_KEY, env.ESMS_SENDER_ID);
+  }
+}
+
 @Global()
 @Module({
   providers: [
     {
       provide: SMS_SENDER,
       inject: [ConfigService],
-      useFactory: (config: ConfigService<AppEnvironment, true>): SmsSender => {
-        const provider = config.get('SMS_PROVIDER', { infer: true });
-        switch (provider) {
-          case 'console':
-            return new ConsoleSmsSender();
-        }
-      },
+      useFactory: (config: ConfigService<AppEnvironment, true>): SmsSender =>
+        createSmsSender({
+          SMS_PROVIDER: config.get('SMS_PROVIDER', { infer: true }),
+          ESMS_API_KEY: config.get('ESMS_API_KEY', { infer: true }),
+          ESMS_SENDER_ID: config.get('ESMS_SENDER_ID', { infer: true }),
+        }),
     },
   ],
   exports: [SMS_SENDER],
