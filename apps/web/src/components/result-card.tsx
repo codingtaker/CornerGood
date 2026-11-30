@@ -5,11 +5,19 @@ import { formatDistance, type SearchResult } from "@/lib/search";
 import { ui } from "@/lib/ui-text";
 
 /**
- * A listing in a list, readable at a glance: its photo or the drawing of its
- * category, its name, the drawing and name of its category, where it is,
- * whether it is open, and a clear "Voir" button. The whole card is the link.
+ * A listing as a large white card, readable at a glance: its photo on top,
+ * or, without one, the drawing of its category on a light panel (many
+ * activities have no photo, and a drawing weighs nothing on a slow
+ * connection). Then its name, its category, where it is, whether it is
+ * open, and a clear "Voir". The whole card is the link.
  */
-export function ResultCard({ result }: { result: SearchResult }) {
+export function ResultCard({
+  result,
+  className = "",
+}: {
+  result: SearchResult;
+  className?: string;
+}) {
   const where =
     result.locationType === "MOBILE"
       ? ui.card.mobile
@@ -19,26 +27,35 @@ export function ResultCard({ result }: { result: SearchResult }) {
   return (
     <Link
       href={`/fiches/${encodeURIComponent(result.slug)}`}
-      className="flex items-center gap-3 rounded-2xl border border-foreground/10 bg-white p-3 shadow-sm focus-visible:ring-2 focus-visible:ring-accent"
+      className={`card flex flex-col gap-3 p-3 focus-visible:ring-2 focus-visible:ring-accent ${className}`}
     >
-      {result.coverPhotoUrl ? (
-        // Approved photos only; cached briefly, no next/image optimisation.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={result.coverPhotoUrl}
-          alt=""
-          loading="lazy"
-          className="h-20 w-20 shrink-0 rounded-xl bg-foreground/5 object-cover"
-        />
-      ) : (
-        <CategoryArt
-          slug={result.category.slug}
-          parentSlug={result.category.parentSlug}
-          size={80}
-          className="shrink-0"
-        />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="relative">
+        {result.coverPhotoUrl ? (
+          // Approved photos only; cached briefly, no next/image optimisation.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={result.coverPhotoUrl}
+            alt=""
+            loading="lazy"
+            className="aspect-[16/10] w-full rounded-2xl bg-line object-cover"
+          />
+        ) : (
+          <div className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-[#fff1e2]">
+            <CategoryArt
+              slug={result.category.slug}
+              parentSlug={result.category.parentSlug}
+              size={96}
+            />
+          </div>
+        )}
+        {result.verificationStatus === "VERIFIED" && (
+          <span className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold text-green-800 shadow-soft">
+            <Icon name="check" size={14} />
+            {ui.card.verified}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-col gap-1 px-1">
         <span className="truncate text-lg font-bold text-brown">
           {result.name}
         </span>
@@ -50,9 +67,19 @@ export function ResultCard({ result }: { result: SearchResult }) {
           />
           <span className="truncate">{result.category.name}</span>
         </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="flex items-center gap-1">
-            <Icon name="pin" size={16} className="text-accent" />
+        {result.matchedServices.length > 0 && (
+          <span className="flex items-center gap-1 text-sm text-accent">
+            <Icon name="checkCircle" size={16} className="shrink-0" />
+            <span className="truncate">
+              {result.matchedServices.join(", ")}
+            </span>
+          </span>
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-2 px-1 pb-1">
+        <span className="flex min-w-0 items-center gap-1 text-sm text-muted">
+          <Icon name="pin" size={16} className="shrink-0 text-accent" />
+          <span className="truncate">
             {[
               result.commune.name,
               where,
@@ -63,39 +90,29 @@ export function ResultCard({ result }: { result: SearchResult }) {
               .filter(Boolean)
               .join(" · ")}
           </span>
-          <OpenBadge open={result.openNow} />
         </span>
-        {result.matchedServices.length > 0 && (
-          <span className="flex items-center gap-1 truncate text-sm text-accent">
-            <Icon name="checkCircle" size={16} />
-            <span className="truncate">
-              {result.matchedServices.join(", ")}
-            </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <OpenBadge open={result.openNow} />
+          <span className="flex min-h-10 items-center gap-1 rounded-xl bg-accent px-3 text-sm font-semibold text-white">
+            {ui.card.see}
+            <Icon name="arrowRight" size={16} />
           </span>
-        )}
-        {result.verificationStatus === "VERIFIED" && (
-          <span className="flex items-center gap-1 text-xs font-semibold text-green-800">
-            <Icon name="check" size={14} />
-            {ui.card.verified}
-          </span>
-        )}
+        </span>
       </div>
-      <span className="flex min-h-12 shrink-0 flex-col items-center justify-center rounded-xl bg-accent px-3 text-xs font-semibold text-white">
-        <Icon name="arrowRight" size={20} />
-        {ui.card.see}
-      </span>
     </Link>
   );
 }
 
-/** "Ouvert" or "Fermé" with the clock; nothing when the hours are unknown. */
+/** "Ouvert" or "Fermé" as a small pill; nothing when the hours are unknown. */
 export function OpenBadge({ open }: { open: boolean | null }) {
   if (open === null) return null;
   return (
     <span
-      className={`flex items-center gap-1 font-semibold ${open ? "text-green-800" : "text-brown/80"}`}
+      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+        open ? "bg-green-100 text-green-900" : "bg-line text-brown"
+      }`}
     >
-      <Icon name="clock" size={16} />
+      <Icon name="clock" size={14} />
       {open ? ui.card.open : ui.card.closed}
     </span>
   );

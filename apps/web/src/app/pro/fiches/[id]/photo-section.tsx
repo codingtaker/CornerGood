@@ -103,9 +103,9 @@ export function PhotoSection({
               <img
                 src={`${url}/${photo.id}`}
                 alt={`Photo ${index + 1} de la fiche`}
-                className="aspect-[4/3] w-full rounded-md bg-foreground/5 object-cover"
+                className="aspect-[4/3] w-full rounded-2xl bg-foreground/5 object-cover"
               />
-              <span className="text-sm opacity-80">
+              <span className="text-sm text-muted">
                 {PHOTO_STATUS_LABELS[photo.status] ?? photo.status}
                 {photo.isCover && " · couverture"}
               </span>
@@ -132,7 +132,7 @@ export function PhotoSection({
 
       {editable && photos.length < MAX_PHOTOS && (
         <>
-          <label className="cursor-pointer rounded-md border border-dashed border-foreground/40 px-4 py-3 text-center font-semibold focus-within:ring-2 focus-within:ring-accent">
+          <label className="cursor-pointer rounded-2xl border-2 border-dashed border-brand/60 px-4 py-3 text-center font-semibold focus-within:ring-2 focus-within:ring-accent">
             {pending ?? "Ajouter une photo"}
             <input
               type="file"
@@ -143,7 +143,7 @@ export function PhotoSection({
               className="sr-only"
             />
           </label>
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-muted">
             La position enregistrée dans la photo est toujours retirée. Chaque
             photo est vérifiée avant d&apos;être publique.
             {locationType === "HOME_BASED" &&
@@ -153,7 +153,7 @@ export function PhotoSection({
       )}
 
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}

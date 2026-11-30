@@ -225,6 +225,9 @@ The commune found from the position is only proposed: the person confirms or cha
 
 ## Visual identity
 
+- **Look** (redesign of 2026-11-30, after a travel-app reference): warm light background `#F7F3EF`, white cards with generous rounding and very soft shadows, large rounded fields and buttons, a floating navigation bar with the current item in an orange pill, sections with a `Tout voir` link, sideways rows (categories, `À découvrir`, photos) and large cards with the image on top. The shared styles are in `apps/web/src/app/globals.css` (`card`, `field`, `btn-primary`, `btn-secondary`, `notice-error`, `notice-success`); every screen uses them, the pro space and the back-office included. Secondary text is `--muted` `#6B5B52` (5.9:1), never faded text. System fonts still: no font download.
+- **Listing page**: "Bienvenue chez" and the name, the category and the open state, a large photo or the category drawing, the action squares, "Situé à", the description cut after 220 characters ("Lire la suite"), the map, the first 5 services ("Voir les N services"), the hours, the other photos.
+
 - **Drawings** (`apps/web/src/components/category-art.tsx`): one original drawing per first-level category (cream disc, orange shapes, thick brown outline); a subcategory shows its category's, an unknown category the shop. The same drawing is used on the home page, in the results, on a listing and as a map marker. A test checks that every seeded category has its own.
 - **Icons** (`components/icon.tsx`): the actions (call, WhatsApp, search, share…), drawn for CornerGood on a 24-unit grid, in the colour of the text around them. No icon library.
 - **Words** of these screens: `apps/web/src/lib/ui-text.ts`, French only for now; English and Ewe will be objects of the same shape.

@@ -38,8 +38,8 @@ export default async function HomePage() {
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-7 px-4 pt-6 pb-28">
-        <header className="flex flex-col items-center gap-1">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-5 pb-32">
+        <header className="flex items-center justify-between gap-3">
           <h1>
             {/* The logo, made from brand/ by scripts/make-icons.mjs. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -48,40 +48,53 @@ export default async function HomePage() {
               alt="CornerGood"
               width={480}
               height={346}
-              className="h-auto w-52"
+              className="h-auto w-28"
             />
           </h1>
-          <p className="flex items-center gap-1 font-semibold text-brown">
-            <Icon name="pin" size={20} className="text-accent" />
+          <p className="flex min-h-10 items-center gap-1 rounded-full bg-surface px-3 text-sm font-semibold text-brown shadow-soft">
+            <Icon name="pin" size={18} className="text-accent" />
             {ui.home.where}
           </p>
         </header>
+        <p className="text-2xl leading-tight font-bold text-brown">
+          {ui.home.greeting}
+        </p>
 
         <VisualSearch categories={categories} />
         <AroundMe communes={communes} />
 
-        <CategoryGrid title={ui.home.categories} categories={business} />
-        <CategoryGrid title={ui.home.community} categories={community} />
+        <CategoryGrid
+          title={ui.home.categories}
+          categories={business}
+          layout="row"
+          moreHref="/recherche"
+        />
+        <CategoryGrid
+          title={ui.home.community}
+          categories={community}
+          layout="row"
+          moreHref="/recherche"
+        />
 
         <DiscoverStrip />
 
         <Link
           href="/recherche?vue=carte"
-          className="flex min-h-20 items-center gap-4 rounded-2xl border-2 border-brand bg-brand/10 px-4 py-3"
+          className="card flex min-h-20 items-center gap-4"
         >
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-accent">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand/15 text-accent">
             <Icon name="map" size={32} />
           </span>
           <span className="flex flex-1 flex-col">
             <span className="text-xl font-bold text-brown">
               {ui.home.mapTitle}
             </span>
-            <span>{ui.home.mapHint}</span>
+            <span className="text-sm text-muted">{ui.home.mapHint}</span>
           </span>
           <Icon name="arrowRight" size={24} className="text-accent" />
         </Link>
 
-        <section className="flex flex-col gap-3 rounded-2xl bg-brown p-4 text-white">
+        <section className="flex flex-col gap-3 rounded-3xl bg-brown p-5 text-white shadow-soft">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white">
             <Icon name="store" size={26} />
             {ui.home.proTitle}

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { BottomNav } from "@/components/bottom-nav";
 import { CategoryArt } from "@/components/category-art";
 import { Icon } from "@/components/icon";
+import { PageHeader } from "@/components/page-header";
 import { API_URL } from "@/lib/api-url";
 import {
   callLink,
@@ -15,9 +15,15 @@ import {
 import { formatDate, type PublicListing } from "@/lib/listings";
 import { loadCategories } from "@/lib/reference-data";
 import { ui } from "@/lib/ui-text";
-import { ListingActions, OpenNow, type ListingAction } from "./listing-actions";
+import {
+  ListingActions,
+  OpenNow,
+  ReadMore,
+  ServicesHighlights,
+  type ListingAction,
+} from "./listing-actions";
 import { PlaceMapLoader } from "./place-map-loader";
-import { OpeningHoursTable, ServicesList } from "../../listing-extras";
+import { OpeningHoursTable } from "../../listing-extras";
 import { ReportForm } from "./report-form";
 
 /**
@@ -115,48 +121,89 @@ export default async function PublicListingPage({
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-6 pb-28">
-        <Link href="/" className="text-sm font-semibold text-accent">
-          CornerGood
-        </Link>
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-5 pb-32">
+        <PageHeader
+          title=""
+          backHref="/recherche"
+          backLabel={ui.listing.back}
+        />
 
-        {cover && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted">{ui.listing.welcome}</p>
+          <h1 className="text-3xl leading-tight font-bold">{listing.name}</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
+            <span className="flex items-center gap-1.5">
+              <CategoryArt
+                slug={listing.category.slug}
+                parentSlug={parentSlug}
+                size={26}
+              />
+              {listing.category.name}
+              {listing.entityType === "COMMUNITY" && " · Lieu communautaire"}
+            </span>
+            <OpenNow hours={listing.openingHours} />
+          </div>
+          {listing.verificationStatus === "VERIFIED" && (
+            <p className="flex items-center gap-1 text-sm font-semibold text-green-800">
+              <Icon name="check" size={16} />
+              Informations vérifiées par CornerGood
+            </p>
+          )}
+        </div>
+
+        {cover ? (
           // Approved photos only; cached briefly, no next/image optimisation.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             id="photos"
             src={photo(cover.id)}
             alt={`Photo : ${listing.name}`}
-            className="aspect-[4/3] w-full scroll-mt-4 rounded-2xl bg-foreground/5 object-cover"
+            className="aspect-[4/3] w-full scroll-mt-4 rounded-3xl bg-line object-cover shadow-soft"
           />
-        )}
-
-        <div className="flex items-start gap-3">
-          <CategoryArt
-            slug={listing.category.slug}
-            parentSlug={parentSlug}
-            size={64}
-            className="shrink-0"
-          />
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-bold">{listing.name}</h1>
-            <p className="font-medium">
-              {listing.category.name}
-              {listing.entityType === "COMMUNITY" && " · Lieu communautaire"}
-            </p>
-            <OpenNow hours={listing.openingHours} />
-            {listing.verificationStatus === "VERIFIED" && (
-              <p className="mt-1 text-sm font-medium text-green-800">
-                Informations vérifiées par CornerGood
-              </p>
-            )}
+        ) : (
+          // No photo: the drawing of its category, light on a slow network.
+          <div className="flex aspect-[16/9] w-full items-center justify-center rounded-3xl bg-[#fff1e2]">
+            <CategoryArt
+              slug={listing.category.slug}
+              parentSlug={parentSlug}
+              size={120}
+            />
           </div>
-        </div>
+        )}
 
         <ListingActions actions={actions} />
 
-        {(listing.phone || listing.whatsapp) && (
-          <p className="flex flex-wrap gap-x-4 text-sm">
+        {location && (
+          // Without a map (a mobile activity), "Où ?" leads here.
+          <div
+            id={location.position ? undefined : "ou"}
+            className="flex scroll-mt-4 flex-col gap-1"
+          >
+            <p className="text-sm text-muted">{ui.listing.locatedIn}</p>
+            <p className="text-xl font-bold text-brown">
+              {location.type === "MOBILE"
+                ? location.servedCommunes.map((c) => c.name).join(", ")
+                : location.commune.name}
+            </p>
+            <p className="flex items-start gap-1.5">
+              <Icon
+                name="pin"
+                size={20}
+                className="mt-0.5 shrink-0 text-accent"
+              />
+              {location.type === "FIXED" &&
+                (location.addressHint || "Grand Lomé")}
+              {location.type === "HOME_BASED" &&
+                "À domicile : l'adresse exacte se demande par téléphone."}
+              {location.type === "MOBILE" && "Se déplace chez ses clients."}
+            </p>
+          </div>
+        )}
+
+        {listing.description && <ReadMore text={listing.description} />}
+
+        {(listing.phone || listing.whatsapp || listing.email) && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {listing.phone && (
               <span className="flex items-center gap-1">
                 <Icon name="phone" size={16} className="text-accent" />
@@ -169,67 +216,22 @@ export default async function PublicListingPage({
                 {displayPhone(listing.whatsapp)}
               </span>
             )}
+            {listing.email && (
+              <a
+                href={`mailto:${listing.email}`}
+                className="flex items-center gap-1 text-accent underline"
+              >
+                <Icon name="mail" size={16} />
+                {listing.email}
+              </a>
+            )}
           </p>
         )}
 
-        {listing.email && (
-          <a
-            href={`mailto:${listing.email}`}
-            className="self-start text-accent underline"
-          >
-            {listing.email}
-          </a>
-        )}
-
-        {listing.description && (
-          <p className="whitespace-pre-line">{listing.description}</p>
-        )}
-
-        {listing.services.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <Icon name="checkCircle" size={22} className="text-accent" />
-              Services
-            </h2>
-            <ServicesList services={listing.services} />
-          </section>
-        )}
-
-        {listing.openingHours && (
-          <section id="horaires" className="flex scroll-mt-4 flex-col gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <Icon name="clock" size={22} className="text-accent" />
-              Horaires
-            </h2>
-            <OpeningHoursTable hours={listing.openingHours} />
-          </section>
-        )}
-
-        {location && (
-          <section id="ou" className="flex scroll-mt-4 flex-col gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <Icon name="pin" size={22} className="text-accent" />
-              Où ?
-            </h2>
-            {location.type === "FIXED" && (
-              <p>
-                {location.commune.name}
-                {location.addressHint && ` · ${location.addressHint}`}
-              </p>
-            )}
-            {location.type === "HOME_BASED" && (
-              <p>
-                À domicile, secteur de {location.commune.name}. L&apos;adresse
-                exacte se demande par téléphone.
-              </p>
-            )}
-            {location.type === "MOBILE" && (
-              <p>
-                Se déplace chez ses clients :{" "}
-                {location.servedCommunes.map((c) => c.name).join(", ")}.
-              </p>
-            )}
-            {location.position && (
+        {location?.position && (
+          <section id="ou" className="flex scroll-mt-4 flex-col gap-3">
+            <h2 className="text-xl font-bold">Localisation</h2>
+            <div className="overflow-hidden rounded-3xl shadow-soft">
               <PlaceMapLoader
                 point={location.position}
                 approximate={location.approximate}
@@ -239,13 +241,13 @@ export default async function PublicListingPage({
                     : `Emplacement de ${listing.name}`
                 }
               />
-            )}
-            {location.position && !location.approximate && (
+            </div>
+            {!location.approximate && (
               <a
                 href={directionsLink(location.position)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-12 items-center gap-2 self-start rounded-2xl border-2 border-accent px-4 font-semibold text-accent"
+                className="btn-secondary self-start text-accent"
               >
                 <Icon name="route" size={20} />
                 {ui.listing.directions}
@@ -254,22 +256,44 @@ export default async function PublicListingPage({
           </section>
         )}
 
-        {others.length > 0 && (
-          <section className="grid grid-cols-2 gap-3">
-            {others.map((other, index) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                key={other.id}
-                src={photo(other.id)}
-                alt={`Photo ${index + 2} : ${listing.name}`}
-                loading="lazy"
-                className="aspect-[4/3] w-full rounded-md bg-foreground/5 object-cover"
-              />
-            ))}
+        {listing.services.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xl font-bold">Services</h2>
+            <div className="card">
+              <ServicesHighlights services={listing.services} />
+            </div>
           </section>
         )}
 
-        <p className="text-sm opacity-60">
+        {listing.openingHours && (
+          <section id="horaires" className="flex scroll-mt-4 flex-col gap-3">
+            <h2 className="text-xl font-bold">Horaires</h2>
+            <div className="card">
+              <OpeningHoursTable hours={listing.openingHours} />
+            </div>
+          </section>
+        )}
+
+        {others.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="text-xl font-bold">Photos</h2>
+            <ul className="-mx-4 flex snap-x snap-mandatory gap-3 no-scrollbar overflow-x-auto px-4 pb-2">
+              {others.map((other, index) => (
+                <li key={other.id} className="w-[80%] shrink-0 snap-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photo(other.id)}
+                    alt={`Photo ${index + 2} : ${listing.name}`}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full rounded-3xl bg-line object-cover"
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <p className="text-sm text-muted">
           Mise à jour le {formatDate(listing.updatedAt)}
         </p>
         <ReportForm slug={listing.slug} />

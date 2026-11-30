@@ -8,7 +8,7 @@ export const PlaceMapLoader = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-64 w-full animate-pulse rounded-md bg-foreground/5" />
+      <div className="h-64 w-full animate-pulse rounded-2xl bg-foreground/5" />
     ),
   },
 );

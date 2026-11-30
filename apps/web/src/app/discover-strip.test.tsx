@@ -41,6 +41,10 @@ describe("to discover", () => {
     // No photo: the drawing of its category, and whether it is open.
     expect(card.querySelector("[data-art=restaurant]")).not.toBeNull();
     expect(card.textContent).toContain("Ouvert");
+    // "Tout voir": every activity, in the search.
+    expect(
+      screen.getByRole("link", { name: "Tout voir" }).getAttribute("href"),
+    ).toBe("/recherche?entityType=BUSINESS");
   });
 
   it("shows nothing when the search fails", async () => {

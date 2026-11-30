@@ -76,14 +76,11 @@ export default async function OwnListingPage({
           {STATUS_LABELS[listing.status] ?? listing.status}
         </p>
         <h1 className="text-2xl font-bold">{listing.name}</h1>
-        <p className="opacity-80">{listing.category.name}</p>
+        <p className="text-muted">{listing.category.name}</p>
       </div>
 
       {listing.status === "PUBLISHED" && (
-        <p
-          role="status"
-          className="rounded-md bg-green-50 px-3 py-2 text-green-900"
-        >
+        <p role="status" className="notice-success">
           Votre fiche est publiée.{" "}
           <Link
             href={`/fiches/${listing.slug}`}
@@ -96,10 +93,7 @@ export default async function OwnListingPage({
       )}
 
       {listing.status === "PENDING" && (
-        <p
-          role="status"
-          className="rounded-md bg-green-50 px-3 py-2 text-green-900"
-        >
+        <p role="status" className="notice-success">
           Votre fiche est envoyée. Elle sera publiée une fois vérifiée ; vous
           verrez la décision ici.
         </p>
@@ -108,7 +102,7 @@ export default async function OwnListingPage({
       {listing.rejection && (
         <div
           role="status"
-          className="flex flex-col gap-1 rounded-md bg-red-50 px-3 py-2 text-red-900"
+          className="flex flex-col gap-1 rounded-2xl bg-red-50 px-3 py-2 text-red-900"
         >
           <p className="font-semibold">
             {listing.status === "REJECTED"
@@ -137,7 +131,7 @@ export default async function OwnListingPage({
                 {location.point.lat.toFixed(5)}, {location.point.lng.toFixed(5)}
                 {location.accuracyM !== null && ` (± ${location.accuracyM} m)`}
                 {location.visibility === "APPROXIMATE" && (
-                  <span className="block text-sm opacity-70">
+                  <span className="block text-sm text-muted">
                     Visible par vous seul : le public verra un secteur
                     d&apos;environ 500 m.
                   </span>

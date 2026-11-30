@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BottomNav } from "@/components/bottom-nav";
 import { CategoryGrid } from "@/components/category-grid";
 import { Icon } from "@/components/icon";
+import { PageHeader } from "@/components/page-header";
 import { firstLevel } from "@/lib/categories";
 import { ui } from "@/lib/ui-text";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
@@ -44,11 +45,11 @@ export default async function SearchPage({
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-6 pb-28">
-        <Link href="/" className="text-sm font-semibold text-accent">
-          CornerGood
-        </Link>
-        <h1 className="text-2xl font-bold">Recherche</h1>
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-5 pb-32">
+        <PageHeader
+          title={hasCriterion(criteria) ? ui.explore.results : ui.explore.title}
+        />
+        <h1 className="sr-only">Recherche</h1>
         {/* key: a new search starts from its own address, not the last form. */}
         <SearchForm
           key={`form-${query}`}
@@ -94,7 +95,10 @@ function ViewSwitch({ criteria }: { criteria: SearchCriteria }) {
     { label: ui.views.map, view: "map" as const, icon: "map" as const },
   ];
   return (
-    <nav aria-label={ui.views.label} className="flex gap-2">
+    <nav
+      aria-label={ui.views.label}
+      className="flex gap-1 rounded-2xl bg-surface p-1 shadow-soft"
+    >
       {views.map(({ label, view, icon }) => {
         const current = criteria.view === view;
         return (
@@ -102,10 +106,8 @@ function ViewSwitch({ criteria }: { criteria: SearchCriteria }) {
             key={label}
             href={searchHref({ ...criteria, view, page: undefined })}
             aria-current={current ? "page" : undefined}
-            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 font-semibold ${
-              current
-                ? "border-accent bg-accent text-white"
-                : "border-foreground/20 text-brown"
+            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${
+              current ? "bg-accent text-white" : "text-brown"
             }`}
           >
             <Icon name={icon} size={22} />

@@ -52,27 +52,29 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
           router.push(searchHref({ q: text }));
       }}
     >
-      <label htmlFor={`${listId}-q`} className="text-lg font-bold text-brown">
+      <label htmlFor={`${listId}-q`} className="sr-only">
         {ui.home.searchLabel}
       </label>
-      <div className="flex items-center gap-2 rounded-2xl border-2 border-brand bg-white p-2 focus-within:ring-2 focus-within:ring-accent">
-        <Icon name="search" size={28} className="ml-1 shrink-0 text-accent" />
-        <input
-          id={`${listId}-q`}
-          type="search"
-          name="q"
-          value={q}
-          maxLength={MAX_QUERY_LENGTH}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder={ui.home.searchPlaceholder}
-          aria-describedby={suggestions.length > 0 ? listId : undefined}
-          className="min-w-0 flex-1 bg-transparent py-2 text-lg outline-none"
-        />
+      <div className="flex items-stretch gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-surface px-3 shadow-soft focus-within:ring-2 focus-within:ring-accent">
+          <Icon name="search" size={24} className="shrink-0 text-muted" />
+          <input
+            id={`${listId}-q`}
+            type="search"
+            name="q"
+            value={q}
+            maxLength={MAX_QUERY_LENGTH}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder={ui.home.searchPlaceholder}
+            aria-describedby={suggestions.length > 0 ? listId : undefined}
+            className="min-h-14 min-w-0 flex-1 bg-transparent text-base outline-none"
+          />
+        </div>
         <button
           type="submit"
-          className="flex min-h-12 items-center gap-1 rounded-xl bg-accent px-4 font-semibold text-white"
+          className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent text-xs font-semibold text-white shadow-soft"
         >
-          <Icon name="search" size={20} />
+          <Icon name="search" size={22} />
           {ui.home.searchButton}
         </button>
       </div>
@@ -89,7 +91,7 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
                 onClick={() =>
                   router.push(searchHref({ category: category.slug }))
                 }
-                className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-brand/10 px-3 py-2 text-left font-semibold text-brown"
+                className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-surface px-3 py-2 text-left font-semibold text-brown shadow-soft"
               >
                 <CategoryArt
                   slug={category.slug}

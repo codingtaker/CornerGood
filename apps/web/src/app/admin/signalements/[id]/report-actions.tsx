@@ -39,14 +39,14 @@ export function ReportActions({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-foreground/20 p-4">
+    <section className="card flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Traitement</h2>
       {status === "OPEN" && (
         <button
           type="button"
           onClick={() => void act("take")}
           disabled={pending !== null}
-          className="rounded-md border border-foreground/30 px-4 py-3 font-semibold disabled:opacity-60"
+          className="btn-secondary"
         >
           {pending === "take" ? "Patientez…" : "Prendre en charge"}
         </button>
@@ -59,7 +59,7 @@ export function ReportActions({
           rows={3}
           maxLength={MAX_NOTE_LENGTH}
           placeholder="Ce qui a été vérifié, ce qui a été fait."
-          className="rounded-md border border-foreground/30 px-3 py-2 text-base"
+          className="field"
         />
       </label>
       <div className="grid grid-cols-2 gap-3">
@@ -67,7 +67,7 @@ export function ReportActions({
           type="button"
           onClick={() => void act("resolve")}
           disabled={pending !== null}
-          className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
+          className="btn-primary"
         >
           {pending === "resolve" ? "Patientez…" : "Résolu"}
         </button>
@@ -75,13 +75,13 @@ export function ReportActions({
           type="button"
           onClick={() => void act("dismiss")}
           disabled={pending !== null}
-          className="rounded-md border border-foreground/30 px-4 py-3 font-semibold disabled:opacity-60"
+          className="btn-secondary"
         >
           {pending === "dismiss" ? "Patientez…" : "Classé"}
         </button>
       </div>
       {error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {error}
         </p>
       )}

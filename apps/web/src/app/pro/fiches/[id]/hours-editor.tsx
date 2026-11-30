@@ -39,7 +39,7 @@ export function openingHours(state: HoursState): OpeningHours | null {
   return Object.keys(hours).length > 0 ? hours : null;
 }
 
-const time = "rounded-md border border-foreground/30 px-2 py-1 text-base";
+const time = "rounded-2xl border border-line px-2 py-1 text-base";
 
 /**
  * Opening hours, day by day: not said, closed, or open with one or two
@@ -82,7 +82,7 @@ export function HoursEditor({
                   set(day, { ...state, mode: event.target.value as Mode })
                 }
                 aria-label={`${DAY_LABELS[day]} : ouverture`}
-                className="flex-1 rounded-md border border-foreground/30 px-2 py-1 text-base"
+                className="flex-1 rounded-2xl border border-line px-2 py-1 text-base"
               >
                 <option value="unknown">Non précisé</option>
                 <option value="closed">Fermé</option>

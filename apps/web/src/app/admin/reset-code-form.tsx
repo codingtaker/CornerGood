@@ -9,7 +9,7 @@ interface Issued {
   fullName: string;
 }
 
-const inputClass = "rounded-md border border-foreground/30 px-3 py-2 text-base";
+const inputClass = "field";
 
 /**
  * A password reset code for a professional who cannot receive the SMS
@@ -56,9 +56,9 @@ export function ResetCodeForm() {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border border-foreground/20 p-4">
+    <section className="card flex flex-col gap-3">
       <h2 className="text-lg font-semibold">Mot de passe oublié sans SMS</h2>
-      <p className="text-sm opacity-80">
+      <p className="text-sm text-muted">
         Vérifiez d&apos;abord qui vous appelle (nom, activité, fiche). Le code
         remplace tout code précédent et vaut une heure.
       </p>
@@ -74,24 +74,17 @@ export function ResetCodeForm() {
             className={inputClass}
           />
         </label>
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md border border-foreground/30 px-4 py-3 font-semibold disabled:opacity-60"
-        >
+        <button type="submit" disabled={pending} className="btn-secondary">
           {pending ? "Patientez…" : "Créer un code"}
         </button>
       </form>
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
       {issued && (
-        <div
-          role="status"
-          className="flex flex-col gap-1 rounded-md bg-green-50 px-3 py-2 text-green-900"
-        >
+        <div role="status" className="flex flex-col gap-1 notice-success">
           <p>Code pour {issued.fullName} :</p>
           <p className="font-mono text-3xl font-bold tracking-widest">
             {issued.code}

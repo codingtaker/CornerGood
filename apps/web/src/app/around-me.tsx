@@ -37,17 +37,18 @@ export function AroundMe({ communes }: { communes: Commune[] }) {
         type="button"
         onClick={() => void locate()}
         disabled={locating}
-        className="flex min-h-20 items-center gap-4 rounded-2xl bg-accent px-4 py-3 text-left text-white shadow-sm disabled:opacity-70"
+        className="flex min-h-20 items-center gap-4 rounded-3xl bg-accent px-4 py-3 text-left text-white shadow-soft disabled:opacity-70"
       >
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-accent">
           <Icon name="locate" size={34} />
         </span>
-        <span className="flex flex-col">
+        <span className="flex flex-1 flex-col">
           <span className="text-xl font-bold">
             {locating ? ui.home.locating : ui.home.aroundMe}
           </span>
           <span>{ui.home.aroundMeHint}</span>
         </span>
+        <Icon name="arrowRight" size={24} />
       </button>
       {message && (
         <p role="alert" className="text-sm text-red-700">
@@ -64,7 +65,7 @@ export function AroundMe({ communes }: { communes: Commune[] }) {
               router.push(searchHref({ commune: event.target.value }));
             }
           }}
-          className="min-h-12 flex-1 rounded-xl border border-foreground/20 bg-white px-3"
+          className="field flex-1"
         >
           <option value="">{ui.home.orCommune}</option>
           {communes.map((commune) => (

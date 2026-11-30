@@ -114,7 +114,7 @@ export function SearchForm({
   return (
     <form
       role="search"
-      className="flex flex-col gap-3"
+      className="card flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         go(criteria());
@@ -122,8 +122,8 @@ export function SearchForm({
     >
       <label className="flex flex-col gap-1">
         <span className="font-semibold text-brown">Que cherchez-vous ?</span>
-        <span className="flex items-center gap-2 rounded-2xl border-2 border-brand bg-white px-3 focus-within:ring-2 focus-within:ring-accent">
-          <Icon name="search" size={24} className="shrink-0 text-accent" />
+        <span className="flex items-center gap-2 rounded-2xl border-[1.5px] border-line bg-surface px-3 focus-within:ring-2 focus-within:ring-accent">
+          <Icon name="search" size={22} className="shrink-0 text-muted" />
           <input
             type="search"
             name="q"
@@ -145,7 +145,7 @@ export function SearchForm({
               // A service of the old activity means nothing in the new one.
               setService("");
             }}
-            className="rounded-md border border-foreground/20 px-2 py-2"
+            className="field"
           >
             <option value="">Toutes</option>
             <CategoryOptions
@@ -160,7 +160,7 @@ export function SearchForm({
           <select
             value={commune}
             onChange={(event) => setCommune(event.target.value)}
-            className="rounded-md border border-foreground/20 px-2 py-2"
+            className="field"
           >
             <option value="">Tout le Grand Lomé</option>
             {communes.map((item) => (
@@ -181,7 +181,7 @@ export function SearchForm({
           <select
             value={service}
             onChange={(event) => setService(event.target.value)}
-            className="rounded-md border border-foreground/20 px-2 py-2"
+            className="field"
           >
             <option value="">Tous les services</option>
             {services.map((item) => (
@@ -194,7 +194,7 @@ export function SearchForm({
       )}
 
       {position && (
-        <p className="flex items-center justify-between rounded-md bg-accent/10 px-3 py-2 text-sm">
+        <p className="flex items-center justify-between rounded-2xl bg-brand/10 px-3 py-2 text-sm">
           Autour de ma position
           <button
             type="button"
@@ -207,10 +207,7 @@ export function SearchForm({
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        <button
-          type="submit"
-          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-accent px-3 font-semibold text-white"
-        >
+        <button type="submit" className="btn-primary min-h-14 px-3">
           <Icon name="search" size={22} />
           Rechercher
         </button>
@@ -218,7 +215,7 @@ export function SearchForm({
           type="button"
           onClick={() => void aroundMe()}
           disabled={locating}
-          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-accent px-3 font-semibold text-accent disabled:opacity-60"
+          className="btn-secondary min-h-14 px-3 text-accent"
         >
           <Icon name="locate" size={22} />
           {locating ? "Position…" : "Autour de moi"}

@@ -58,7 +58,7 @@ export default async function ReportPage({
         <h1 className="text-2xl font-bold">
           {REASON_LABELS[report.reason] ?? report.reason}
         </h1>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-muted">
           Reçu le {formatDate(report.createdAt)}
         </p>
       </div>
@@ -69,14 +69,14 @@ export default async function ReportPage({
         <p className="text-sm">
           Contact :{" "}
           {report.reporterContact ?? (
-            <span className="opacity-70">aucun, la personne reste anonyme</span>
+            <span className="text-muted">aucun, la personne reste anonyme</span>
           )}
         </p>
       </section>
 
-      <section className="flex flex-col gap-1 rounded-md border border-foreground/20 p-4">
+      <section className="flex flex-col gap-1 card">
         <h2 className="text-lg font-semibold">{report.listing.name}</h2>
-        <p className="text-sm opacity-80">
+        <p className="text-sm text-muted">
           {STATUS_LABELS[report.listing.status] ?? report.listing.status} ·{" "}
           {VERIFICATION_LABELS[report.listing.verificationStatus] ??
             report.listing.verificationStatus}
@@ -102,7 +102,7 @@ export default async function ReportPage({
           <h2 className="text-lg font-semibold">Note de traitement</h2>
           <p className="whitespace-pre-line">{report.resolutionNote}</p>
           {report.resolvedAt && (
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-muted">
               Clos le {formatDate(report.resolvedAt)}
             </p>
           )}
@@ -110,7 +110,7 @@ export default async function ReportPage({
       ) : (
         <>
           <ReportActions reportId={report.id} status={report.status} />
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-muted">
             Clore un signalement ne modifie pas la fiche : corrigez-la ou
             suspendez-la depuis sa page.
           </p>

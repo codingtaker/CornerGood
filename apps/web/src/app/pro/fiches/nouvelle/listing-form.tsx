@@ -34,7 +34,7 @@ const CHOICES: { type: LocationType; title: string; text: string }[] = [
   },
 ];
 
-const field = "rounded-md border border-foreground/30 px-3 py-2 text-base";
+const field = "field";
 
 /**
  * The listing form (S3): first where the activity happens, with the screen
@@ -141,10 +141,10 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
             key={choice.type}
             type="button"
             onClick={() => choose(choice.type)}
-            className="rounded-md border border-foreground/30 p-4 text-left hover:border-accent"
+            className="rounded-2xl border border-line p-4 text-left hover:border-accent"
           >
             <span className="block font-semibold">{choice.title}</span>
-            <span className="mt-1 block text-sm opacity-80">{choice.text}</span>
+            <span className="mt-1 block text-sm text-muted">{choice.text}</span>
           </button>
         ))}
       </div>
@@ -177,7 +177,7 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
       {locationType !== "MOBILE" && (
         <section className="flex flex-col gap-2">
           {locationType === "HOME_BASED" && (
-            <p className="text-sm opacity-80">
+            <p className="text-sm text-muted">
               Facultatif : relevez la position chez vous pour proposer la
               commune. Le public ne verra qu&apos;un secteur d&apos;environ 500
               m.
@@ -324,22 +324,18 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
           {error("whatsapp")}
         </label>
       </div>
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted">
         Le téléphone et la description pourront être complétés plus tard : ils
         seront demandés avant l&apos;envoi pour validation.
       </p>
 
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Enregistrement…" : "Enregistrer le brouillon"}
       </button>
     </form>

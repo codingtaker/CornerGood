@@ -13,7 +13,7 @@ import {
   type LocatedPosition,
 } from "../nouvelle/position-capture";
 
-const field = "rounded-md border border-foreground/30 px-3 py-2 text-base";
+const field = "field";
 const TYPES: LocationType[] = ["FIXED", "HOME_BASED", "MOBILE"];
 
 type Location = NonNullable<OwnListing["location"]>;
@@ -159,11 +159,7 @@ export function LocationEditor({
     ) : null;
 
   return (
-    <form
-      onSubmit={save}
-      className="flex flex-col gap-4 rounded-md border border-foreground/20 p-4"
-      noValidate
-    >
+    <form onSubmit={save} className="flex flex-col gap-4 card" noValidate>
       <h2 className="text-lg font-semibold">Modifier le lieu</h2>
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium">Type de lieu</legend>
@@ -184,7 +180,7 @@ export function LocationEditor({
       {type !== "MOBILE" && (
         <section className="flex flex-col gap-2">
           {type === "HOME_BASED" && (
-            <p className="text-sm opacity-80">
+            <p className="text-sm text-muted">
               Facultatif. Le public ne verra qu&apos;un secteur d&apos;environ
               500 m.
             </p>
@@ -263,15 +259,11 @@ export function LocationEditor({
       )}
 
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Enregistrement…" : "Enregistrer le lieu"}
       </button>
       <button

@@ -91,7 +91,7 @@ export function PlaceMap({
 
   if (failed) {
     return (
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-muted">
         La carte ne peut pas s&apos;afficher sur cet appareil ou sans réseau.
       </p>
     );
@@ -101,7 +101,7 @@ export function PlaceMap({
       ref={container}
       role="img"
       aria-label={label}
-      className="h-64 w-full overflow-hidden rounded-md border border-foreground/30"
+      className="h-64 w-full overflow-hidden rounded-2xl border border-line"
     />
   );
 }

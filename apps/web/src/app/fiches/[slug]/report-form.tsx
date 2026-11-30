@@ -8,7 +8,7 @@ import {
   REPORT_REASONS,
 } from "@/lib/reports";
 
-const field = "rounded-md border border-foreground/30 px-3 py-2 text-base";
+const field = "field";
 
 /**
  * "Signaler une erreur", with or without an account (ADR-017). The contact is
@@ -58,10 +58,7 @@ export function ReportForm({ slug }: { slug: string }) {
 
   if (sent) {
     return (
-      <p
-        role="status"
-        className="rounded-md bg-green-50 px-3 py-2 text-green-900"
-      >
+      <p role="status" className="notice-success">
         Merci. L&apos;équipe CornerGood va vérifier cette fiche.
       </p>
     );
@@ -71,7 +68,7 @@ export function ReportForm({ slug }: { slug: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start text-sm underline opacity-80"
+        className="self-start text-sm text-muted underline"
       >
         Signaler une erreur sur cette fiche
       </button>
@@ -84,11 +81,7 @@ export function ReportForm({ slug }: { slug: string }) {
     ) : null;
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex flex-col gap-3 rounded-md border border-foreground/20 p-4"
-      noValidate
-    >
+    <form onSubmit={submit} className="card flex flex-col gap-3" noValidate>
       <h2 className="text-lg font-semibold">Signaler une erreur</h2>
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium">Qu&apos;est-ce qui ne va pas ?</legend>
@@ -120,22 +113,18 @@ export function ReportForm({ slug }: { slug: string }) {
           autoComplete="off"
           className={field}
         />
-        <span className="text-sm opacity-70">
+        <span className="text-sm text-muted">
           Seulement si vous acceptez que l&apos;équipe vous recontacte. Il
           n&apos;est jamais affiché.
         </span>
         {error("reporterContact")}
       </label>
       {message && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className="notice-error">
           {message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Envoi…" : "Envoyer le signalement"}
       </button>
     </form>
