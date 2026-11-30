@@ -82,7 +82,12 @@ export function ReportForm({ slug }: { slug: string }) {
     ) : null;
 
   return (
-    <form onSubmit={submit} className="card flex flex-col gap-3" noValidate>
+    <form
+      method="post"
+      onSubmit={submit}
+      className="card flex flex-col gap-3"
+      noValidate
+    >
       <h2 className="text-lg font-semibold">{ui.report.title}</h2>
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium">{ui.report.reasonLegend}</legend>

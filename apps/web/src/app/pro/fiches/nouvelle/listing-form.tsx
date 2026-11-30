@@ -162,7 +162,12 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
   );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form
+      method="post"
+      onSubmit={submit}
+      className="flex flex-col gap-5"
+      noValidate
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{choice?.title}</h2>
         <button

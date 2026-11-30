@@ -40,7 +40,12 @@ export function DeleteAccountForm() {
   }
 
   return (
-    <form onSubmit={submit} className="card flex flex-col gap-4" noValidate>
+    <form
+      method="post"
+      onSubmit={submit}
+      className="card flex flex-col gap-4"
+      noValidate
+    >
       <label className="flex flex-col gap-1">
         <span className="font-medium">Votre mot de passe</span>
         <input

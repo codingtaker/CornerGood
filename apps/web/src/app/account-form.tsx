@@ -99,6 +99,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
 
   return (
     <form
+      method="post"
       ref={form}
       onSubmit={submit}
       className="card flex flex-col gap-4"

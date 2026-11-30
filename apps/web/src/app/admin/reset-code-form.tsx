@@ -62,7 +62,12 @@ export function ResetCodeForm() {
         Vérifiez d&apos;abord qui vous appelle (nom, activité, fiche). Le code
         remplace tout code précédent et vaut une heure.
       </p>
-      <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+      <form
+        method="post"
+        onSubmit={submit}
+        className="flex flex-col gap-3"
+        noValidate
+      >
         <label className="flex flex-col gap-1">
           <span className="font-medium">Numéro du professionnel</span>
           <input

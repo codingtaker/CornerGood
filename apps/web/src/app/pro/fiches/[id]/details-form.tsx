@@ -82,6 +82,7 @@ export function DetailsForm({
 
   return (
     <form
+      method="post"
       ref={form}
       onSubmit={(event) => {
         event.preventDefault();
