@@ -17,6 +17,15 @@ describe("web security headers", () => {
     expect(policy).toContain("object-src 'none'");
   });
 
+  it("gives position, camera and microphone to this site only, never payment", () => {
+    const policy = header(false, "Permissions-Policy");
+    expect(policy).toContain("geolocation=(self)");
+    expect(policy).toContain("camera=(self)");
+    // Voice search (ADR-068).
+    expect(policy).toContain("microphone=(self)");
+    expect(policy).toContain("payment=()");
+  });
+
   it("allows eval only in development", () => {
     expect(contentSecurityPolicy(true)).toContain("'unsafe-eval'");
     expect(contentSecurityPolicy(false)).not.toContain("'unsafe-eval'");

@@ -201,6 +201,20 @@ export const fr = {
     failed: "Une erreur est survenue. Réessayez.",
     offline: "Connexion impossible. Vérifiez votre réseau et réessayez.",
   },
+  voice: {
+    start: "Parler",
+    startLabel: "Dire ce que vous cherchez",
+    listening: "Je vous écoute… parlez maintenant.",
+    stop: "Arrêter",
+    privacy:
+      "Votre voix est transcrite par le service de votre navigateur (Google sur Chrome), puis la recherche part.",
+    refused:
+      "Le micro est refusé. Autorisez-le dans les réglages du navigateur, ou écrivez votre recherche.",
+    noSpeech: "Je n'ai rien entendu. Touchez le micro et parlez.",
+    network:
+      "La recherche vocale demande une connexion. Écrivez votre recherche.",
+    failed: "La recherche vocale n'a pas marché. Écrivez votre recherche.",
+  },
   geo: {
     unsupported:
       "Ce navigateur ne donne pas la position. Choisissez la commune dans la liste.",
@@ -435,6 +449,19 @@ export const en: UiText = {
     thanks: "Thank you. The CornerGood team will check this listing.",
     failed: "Something went wrong. Try again.",
     offline: "No connection. Check your network and try again.",
+  },
+  voice: {
+    start: "Speak",
+    startLabel: "Say what you are looking for",
+    listening: "Listening… speak now.",
+    stop: "Stop",
+    privacy:
+      "Your voice is turned into text by your browser's service (Google on Chrome), then the search starts.",
+    refused:
+      "The microphone is refused. Allow it in the browser settings, or type your search.",
+    noSpeech: "I heard nothing. Tap the microphone and speak.",
+    network: "Voice search needs a connection. Type your search.",
+    failed: "Voice search did not work. Type your search.",
   },
   geo: {
     unsupported:

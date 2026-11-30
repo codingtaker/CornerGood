@@ -254,6 +254,17 @@ Both are chosen in **Réglages / Settings**, at the top of the home page and of 
   - Every colour is a variable of `globals.css` (`--muted`, `--on-accent`, `--ok`, `--danger`, `--warn`, `--cream`, `--deep`…), with a value per theme; the screens use no fixed colour. `globals.test.ts` computes the contrast of every text on its background in both themes: 4.5:1 at least, and the brown lines of the drawings 3:1 on their disc, which stays light.
   - The logo, whose letters are brown, sits on a light plate in the dark theme.
 
+## Voice search
+
+ADR-068. A microphone button sits beside both search fields (home page, search page) where the browser can listen: Chrome, Edge and Safari; Firefox shows no button.
+
+- One phrase per tap, in the language of the site (`fr-FR` or `en-US`). The phrase fills the field and the search starts, the other criteria kept. Tapping again stops it, without any message.
+- While listening, the page says so and warns that the voice is turned into text by the browser's own service (Google's servers on Chrome). CornerGood never receives the sound, only the words.
+- The reasons it can fail are explained in plain words: microphone refused, nothing heard, no connection.
+- The microphone is allowed for this site only (`Permissions-Policy: microphone=(self)`).
+- Code: `apps/web/src/lib/voice.ts` (the browser API, no library) and `components/voice-search.tsx`; the tests use a stand-in recognition (`lib/fake-recognition.ts`).
+- **Ewe** is not offered: no browser recognises it. A later study: an Ewe model on a server of ours (Meta's MMS fine-tuned on Google's WAXAL data, about 31 % of words wrong, non-commercial licence), with an Ewe word list for the categories.
+
 ## Installing on a phone
 
 - **Manifest**: `apps/web/src/app/manifest.ts`, served at `/manifest.webmanifest`. It opens the app full screen (`standalone`) on the home page, which needs no sign-in, with the orange of the logo.
