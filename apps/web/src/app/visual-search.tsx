@@ -4,6 +4,11 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { CategoryArt } from "@/components/category-art";
 import { Icon } from "@/components/icon";
+import {
+  useVoiceSearch,
+  VoiceButton,
+  VoiceStatus,
+} from "@/components/voice-search";
 import type { Category } from "@/lib/listings";
 import { MAX_QUERY_LENGTH, MIN_QUERY_LENGTH, searchHref } from "@/lib/search";
 import { categoryName, type UiText } from "@/lib/ui-text";
@@ -47,6 +52,11 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
   const [q, setQ] = useState("");
   const listId = useId();
   const suggestions = suggestCategories(categories, q, ui);
+  // Said instead of typed: shown in the field, then searched at once.
+  const voice = useVoiceSearch((text) => {
+    setQ(text);
+    if (text.length >= MIN_QUERY_LENGTH) router.push(searchHref({ q: text }));
+  });
   const parentOf = (category: Category) =>
     categories.find((c) => c.id === category.parentId)?.slug ?? null;
 
@@ -79,6 +89,13 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
             className="min-h-14 min-w-0 flex-1 bg-transparent text-base outline-none"
           />
         </div>
+        {voice.supported && (
+          <VoiceButton
+            listening={voice.listening}
+            onClick={voice.toggle}
+            className="min-h-14 w-16"
+          />
+        )}
         <button
           type="submit"
           className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent text-xs font-semibold text-on-accent shadow-soft"
@@ -87,6 +104,7 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
           {ui.home.searchButton}
         </button>
       </div>
+      <VoiceStatus listening={voice.listening} message={voice.message} />
       {suggestions.length > 0 && (
         <ul
           id={listId}

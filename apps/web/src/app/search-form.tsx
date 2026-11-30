@@ -3,6 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
+import {
+  useVoiceSearch,
+  VoiceButton,
+  VoiceStatus,
+} from "@/components/voice-search";
 import { useUi } from "@/components/lang-provider";
 import { capturePosition, positionMessage } from "@/lib/geolocation";
 import { CategoryOptions } from "./category-options";
@@ -86,6 +91,12 @@ export function SearchForm({
     };
   }
 
+  // Said instead of typed: the phrase replaces the words, then the search starts.
+  const voice = useVoiceSearch((text) => {
+    setQ(text);
+    go({ ...criteria(), q: text });
+  });
+
   function go(next: SearchCriteria) {
     // The map needs no criterion: it shows everything in the area.
     if (!hasCriterion(next) && next.view !== "map") {
@@ -120,21 +131,31 @@ export function SearchForm({
         go(criteria());
       }}
     >
-      <label className="flex flex-col gap-1">
-        <span className="font-semibold text-brown">{ui.search.label}</span>
-        <span className="flex items-center gap-2 rounded-2xl border-[1.5px] border-line bg-surface px-3 focus-within:ring-2 focus-within:ring-accent">
-          <Icon name="search" size={22} className="shrink-0 text-muted" />
-          <input
-            type="search"
-            name="q"
-            value={q}
-            maxLength={MAX_QUERY_LENGTH}
-            onChange={(event) => setQ(event.target.value)}
-            placeholder={ui.search.placeholder}
-            className="min-w-0 flex-1 bg-transparent py-3 outline-none"
+      <div className="flex items-end gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="font-semibold text-brown">{ui.search.label}</span>
+          <span className="flex items-center gap-2 rounded-2xl border-[1.5px] border-line bg-surface px-3 focus-within:ring-2 focus-within:ring-accent">
+            <Icon name="search" size={22} className="shrink-0 text-muted" />
+            <input
+              type="search"
+              name="q"
+              value={q}
+              maxLength={MAX_QUERY_LENGTH}
+              onChange={(event) => setQ(event.target.value)}
+              placeholder={ui.search.placeholder}
+              className="min-w-0 flex-1 bg-transparent py-3 outline-none"
+            />
+          </span>
+        </label>
+        {voice.supported && (
+          <VoiceButton
+            listening={voice.listening}
+            onClick={voice.toggle}
+            className="min-h-[3.25rem] w-16"
           />
-        </span>
-      </label>
+        )}
+      </div>
+      <VoiceStatus listening={voice.listening} message={voice.message} />
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
           <span>{ui.search.activity}</span>

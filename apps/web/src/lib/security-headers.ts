@@ -48,10 +48,11 @@ export function webSecurityHeaders(
     // For browsers that ignore frame-ancestors.
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    // Position (placing a listing) and camera (its photos) on this site only.
+    // Position (placing a listing, around me), camera (its photos) and
+    // microphone (voice search, ADR-068) on this site only.
     {
       key: "Permissions-Policy",
-      value: "geolocation=(self), camera=(self), microphone=(), payment=()",
+      value: "geolocation=(self), camera=(self), microphone=(self), payment=()",
     },
     ...(isDev
       ? []
