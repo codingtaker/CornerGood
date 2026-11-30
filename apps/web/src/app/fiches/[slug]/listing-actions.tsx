@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import type { OpeningHours } from "@/lib/listings";
 import { openState, type OpenState } from "@/lib/opening";
-import { ui } from "@/lib/ui-text";
-import { frenchTime } from "../../listing-extras";
+import { useUi } from "@/components/lang-provider";
 
 export interface ListingAction {
   icon: IconName;
@@ -50,7 +49,7 @@ export function ListingActions({ actions }: { actions: ListingAction[] }) {
 
 function tile(primary?: boolean): string {
   return `flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-sm font-semibold shadow-soft ${
-    primary ? "bg-accent text-white" : "bg-surface text-brown"
+    primary ? "bg-accent text-on-accent" : "bg-surface text-brown"
   }`;
 }
 
@@ -63,6 +62,7 @@ function ShareButton({
   label,
   share,
 }: ListingAction & { share: { title: string; text: string } }) {
+  const ui = useUi();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -95,6 +95,7 @@ function ShareButton({
  * not given.
  */
 export function OpenNow({ hours }: { hours: OpeningHours | null }) {
+  const ui = useUi();
   const [state, setState] = useState<OpenState>(null);
   useEffect(() => {
     const update = () => setState(openState(hours, new Date()));
@@ -107,15 +108,15 @@ export function OpenNow({ hours }: { hours: OpeningHours | null }) {
     ? ui.listing.openUntil(
         state.closesAt === "24:00"
           ? ui.listing.midnight
-          : frenchTime(state.closesAt),
+          : ui.time(state.closesAt),
       )
     : state.opensAt
-      ? ui.listing.closedOpensAt(frenchTime(state.opensAt))
+      ? ui.listing.closedOpensAt(ui.time(state.opensAt))
       : ui.listing.closedToday;
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold ${
-        state.open ? "bg-green-100 text-green-900" : "bg-line text-brown"
+        state.open ? "bg-ok-bg text-ok" : "bg-line text-brown"
       }`}
     >
       <Icon name="clock" size={18} />
@@ -129,6 +130,7 @@ export function OpenNow({ hours }: { hours: OpeningHours | null }) {
  * the reference design; a short text is shown whole, without the button.
  */
 export function ReadMore({ text }: { text: string }) {
+  const ui = useUi();
   const [open, setOpen] = useState(false);
   const long = text.length > READ_MORE_AFTER;
   return (
@@ -167,6 +169,7 @@ export function ServicesHighlights({
 }: {
   services: { id: string; name: string; details: string | null }[];
 }) {
+  const ui = useUi();
   const [all, setAll] = useState(false);
   const shown = all ? services : services.slice(0, SERVICES_SHOWN);
   return (

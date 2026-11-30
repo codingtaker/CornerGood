@@ -1,6 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { APP_DESCRIPTION, APP_NAME, THEME_COLOR } from "@/lib/brand";
+import { LangProvider } from "@/components/lang-provider";
+import {
+  APP_DESCRIPTION,
+  APP_NAME,
+  DARK_BACKGROUND,
+  THEME_COLOR,
+} from "@/lib/brand";
+import { getLang } from "@/lib/lang";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { OfflineSupport } from "./offline-support";
 import "./globals.css";
 
@@ -17,23 +25,36 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: THEME_COLOR,
+  // The browser bar: orange on the light theme, the dark background on the
+  // dark one (no bright band above a dark page).
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLOR },
+    { media: "(prefers-color-scheme: dark)", color: DARK_BACKGROUND },
+  ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const lang = await getLang();
   return (
-    <html lang="fr">
+    // suppressHydrationWarning: the theme script sets data-theme on <html>
+    // before React starts, on purpose.
+    <html lang={lang} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="antialiased">
-        {/* Suspense: it reads the address, which static pages know only in
-            the browser. */}
-        <Suspense fallback={null}>
-          <OfflineSupport />
-        </Suspense>
-        {children}
+        <LangProvider lang={lang}>
+          {/* Suspense: it reads the address, which static pages know only in
+              the browser. */}
+          <Suspense fallback={null}>
+            <OfflineSupport />
+          </Suspense>
+          {children}
+        </LangProvider>
       </body>
     </html>
   );

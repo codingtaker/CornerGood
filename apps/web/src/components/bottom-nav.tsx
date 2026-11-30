@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Icon, type IconName } from "@/components/icon";
-import { ui } from "@/lib/ui-text";
+import { useUi } from "@/components/lang-provider";
 
 type Section = "home" | "explore" | "map" | "profile";
 
@@ -34,6 +34,7 @@ export function currentSection(
  * the thumb.
  */
 export function BottomNav() {
+  const ui = useUi();
   const pathname = usePathname();
   const view = useSearchParams().get("vue");
   const current = currentSection(pathname, view);

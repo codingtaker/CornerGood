@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
-import { capturePosition } from "@/lib/geolocation";
+import { useUi } from "@/components/lang-provider";
+import { capturePosition, positionMessage } from "@/lib/geolocation";
 import { CategoryOptions } from "./category-options";
 import type { CatalogueService, Category, Commune } from "@/lib/listings";
 import {
@@ -27,6 +28,7 @@ export function SearchForm({
   initial?: SearchCriteria;
 }) {
   const router = useRouter();
+  const ui = useUi();
   const [q, setQ] = useState(initial.q ?? "");
   const [category, setCategory] = useState(initial.category ?? "");
   const [service, setService] = useState(initial.service ?? "");
@@ -87,9 +89,7 @@ export function SearchForm({
   function go(next: SearchCriteria) {
     // The map needs no criterion: it shows everything in the area.
     if (!hasCriterion(next) && next.view !== "map") {
-      setMessage(
-        "Tapez au moins 2 lettres, ou choisissez une activité ou une commune.",
-      );
+      setMessage(ui.search.needCriterion);
       return;
     }
     setMessage(null);
@@ -105,7 +105,7 @@ export function SearchForm({
       // Around me: the nearest first.
       go(criteria({ lat, lng }, "distance"));
     } catch (error) {
-      setMessage((error as Error).message);
+      setMessage(positionMessage(error, ui.geo));
     } finally {
       setLocating(false);
     }
@@ -121,7 +121,7 @@ export function SearchForm({
       }}
     >
       <label className="flex flex-col gap-1">
-        <span className="font-semibold text-brown">Que cherchez-vous ?</span>
+        <span className="font-semibold text-brown">{ui.search.label}</span>
         <span className="flex items-center gap-2 rounded-2xl border-[1.5px] border-line bg-surface px-3 focus-within:ring-2 focus-within:ring-accent">
           <Icon name="search" size={22} className="shrink-0 text-muted" />
           <input
@@ -130,14 +130,14 @@ export function SearchForm({
             value={q}
             maxLength={MAX_QUERY_LENGTH}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="Couturière, écran de téléphone, pharmacie…"
+            placeholder={ui.search.placeholder}
             className="min-w-0 flex-1 bg-transparent py-3 outline-none"
           />
         </span>
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm">
-          <span>Activité</span>
+          <span>{ui.search.activity}</span>
           <select
             value={category}
             onChange={(event) => {
@@ -147,22 +147,22 @@ export function SearchForm({
             }}
             className="field"
           >
-            <option value="">Toutes</option>
+            <option value="">{ui.search.allActivities}</option>
             <CategoryOptions
               categories={categories}
               value="slug"
-              wholeLabel={(name) => `Toute la catégorie ${name}`}
+              wholeLabel={ui.search.wholeCategory}
             />
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span>Commune</span>
+          <span>{ui.search.commune}</span>
           <select
             value={commune}
             onChange={(event) => setCommune(event.target.value)}
             className="field"
           >
-            <option value="">Tout le Grand Lomé</option>
+            <option value="">{ui.search.allCommunes}</option>
             {communes.map((item) => (
               <option key={item.slug} value={item.slug}>
                 {item.name}
@@ -176,14 +176,14 @@ export function SearchForm({
         <label className="flex flex-col gap-1 text-sm">
           <span className="flex items-center gap-1 font-semibold">
             <Icon name="checkCircle" size={18} className="text-accent" />
-            Service
+            {ui.search.service}
           </span>
           <select
             value={service}
             onChange={(event) => setService(event.target.value)}
             className="field"
           >
-            <option value="">Tous les services</option>
+            <option value="">{ui.search.allServices}</option>
             {services.map((item) => (
               <option key={item.slug} value={item.slug}>
                 {item.name}
@@ -195,13 +195,13 @@ export function SearchForm({
 
       {position && (
         <p className="flex items-center justify-between rounded-2xl bg-brand/10 px-3 py-2 text-sm">
-          Autour de ma position
+          {ui.search.aroundPosition}
           <button
             type="button"
             className="font-semibold underline"
             onClick={() => setPosition(null)}
           >
-            Retirer
+            {ui.search.remove}
           </button>
         </p>
       )}
@@ -209,7 +209,7 @@ export function SearchForm({
       <div className="grid grid-cols-2 gap-2">
         <button type="submit" className="btn-primary min-h-14 px-3">
           <Icon name="search" size={22} />
-          Rechercher
+          {ui.search.submit}
         </button>
         <button
           type="button"
@@ -218,11 +218,11 @@ export function SearchForm({
           className="btn-secondary min-h-14 px-3 text-accent"
         >
           <Icon name="locate" size={22} />
-          {locating ? "Position…" : "Autour de moi"}
+          {locating ? ui.search.locating : ui.search.aroundMe}
         </button>
       </div>
       {message && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}

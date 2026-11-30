@@ -62,9 +62,7 @@ export function PhotoReview({
             {photo.isCover && " · couverture"}
           </span>
           {photo.rejectionReason && (
-            <span className="text-sm text-red-800">
-              {photo.rejectionReason}
-            </span>
+            <span className="text-sm text-danger">{photo.rejectionReason}</span>
           )}
           {decidable && photo.status === "PENDING" && (
             <div className="flex flex-col gap-2">
@@ -95,7 +93,7 @@ export function PhotoReview({
                 onClick={() => void decide(photo, "reject")}
                 disabled={pending !== null}
                 aria-label={`Refuser la photo ${index + 1}`}
-                className="rounded-2xl border border-red-700 px-4 py-2 font-semibold text-red-700 disabled:opacity-60"
+                className="rounded-2xl border border-danger px-4 py-2 font-semibold text-danger disabled:opacity-60"
               >
                 Refuser
               </button>

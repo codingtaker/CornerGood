@@ -131,8 +131,8 @@ export const SOURCE_LABELS: Record<string, string> = {
 };
 
 /** "26/11/2026 14:05", in Lomé time. */
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("fr-FR", {
+export function formatDate(iso: string, locale = "fr-FR"): string {
+  return new Date(iso).toLocaleString(locale, {
     timeZone: "Africa/Lome",
     dateStyle: "short",
     timeStyle: "short",

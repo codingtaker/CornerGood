@@ -154,7 +154,7 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
   const choice = CHOICES.find((c) => c.type === locationType);
   const error = (name: string) =>
     errors[name] ? (
-      <span className="text-sm text-red-700">{errors[name]}</span>
+      <span className="text-sm text-danger">{errors[name]}</span>
     ) : null;
   const shownCategories = categories.filter(
     (category) =>

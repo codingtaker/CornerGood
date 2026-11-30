@@ -65,7 +65,7 @@ export function DeleteAccountForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-2xl bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-60"
+        className="rounded-2xl bg-danger px-4 py-3 font-semibold text-on-danger disabled:opacity-60"
       >
         {pending ? "Patientez…" : "Supprimer définitivement mon compte"}
       </button>

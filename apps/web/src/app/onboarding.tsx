@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CategoryArt } from "@/components/category-art";
 import { Icon } from "@/components/icon";
-import { ui } from "@/lib/ui-text";
+import { useUi } from "@/components/lang-provider";
 
 /** Remembered on this phone only, so the welcome shows once. */
 export const ONBOARDING_KEY = "cornergood-welcome-seen";
@@ -34,7 +34,7 @@ function StepPicture({ step }: { step: number }) {
     return (
       <div className="relative flex h-40 w-40 items-center justify-center rounded-full bg-brand/15 text-accent">
         <Icon name="pin" size={96} />
-        <span className="absolute right-2 bottom-4 rounded-full bg-white p-2 text-brown shadow">
+        <span className="absolute right-2 bottom-4 rounded-full bg-surface p-2 text-brown shadow-soft">
           <Icon name="search" size={36} />
         </span>
       </div>
@@ -51,7 +51,7 @@ function StepPicture({ step }: { step: number }) {
   }
   return (
     <div className="flex items-center gap-4">
-      <span className="flex h-24 w-24 items-center justify-center rounded-full bg-accent text-white">
+      <span className="flex h-24 w-24 items-center justify-center rounded-full bg-accent text-on-accent">
         <Icon name="phone" size={52} />
       </span>
       <span className="flex h-24 w-24 items-center justify-center rounded-full bg-green-700 text-white">
@@ -67,6 +67,7 @@ function StepPicture({ step }: { step: number }) {
  * once per phone, after the page is drawn, so it never delays the search.
  */
 export function Onboarding() {
+  const ui = useUi();
   // Read from this phone's storage; the server never shows it.
   const alreadySeen = useSyncExternalStore(noSubscription, seen, () => true);
   const [closed, setClosed] = useState(false);
@@ -92,7 +93,7 @@ export function Onboarding() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
-      className="fixed inset-0 z-50 flex flex-col bg-white px-6 py-8"
+      className="fixed inset-0 z-50 flex flex-col bg-background px-6 py-8"
       onKeyDown={(event) => {
         if (event.key === "Escape") close();
       }}
@@ -129,7 +130,7 @@ export function Onboarding() {
         ref={next}
         type="button"
         onClick={() => (last ? close() : setStep(step + 1))}
-        className="mx-auto flex min-h-14 w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-bold text-white"
+        className="mx-auto flex min-h-14 w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-bold text-on-accent"
       >
         {last ? ui.onboarding.start : ui.onboarding.next}
         <Icon name="arrowRight" size={24} />

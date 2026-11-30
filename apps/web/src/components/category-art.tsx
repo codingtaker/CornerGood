@@ -225,7 +225,8 @@ export function CategoryArt({
       data-art={key}
       // A constant drawing from this file, never user data.
       dangerouslySetInnerHTML={{
-        __html: `<circle cx="32" cy="32" r="31" fill="${C}"/>${ART[key]}`,
+        // The disc follows the theme (--art-disc), the drawing does not.
+        __html: `<circle cx="32" cy="32" r="31" style="fill:var(--art-disc,${C})"/>${ART[key]}`,
       }}
     />
   );

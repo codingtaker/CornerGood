@@ -3,13 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SAVED_AT_HEADER, savedAtLabel } from "@/lib/offline";
+import { useUi } from "@/components/lang-provider";
 import { ResultCard } from "@/components/result-card";
-import {
-  countLabel,
-  searchHref,
-  type SearchCriteria,
-  type SearchPage,
-} from "@/lib/search";
+import { searchHref, type SearchCriteria, type SearchPage } from "@/lib/search";
 
 type State =
   | { kind: "loading" }
@@ -28,6 +24,7 @@ export function SearchResults({
   criteria: SearchCriteria;
   query: string;
 }) {
+  const ui = useUi();
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
@@ -40,31 +37,33 @@ export function SearchResults({
             kind: "done",
             page: body as SearchPage,
             // Set when the service worker answered from its copy (offline).
-            savedAt: savedAtLabel(response.headers.get(SAVED_AT_HEADER)),
+            savedAt: savedAtLabel(
+              response.headers.get(SAVED_AT_HEADER),
+              ui.offline.when,
+            ),
           });
           return;
         }
         const message =
-          (body as { message?: string } | null)?.message ??
-          "La recherche n'a pas abouti. Réessayez dans un instant.";
+          (body as { message?: string } | null)?.message ?? ui.results.failed;
         setState({ kind: "error", message });
       })
       .catch((error: unknown) => {
         if ((error as Error).name === "AbortError") return;
         setState({
           kind: "error",
-          message: "Pas de connexion. Vérifiez le réseau, puis réessayez.",
+          message: ui.results.offline,
         });
       });
     return () => controller.abort();
-  }, [query]);
+  }, [query, ui]);
 
   if (state.kind === "loading") {
-    return <p aria-live="polite">Recherche en cours…</p>;
+    return <p aria-live="polite">{ui.results.loading}</p>;
   }
   if (state.kind === "error") {
     return (
-      <p role="alert" className="text-red-700">
+      <p role="alert" className="text-danger">
         {state.message}
       </p>
     );
@@ -72,8 +71,8 @@ export function SearchResults({
 
   const { data, meta } = state.page;
   const copyNote = state.savedAt && (
-    <p role="status" className="text-sm text-amber-900">
-      Hors ligne : résultats enregistrés {state.savedAt}.
+    <p role="status" className="text-sm text-warn">
+      {ui.results.savedCopy(state.savedAt)}
     </p>
   );
   const lastPage = Math.max(1, Math.ceil(meta.total / meta.limit));
@@ -81,10 +80,8 @@ export function SearchResults({
     return (
       <div aria-live="polite" className="flex flex-col gap-2">
         {copyNote}
-        <p className="font-semibold">Aucune activité trouvée.</p>
-        <p className="text-sm text-muted">
-          Essayez un autre mot, une autre commune, ou retirez un critère.
-        </p>
+        <p className="font-semibold">{ui.results.none}</p>
+        <p className="text-sm text-muted">{ui.results.noneHint}</p>
       </div>
     );
   }
@@ -92,7 +89,7 @@ export function SearchResults({
   return (
     <section aria-live="polite" className="flex flex-col gap-3">
       {copyNote}
-      <p className="text-sm text-muted">{countLabel(meta.total)}</p>
+      <p className="text-sm text-muted">{ui.results.count(meta.total)}</p>
       <ul className="flex flex-col gap-3">
         {data.map((result) => (
           <li key={result.slug}>
@@ -107,20 +104,18 @@ export function SearchResults({
               href={searchHref({ ...criteria, page: meta.page - 1 })}
               className="font-semibold text-accent underline"
             >
-              Page précédente
+              {ui.results.previous}
             </Link>
           ) : (
             <span />
           )}
-          <span>
-            Page {meta.page} sur {lastPage}
-          </span>
+          <span>{ui.results.page(meta.page, lastPage)}</span>
           {meta.page < lastPage ? (
             <Link
               href={searchHref({ ...criteria, page: meta.page + 1 })}
               className="font-semibold text-accent underline"
             >
-              Page suivante
+              {ui.results.next}
             </Link>
           ) : (
             <span />

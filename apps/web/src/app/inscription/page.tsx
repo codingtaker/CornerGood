@@ -20,7 +20,7 @@ export default async function SignUpPage({
           alt=""
           width={480}
           height={346}
-          className="mx-auto h-auto w-32"
+          className="logo-plate mx-auto h-auto w-32"
         />
         <h1 className="text-2xl font-bold">Créer un compte professionnel</h1>
         <p className="mt-1 text-muted">

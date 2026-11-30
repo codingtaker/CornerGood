@@ -5,7 +5,7 @@ import { SectionTitle } from "@/components/page-header";
 import { ResultCard } from "@/components/result-card";
 import { searchHref } from "@/lib/search";
 import type { SearchPage, SearchResult } from "@/lib/search";
-import { ui } from "@/lib/ui-text";
+import { useUi } from "@/components/lang-provider";
 
 /** How many listings the home page shows. */
 export const DISCOVER_COUNT = 6;
@@ -17,6 +17,7 @@ export const DISCOVER_COUNT = 6;
  * itself stays light; nothing is shown if the search fails.
  */
 export function DiscoverStrip() {
+  const ui = useUi();
   const [results, setResults] = useState<SearchResult[] | null>(null);
 
   useEffect(() => {
@@ -38,6 +39,7 @@ export function DiscoverStrip() {
       <SectionTitle
         title={ui.home.discover}
         moreHref={searchHref({ entityType: "BUSINESS" })}
+        moreLabel={ui.home.seeAll}
       />
       {results.length === 0 ? (
         <p className="text-sm text-muted">{ui.home.discoverEmpty}</p>

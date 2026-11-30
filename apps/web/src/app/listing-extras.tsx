@@ -12,27 +12,36 @@ export function frenchTime(time: string): string {
 }
 
 /** The week, day by day; days not said are left out. */
-export function OpeningHoursTable({ hours }: { hours: OpeningHours }) {
+export function OpeningHoursTable({
+  hours,
+  days: dayLabels = DAY_LABELS,
+  closed = "Fermé",
+  caption = "Horaires d'ouverture",
+  time = frenchTime,
+}: {
+  hours: OpeningHours;
+  days?: Record<(typeof DAYS)[number], string>;
+  closed?: string;
+  caption?: string;
+  time?: (time: string) => string;
+}) {
   const days = DAYS.filter((day) => hours[day] !== undefined);
   return (
     <table className="w-full text-left">
-      <caption className="sr-only">Horaires d&apos;ouverture</caption>
+      <caption className="sr-only">{caption}</caption>
       <tbody>
         {days.map((day) => {
           const ranges = hours[day] ?? [];
           return (
             <tr key={day} className="border-b border-line">
               <th scope="row" className="py-1 pr-4 font-medium">
-                {DAY_LABELS[day]}
+                {dayLabels[day]}
               </th>
               <td className="py-1">
                 {ranges.length === 0
-                  ? "Fermé"
+                  ? closed
                   : ranges
-                      .map(
-                        ([from, to]) =>
-                          `${frenchTime(from)} – ${frenchTime(to)}`,
-                      )
+                      .map(([from, to]) => `${time(from)} – ${time(to)}`)
                       .join(", ")}
               </td>
             </tr>

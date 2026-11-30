@@ -1,5 +1,6 @@
 "use client";
 
+import { useUi } from "@/components/lang-provider";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import { ACCENT, BRAND_ORANGE } from "@/lib/brand";
@@ -24,6 +25,7 @@ export function PlaceMap({
   label: string;
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const ui = useUi();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -90,11 +92,7 @@ export function PlaceMap({
   }, [point, approximate]);
 
   if (failed) {
-    return (
-      <p className="text-sm text-muted">
-        La carte ne peut pas s&apos;afficher sur cet appareil ou sans réseau.
-      </p>
-    );
+    return <p className="text-sm text-muted">{ui.listing.mapFailed}</p>;
   }
   return (
     <div

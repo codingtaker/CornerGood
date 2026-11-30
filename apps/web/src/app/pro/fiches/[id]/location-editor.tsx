@@ -155,7 +155,7 @@ export function LocationEditor({
 
   const error = (name: string) =>
     errors[name] ? (
-      <span className="text-sm text-red-700">{errors[name]}</span>
+      <span className="text-sm text-danger">{errors[name]}</span>
     ) : null;
 
   return (

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icon";
+import { Preferences } from "@/components/preferences";
 
 /**
  * The top of an inner page: a round back button, the title in the middle,
- * an optional action on the right (share, …). The back button goes to a
+ * on the right the settings (language, theme) or another action. The back
+ * button goes to a
  * fixed page, not the browser history, so it works from a shared link too.
  */
 export function PageHeader({
@@ -19,7 +21,7 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="grid grid-cols-[3rem_1fr_3rem] items-center gap-2">
+    <header className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
       <Link
         href={backHref}
         aria-label={backLabel}
@@ -30,7 +32,7 @@ export function PageHeader({
       <p className="truncate text-center text-lg font-bold text-brown">
         {title}
       </p>
-      <div className="flex justify-end">{action}</div>
+      <div className="flex justify-end">{action ?? <Preferences />}</div>
     </header>
   );
 }

@@ -59,7 +59,7 @@ export default async function ReportsPage({
             aria-current={f === filter ? "page" : undefined}
             className={`rounded-full border px-3 py-1 text-sm ${
               f === filter
-                ? "border-accent bg-accent text-white"
+                ? "border-accent bg-accent text-on-accent"
                 : "border-line"
             }`}
           >

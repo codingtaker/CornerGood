@@ -19,7 +19,7 @@ export default async function SignInPage({
         alt=""
         width={480}
         height={346}
-        className="mx-auto h-auto w-32"
+        className="logo-plate mx-auto h-auto w-32"
       />
       <h1 className="text-2xl font-bold">Connexion</h1>
       <AccountForm mode="login" next={next} />

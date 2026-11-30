@@ -30,3 +30,6 @@ export const THEME_COLOR = BRAND_ORANGE;
 
 /** The warm page background: also the splash screen of the installed app. */
 export const BACKGROUND_COLOR = "#f7f3ef";
+
+/** The background of the dark theme (globals.css), for the browser bar. */
+export const DARK_BACKGROUND = "#191512";

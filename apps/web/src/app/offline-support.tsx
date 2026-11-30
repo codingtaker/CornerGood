@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { askCopyDate, savedAtLabel, startServiceWorker } from "@/lib/offline";
+import { useUi } from "@/components/lang-provider";
 
 /**
  * Starts the offline mode once, and says so when the page shown is a copy
@@ -10,6 +11,7 @@ import { askCopyDate, savedAtLabel, startServiceWorker } from "@/lib/offline";
  * update), since a listing may have changed since.
  */
 export function OfflineSupport() {
+  const ui = useUi();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [savedAt, setSavedAt] = useState<string | null>(null);
@@ -31,14 +33,14 @@ export function OfflineSupport() {
     };
   }, [pathname, searchParams]);
 
-  const label = savedAtLabel(savedAt);
+  const label = savedAtLabel(savedAt, ui.offline.when);
   if (!label) return null;
   return (
     <p
       role="status"
-      className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900"
+      className="bg-warn-bg px-4 py-2 text-center text-sm text-warn"
     >
-      Hors ligne : page enregistrée {label}. Elle a pu changer depuis.
+      {ui.offline.page(label)}
     </p>
   );
 }

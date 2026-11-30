@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { CategoryArt } from "@/components/category-art";
 import { Icon } from "@/components/icon";
-import { formatDistance, type SearchResult } from "@/lib/search";
-import { ui } from "@/lib/ui-text";
+import type { SearchResult } from "@/lib/search";
+import { categoryName } from "@/lib/ui-text";
+import { useUi } from "@/components/lang-provider";
 
 /**
  * A listing as a large white card, readable at a glance: its photo on top,
@@ -18,6 +21,7 @@ export function ResultCard({
   result: SearchResult;
   className?: string;
 }) {
+  const ui = useUi();
   const where =
     result.locationType === "MOBILE"
       ? ui.card.mobile
@@ -40,7 +44,7 @@ export function ResultCard({
             className="aspect-[16/10] w-full rounded-2xl bg-line object-cover"
           />
         ) : (
-          <div className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-[#fff1e2]">
+          <div className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-cream">
             <CategoryArt
               slug={result.category.slug}
               parentSlug={result.category.parentSlug}
@@ -49,7 +53,7 @@ export function ResultCard({
           </div>
         )}
         {result.verificationStatus === "VERIFIED" && (
-          <span className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold text-green-800 shadow-soft">
+          <span className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold text-ok shadow-soft">
             <Icon name="check" size={14} />
             {ui.card.verified}
           </span>
@@ -65,7 +69,7 @@ export function ResultCard({
             parentSlug={result.category.parentSlug}
             size={22}
           />
-          <span className="truncate">{result.category.name}</span>
+          <span className="truncate">{categoryName(ui, result.category)}</span>
         </span>
         {result.matchedServices.length > 0 && (
           <span className="flex items-center gap-1 text-sm text-accent">
@@ -84,7 +88,7 @@ export function ResultCard({
               result.commune.name,
               where,
               result.distanceMeters !== null
-                ? formatDistance(result.distanceMeters)
+                ? ui.distance(result.distanceMeters)
                 : "",
             ]
               .filter(Boolean)
@@ -93,7 +97,7 @@ export function ResultCard({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <OpenBadge open={result.openNow} />
-          <span className="flex min-h-10 items-center gap-1 rounded-xl bg-accent px-3 text-sm font-semibold text-white">
+          <span className="flex min-h-10 items-center gap-1 rounded-xl bg-accent px-3 text-sm font-semibold text-on-accent">
             {ui.card.see}
             <Icon name="arrowRight" size={16} />
           </span>
@@ -105,11 +109,12 @@ export function ResultCard({
 
 /** "Ouvert" or "Fermé" as a small pill; nothing when the hours are unknown. */
 export function OpenBadge({ open }: { open: boolean | null }) {
+  const ui = useUi();
   if (open === null) return null;
   return (
     <span
       className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
-        open ? "bg-green-100 text-green-900" : "bg-line text-brown"
+        open ? "bg-ok-bg text-ok" : "bg-line text-brown"
       }`}
     >
       <Icon name="clock" size={14} />
