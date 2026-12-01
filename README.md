@@ -9,8 +9,9 @@ Geolocated discovery platform for small businesses, independent professionals an
 | `apps/api` | REST API — NestJS, TypeScript, PostgreSQL + PostGIS |
 | `apps/web` | Progressive Web App — Next.js, TypeScript, Tailwind CSS |
 | `docker-compose.yml` | Local PostgreSQL + PostGIS database |
+| `deploy/` | Production on one server: Docker images, Caddy (HTTPS), settings template, guide ([deploy/README.md](deploy/README.md)) |
 
-The two applications live in one repository and share a single `package-lock.json` (npm workspaces). They are deployed separately.
+The two applications live in one repository and share a single `package-lock.json` (npm workspaces). In production they run as two containers behind Caddy (`deploy/`).
 
 ## Requirements
 

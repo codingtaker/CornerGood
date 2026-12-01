@@ -1,0 +1,85 @@
+# Production on one server (deploy/README.md). Run from this folder:
+#   docker compose up -d --build
+# Settings come from deploy/.env (copy of deploy/.env.example, never committed).
+# Only Caddy is reachable from the Internet (ports 80 and 443); the database,
+# the API and the web app stay on the internal network.
+# Not "cornergood": that is the development database's project (the root
+# docker-compose.yml), whose volume a same-named project would take over.
+name: cornergood-prod
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in deploy/.env}
+    # No "ports": Docker would open them past the server's firewall.
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    image: cornergood-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      MEDIA_DIR: /data/media
+    volumes:
+      - media:/data/media
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        NEXT_PUBLIC_MAP_TILES_URL: ${NEXT_PUBLIC_MAP_TILES_URL:-}
+    image: cornergood-web
+    restart: unless-stopped
+    depends_on: [api]
+    networks: [internal]
+
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The HTTPS certificates: kept, or Let's Encrypt would be asked again.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web]
+    networks: [internal]
+
+networks:
+  internal:
+    # A fixed range, so TRUST_PROXY can name it: Caddy and the web app are
+    # the only proxies in front of the API.
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  db-data:
+  media:
+  caddy-data:
+  caddy-config:
