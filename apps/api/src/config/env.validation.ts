@@ -15,6 +15,10 @@ export interface AppEnvironment {
   OTP_SECRET: string;
   /** Who sends the SMS. "console" (development only) writes them in the logs. */
   SMS_PROVIDER: SmsProviderName;
+  /** Brevo API key (xkeysib-...); "" for another provider. */
+  BREVO_API_KEY: string;
+  /** Name the SMS come from with Brevo: 1 to 11 letters or digits. */
+  BREVO_SENDER: string;
   /** eSMS Africa key (esms_live_... or esms_test_...); "" for another provider. */
   ESMS_API_KEY: string;
   /** Name the SMS come from, registered with eSMS Africa for Togo. */
@@ -24,7 +28,7 @@ export interface AppEnvironment {
 }
 
 /** Add a provider here and in sms/sms.module.ts. */
-export const SMS_PROVIDERS = ['console', 'esmsafrica'] as const;
+export const SMS_PROVIDERS = ['console', 'brevo', 'esmsafrica'] as const;
 export type SmsProviderName = (typeof SMS_PROVIDERS)[number];
 
 /**
@@ -87,6 +91,33 @@ export function validateEnvironment(
     );
   }
 
+  // Brevo (ADR-057), used first. The key is never written in an error.
+  const brevoApiKey =
+    typeof rawEnvironment.BREVO_API_KEY === 'string'
+      ? rawEnvironment.BREVO_API_KEY.trim()
+      : '';
+  const brevoSender =
+    typeof rawEnvironment.BREVO_SENDER === 'string' &&
+    rawEnvironment.BREVO_SENDER.trim() !== ''
+      ? rawEnvironment.BREVO_SENDER.trim()
+      : 'CornerGood';
+  if (smsProvider === 'brevo') {
+    if (brevoApiKey === '') {
+      errors.push('BREVO_API_KEY is required when SMS_PROVIDER=brevo');
+    } else if (!brevoApiKey.startsWith('xkeysib-')) {
+      // Brevo's other keys (SMTP, MCP) do not open the SMS API.
+      errors.push(
+        'BREVO_API_KEY must be an API v3 key, starting with xkeysib- (not an SMTP or MCP key)',
+      );
+    }
+    // Brevo's rule for a named sender: letters and digits, 11 at most.
+    if (!/^[A-Za-z0-9]{1,11}$/.test(brevoSender)) {
+      errors.push(
+        'BREVO_SENDER must be 1 to 11 letters or digits (e.g. CornerGood)',
+      );
+    }
+  }
+
   // eSMS Africa (ADR-057). The key is never written in an error message.
   const esmsApiKey =
     typeof rawEnvironment.ESMS_API_KEY === 'string'
@@ -138,6 +169,8 @@ export function validateEnvironment(
     TRUST_PROXY: trustProxy,
     OTP_SECRET: otpSecret,
     SMS_PROVIDER: smsProvider as SmsProviderName,
+    BREVO_API_KEY: brevoApiKey,
+    BREVO_SENDER: brevoSender,
     ESMS_API_KEY: esmsApiKey,
     ESMS_SENDER_ID: esmsSenderId,
     MEDIA_DIR: mediaDir,

@@ -17,9 +17,74 @@ describe('validateEnvironment', () => {
       TRUST_PROXY: 'loopback',
       OTP_SECRET: 'a-secret-of-at-least-32-characters!',
       SMS_PROVIDER: 'console',
+      BREVO_API_KEY: '',
+      BREVO_SENDER: 'CornerGood',
       ESMS_API_KEY: '',
       ESMS_SENDER_ID: 'CornerGood',
       MEDIA_DIR: '../../var/media',
+    });
+  });
+
+  describe('Brevo (ADR-057)', () => {
+    const brevo = {
+      ...validEnvironment,
+      SMS_PROVIDER: 'brevo',
+      BREVO_API_KEY: 'xkeysib-0123456789',
+    };
+
+    it('reads the key and sends as CornerGood by default', () => {
+      const env = validateEnvironment(brevo);
+      expect(env.SMS_PROVIDER).toBe('brevo');
+      expect(env.BREVO_API_KEY).toBe('xkeysib-0123456789');
+      expect(env.BREVO_SENDER).toBe('CornerGood');
+      expect(
+        validateEnvironment({ ...brevo, BREVO_SENDER: ' CornerTG ' })
+          .BREVO_SENDER,
+      ).toBe('CornerTG');
+    });
+
+    it('is accepted in production, where it really sends', () => {
+      expect(
+        validateEnvironment({ ...brevo, NODE_ENV: 'production' }).SMS_PROVIDER,
+      ).toBe('brevo');
+    });
+
+    it('requires the key', () => {
+      expect(() =>
+        validateEnvironment({ ...brevo, BREVO_API_KEY: ' ' }),
+      ).toThrow('BREVO_API_KEY is required when SMS_PROVIDER=brevo');
+    });
+
+    it('refuses a key that is not an API v3 key, without repeating it', () => {
+      const run = () =>
+        validateEnvironment({
+          ...brevo,
+          BREVO_API_KEY: 'eyJhcGlfa2V5secret42',
+        });
+      expect(run).toThrow('BREVO_API_KEY must be an API v3 key');
+      expect(run).not.toThrow('secret42');
+    });
+
+    it('checks the sender as Brevo does: 1 to 11 letters or digits', () => {
+      for (const bad of ['CornerGoodTG', 'Corner-Good', 'Corner Good']) {
+        expect(() =>
+          validateEnvironment({ ...brevo, BREVO_SENDER: bad }),
+        ).toThrow('BREVO_SENDER must be 1 to 11 letters or digits');
+      }
+      for (const good of ['C', 'CornerGood', 'CornerGood1']) {
+        expect(
+          validateEnvironment({ ...brevo, BREVO_SENDER: good }).BREVO_SENDER,
+        ).toBe(good);
+      }
+    });
+
+    it('asks nothing of Brevo for another provider', () => {
+      expect(() =>
+        validateEnvironment({
+          ...validEnvironment,
+          BREVO_SENDER: 'Corner-Good',
+        }),
+      ).not.toThrow();
     });
   });
 
@@ -94,7 +159,7 @@ describe('validateEnvironment', () => {
   it('refuses an unknown SMS provider', () => {
     expect(() =>
       validateEnvironment({ ...validEnvironment, SMS_PROVIDER: 'twilio' }),
-    ).toThrow('SMS_PROVIDER must be one of: console, esmsafrica');
+    ).toThrow('SMS_PROVIDER must be one of: console, brevo, esmsafrica');
   });
 
   it('requires an OTP_SECRET of 32 characters or more', () => {
