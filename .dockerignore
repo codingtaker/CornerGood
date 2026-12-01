@@ -11,3 +11,4 @@
 **/*.tsbuildinfo
 var
 deploy/.env
+deploy/backup.env
