@@ -1,0 +1,12 @@
+# Caddy gets and renews the HTTPS certificates (Let's Encrypt) by itself and
+# forwards every request to the web app, which forwards /api/v1 to the API.
+# DOMAIN comes from deploy/.env, e.g. cornergoodtg.com.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
