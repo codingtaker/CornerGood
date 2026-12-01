@@ -26,3 +26,6 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Backup settings on the server (deploy/backup.env.example)
+deploy/backup.env

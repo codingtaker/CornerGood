@@ -9,7 +9,7 @@ Four containers, started by `deploy/compose.yml`:
 | `api` | NestJS | no |
 | `db` | PostgreSQL 16 + PostGIS | no |
 
-Data lives in Docker volumes: `db-data` (database), `media` (photos), `caddy-data` (certificates). Back up the first two (phase 4).
+Data lives in Docker volumes: `db-data` (database), `media` (photos), `caddy-data` (certificates). `backup.sh` copies the first two off the server (*Backups* below).
 
 Requirements: a Linux server (Ubuntu 24.04, 2 CPU, 4 GB of memory or more) with Docker, and a domain whose `A` records (`@` and `www`) point to the server's IPv4 address.
 
@@ -58,13 +58,50 @@ The API refuses to start with a missing or unsafe setting (README of the reposit
 ## Updating
 
 ```sh
-cd /opt/cornergood
-git pull
-cd deploy
-docker compose build
-docker compose run --rm api npm run db:migrate
-docker compose up -d
+/opt/cornergood/deploy/update.sh
 ```
+
+It fetches `main`, builds the images, backs up (once backups are set up), migrates, restarts the containers and waits for the API to answer `/health`. GitHub Actions runs the same script after each push to `main` whose CI passed (below).
+
+## Automatic updates from GitHub
+
+`.github/workflows/deploy.yml` connects to the server over SSH once CI has passed on `main`. Its key may run `update.sh` and nothing else.
+
+1. On your computer, a key for GitHub only, without passphrase (GitHub cannot type one):
+   `ssh-keygen -t ed25519 -N "" -C "github-deploy" -f github-deploy`
+2. On the server, append to `/home/deploy/.ssh/authorized_keys` one line: the options, then the content of `github-deploy.pub`:
+   `command="/opt/cornergood/deploy/update.sh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA… github-deploy`
+3. On GitHub, *Settings > Environments*, create `production`; in it, three secrets:
+   - `DEPLOY_HOST`: the server's IPv4 address;
+   - `DEPLOY_SSH_KEY`: the whole content of `github-deploy` (the private key);
+   - `DEPLOY_KNOWN_HOSTS`: the output of `ssh-keyscan -t ed25519 SERVER_IPV4`, checked against the server's own `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+4. Still on GitHub, *Settings > Secrets and variables > Actions > Variables*: a repository variable `DEPLOY_ENABLED` set to `true`. Until it exists, the workflow does nothing.
+5. Delete `github-deploy` and `github-deploy.pub` from your computer.
+
+A deployment shows in the repository's *Actions* tab. If it fails, the server keeps running the previous containers.
+
+## Backups
+
+`backup.sh` dumps the database (`pg_dump`), archives the photos, and sends both, encrypted, to Cloudflare R2 with restic. It keeps 7 daily, 4 weekly and 6 monthly copies, and on Sundays reads part of them back.
+
+1. Cloudflare R2: a bucket `cornergood-backups`; an R2 API token with *Object Read & Write* on that bucket only.
+2. On the server: `cp backup.env.example backup.env && chmod 600 backup.env`, then fill it in. **Keep `RESTIC_PASSWORD` outside the server too**: without it, nobody can read the backups.
+3. A first run by hand: `./backup.sh`.
+4. Every night at 02:30 (server time), with `crontab -e`:
+   `30 2 * * * /opt/cornergood/deploy/backup.sh >> /home/deploy/backup.log 2>&1`
+
+**Prove that a backup restores**, once now and then every month: `./restore-check.sh`. It loads the latest backup into a throwaway database, away from production, and prints what came back (accounts, listings, photos, communes, migrations): compare with production.
+
+To restore production itself (after a disaster), ask for help first: it replaces the live data.
+
+## Monitoring
+
+UptimeRobot (free) checks the site every 5 minutes and emails when it stops answering:
+
+- an *HTTP(s)* monitor on `https://DOMAIN/api/v1/health` (the API and its database);
+- an *HTTP(s)* monitor on `https://DOMAIN` (the web app and Caddy).
+
+Also worth reading now and then: `tail /home/deploy/backup.log`, and `df -h /` (free disk space).
 
 ## Everyday commands
 
