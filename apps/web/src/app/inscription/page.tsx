@@ -22,7 +22,7 @@ export default async function SignUpPage({
           height={346}
           className="logo-plate mx-auto h-auto w-32"
         />
-        <h1 className="text-2xl font-bold">Créer un compte professionnel</h1>
+        <h1 className="text-xl font-semibold">Créer un compte professionnel</h1>
         <p className="mt-1 text-muted">
           Pour présenter votre activité sur CornerGood.
         </p>

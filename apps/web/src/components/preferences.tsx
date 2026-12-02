@@ -64,7 +64,7 @@ export function Preferences() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-3 text-sm font-semibold text-brown shadow-soft"
+        className="flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium text-brown"
       >
         <Icon name="sliders" size={18} />
         {ui.prefs.button}
@@ -86,14 +86,14 @@ export function Preferences() {
             className="flex w-full max-w-md flex-col gap-5 rounded-t-[2rem] bg-surface px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-soft"
           >
             <div className="flex items-center justify-between">
-              <h2 id="preferences-title" className="text-xl font-bold">
+              <h2 id="preferences-title" className="text-lg font-semibold">
                 {ui.prefs.title}
               </h2>
               <button
                 ref={close}
                 type="button"
                 onClick={() => setOpen(false)}
-                className="flex min-h-11 items-center gap-1 rounded-full px-3 font-semibold text-brown"
+                className="flex min-h-11 items-center gap-1 rounded-full px-3 font-medium text-brown"
               >
                 {ui.prefs.close}
                 <Icon name="close" size={20} />
@@ -101,7 +101,7 @@ export function Preferences() {
             </div>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 flex items-center gap-2 font-semibold">
+              <legend className="mb-2 flex items-center gap-2 font-medium">
                 <Icon name="globe" size={20} className="text-accent" />
                 {ui.prefs.language}
               </legend>
@@ -124,7 +124,7 @@ export function Preferences() {
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 flex items-center gap-2 font-semibold">
+              <legend className="mb-2 flex items-center gap-2 font-medium">
                 <Icon name="sun" size={20} className="text-accent" />
                 {ui.prefs.theme}
               </legend>
@@ -167,7 +167,7 @@ function Choice({
       lang={lang}
       aria-pressed={pressed}
       onClick={onClick}
-      className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 font-semibold ${
+      className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 text-sm font-medium ${
         pressed
           ? "border-accent bg-accent text-on-accent"
           : "border-line bg-background text-brown"

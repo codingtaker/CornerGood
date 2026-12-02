@@ -91,7 +91,7 @@ export function ResetCodeForm() {
       {issued && (
         <div role="status" className="flex flex-col gap-1 notice-success">
           <p>Code pour {issued.fullName} :</p>
-          <p className="font-mono text-3xl font-bold tracking-widest">
+          <p className="font-mono text-2xl font-semibold tracking-widest">
             {issued.code}
           </p>
           <p className="text-sm">

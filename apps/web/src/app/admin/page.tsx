@@ -27,18 +27,20 @@ export default async function AdminPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
       <header className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Modération</h1>
+        <h1 className="text-xl font-semibold">Modération</h1>
         <SignOutButton />
       </header>
       {overview ? (
         <dl className="grid grid-cols-2 gap-4">
           <div className="card">
             <dt className="text-sm text-muted">Professionnels inscrits</dt>
-            <dd className="text-2xl font-bold">{overview.professionals}</dd>
+            <dd className="text-xl font-semibold">{overview.professionals}</dd>
           </div>
           <div className="card">
             <dt className="text-sm text-muted">Fiches à modérer</dt>
-            <dd className="text-2xl font-bold">{overview.pendingListings}</dd>
+            <dd className="text-xl font-semibold">
+              {overview.pendingListings}
+            </dd>
           </div>
         </dl>
       ) : (

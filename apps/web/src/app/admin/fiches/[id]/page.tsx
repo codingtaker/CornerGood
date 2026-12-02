@@ -55,7 +55,7 @@ export default async function ReviewPage({
         <p className="mt-2 text-sm font-medium text-accent">
           {STATUS_LABELS[listing.status] ?? listing.status}
         </p>
-        <h1 className="text-2xl font-bold">{listing.name}</h1>
+        <h1 className="text-xl font-semibold">{listing.name}</h1>
         <p className="text-muted">
           {listing.category.name} ·{" "}
           {listing.entityType === "BUSINESS"

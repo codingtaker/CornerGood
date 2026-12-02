@@ -45,7 +45,7 @@ export default async function ReportsPage({
         <Link href="/admin" className="text-sm text-accent underline">
           Modération
         </Link>
-        <h1 className="text-2xl font-bold">Signalements</h1>
+        <h1 className="text-xl font-semibold">Signalements</h1>
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="Filtrer par état">
         {FILTERS.map((f) => (

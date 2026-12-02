@@ -55,7 +55,7 @@ export default async function ReportPage({
           {REPORT_STATUS_LABELS[report.status] ?? report.status}
           {report.handledBy && ` · ${report.handledBy}`}
         </p>
-        <h1 className="text-2xl font-bold">
+        <h1 className="text-xl font-semibold">
           {REASON_LABELS[report.reason] ?? report.reason}
         </h1>
         <p className="text-sm text-muted">

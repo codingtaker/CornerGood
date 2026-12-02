@@ -42,7 +42,9 @@ describe("voice search on the home page", () => {
     const mic = screen.getByRole("button", {
       name: "Dire ce que vous cherchez",
     });
-    expect(mic.textContent).toBe("Parler");
+    // The icon alone: its name comes from aria-label.
+    expect(mic.textContent).toBe("");
+    expect(mic.querySelector("svg")).not.toBeNull();
     fireEvent.click(mic);
     expect(mic.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("status").textContent).toContain("Je vous écoute");

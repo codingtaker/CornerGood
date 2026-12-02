@@ -60,7 +60,10 @@ export function useVoiceSearch(heard: (text: string) => void) {
   return { supported, listening, message, toggle };
 }
 
-/** The microphone button: an icon and its word, orange while listening. */
+/**
+ * The microphone button, inside the search field: the icon alone (its name
+ * is read by screen readers), filled orange while listening.
+ */
 export function VoiceButton({
   listening,
   onClick,
@@ -77,14 +80,13 @@ export function VoiceButton({
       onClick={onClick}
       aria-pressed={listening}
       aria-label={listening ? ui.voice.stop : ui.voice.startLabel}
-      className={`flex shrink-0 flex-col items-center justify-center rounded-2xl text-xs font-semibold shadow-soft ${
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
         listening
           ? "animate-pulse bg-accent text-on-accent"
-          : "bg-surface text-accent"
+          : "text-accent hover:bg-brand/10"
       } ${className}`}
     >
-      <Icon name={listening ? "close" : "mic"} size={22} />
-      {listening ? ui.voice.stop : ui.voice.start}
+      <Icon name={listening ? "close" : "mic"} size={20} />
     </button>
   );
 }
@@ -104,9 +106,9 @@ export function VoiceStatus({
       {listening && (
         <p
           role="status"
-          className="flex items-center gap-2 font-semibold text-accent"
+          className="flex items-center gap-2 text-sm font-medium text-accent"
         >
-          <Icon name="mic" size={20} />
+          <Icon name="mic" size={18} />
           {ui.voice.listening}
         </p>
       )}

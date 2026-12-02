@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 /*
- * The CornerGood look: a warm light background, white cards with generous
- * rounding and very soft shadows, large rounded fields and buttons. Colours
+ * The CornerGood look: a warm light background, white cards with a thin
+ * border, moderate rounding, fields and buttons of 44 px (the finger's size,
+ * no more). Text weights stay light: semibold for titles, medium for actions,
+ * regular for the rest. Colours
  * of the logo (src/lib/brand.ts says which is used for what); a test checks
  * that brand.ts and this file agree. System fonts: no font download, which
  * matters on slow mobile connections.
@@ -41,7 +43,7 @@
   --on-danger: #ffffff;
   --warn: #78350f;
   --warn-bg: #fef3c7;
-  --shadow-color: rgb(84 43 28 / 0.18);
+  --shadow-color: rgb(84 43 28 / 0.08);
   /* Behind the logo, whose letters are brown: none on light. */
   --logo-plate: transparent;
 }
@@ -51,7 +53,7 @@
   color-scheme: dark;
   --background: #191512;
   --surface: #231e1a;
-  --foreground: #ece3db;
+  --foreground: #e4dad1;
   --muted: #b5a497;
   --line: #3a322c;
   --brand: #f97316;
@@ -69,7 +71,7 @@
   --on-danger: #1f1915;
   --warn: #f0c98a;
   --warn-bg: #3a2f1a;
-  --shadow-color: rgb(0 0 0 / 0.45);
+  --shadow-color: rgb(0 0 0 / 0.3);
   --logo-plate: #efe2d4;
 }
 
@@ -79,7 +81,7 @@
     color-scheme: dark;
     --background: #191512;
     --surface: #231e1a;
-    --foreground: #ece3db;
+    --foreground: #e4dad1;
     --muted: #b5a497;
     --line: #3a322c;
     --brand: #f97316;
@@ -97,7 +99,7 @@
     --on-danger: #1f1915;
     --warn: #f0c98a;
     --warn-bg: #3a2f1a;
-    --shadow-color: rgb(0 0 0 / 0.45);
+    --shadow-color: rgb(0 0 0 / 0.3);
     --logo-plate: #efe2d4;
   }
 }
@@ -132,13 +134,14 @@
   --color-on-danger: var(--on-danger);
   --color-warn: var(--warn);
   --color-warn-bg: var(--warn-bg);
-  --shadow-soft: 0 6px 24px -10px var(--shadow-color);
+  --shadow-soft: 0 1px 3px 0 var(--shadow-color);
 }
 
 @layer base {
   h1,
   h2 {
     color: var(--brown);
+    letter-spacing: -0.01em;
   }
 }
 
@@ -146,7 +149,8 @@
   /* A white card: listings, forms, sections. */
   .card {
     background: var(--surface);
-    border-radius: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
     box-shadow: var(--shadow-soft);
     padding: 1rem;
   }
@@ -154,11 +158,12 @@
   /* Text fields, lists, areas. */
   .field {
     width: 100%;
-    min-height: 3rem;
-    border-radius: 1rem;
-    border: 1.5px solid var(--line);
+    min-height: 2.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--line);
     background: var(--surface);
-    padding: 0.625rem 0.875rem;
+    padding: 0.5rem 0.75rem;
+    /* 16 px: below, iPhones zoom in on the field. */
     font-size: 1rem;
   }
   .field:focus {
@@ -170,29 +175,31 @@
   /* The main action of a screen: dark orange, white text (5.2:1). */
   .btn-primary {
     display: inline-flex;
-    min-height: 3rem;
+    min-height: 2.75rem;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 1rem;
+    border-radius: 0.75rem;
     background: var(--accent);
-    padding: 0.75rem 1.25rem;
+    padding: 0.5rem 1rem;
     color: var(--on-accent);
-    font-weight: 600;
+    font-size: 0.9375rem;
+    font-weight: 500;
     text-align: center;
   }
   .btn-secondary {
     display: inline-flex;
-    min-height: 3rem;
+    min-height: 2.75rem;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 1rem;
-    border: 1.5px solid var(--line);
+    border-radius: 0.75rem;
+    border: 1px solid var(--line);
     background: var(--surface);
-    padding: 0.75rem 1.25rem;
+    padding: 0.5rem 1rem;
     color: var(--brown);
-    font-weight: 600;
+    font-size: 0.9375rem;
+    font-weight: 500;
     text-align: center;
   }
   .btn-primary:disabled,
@@ -210,19 +217,21 @@
 
   /* The logo stays readable on the dark theme: a soft light plate. */
   .logo-plate {
-    border-radius: 1rem;
+    border-radius: 0.75rem;
     background: var(--logo-plate);
     padding: 0.25rem 0.5rem;
   }
 
   .notice-error {
-    border-radius: 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
     background: var(--danger-bg);
     padding: 0.625rem 0.875rem;
     color: var(--danger);
   }
   .notice-success {
-    border-radius: 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
     background: var(--ok-bg);
     padding: 0.625rem 0.875rem;
     color: var(--ok);
@@ -232,6 +241,8 @@
 body {
   background: var(--background);
   color: var(--foreground);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
   font-family:
     system-ui,
     -apple-system,

@@ -75,7 +75,7 @@ export default async function OwnListingPage({
         <p className="text-sm font-medium text-accent">
           {STATUS_LABELS[listing.status] ?? listing.status}
         </p>
-        <h1 className="text-2xl font-bold">{listing.name}</h1>
+        <h1 className="text-xl font-semibold">{listing.name}</h1>
         <p className="text-muted">{listing.category.name}</p>
       </div>
 

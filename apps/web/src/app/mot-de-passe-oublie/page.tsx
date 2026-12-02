@@ -18,7 +18,7 @@ export default function ForgottenPasswordPage() {
           height={346}
           className="logo-plate mx-auto h-auto w-32"
         />
-        <h1 className="text-2xl font-bold">Mot de passe oublié</h1>
+        <h1 className="text-xl font-semibold">Mot de passe oublié</h1>
         <p className="mt-1 text-muted">
           Recevez un code par SMS sur le numéro de votre compte, puis choisissez
           un nouveau mot de passe.

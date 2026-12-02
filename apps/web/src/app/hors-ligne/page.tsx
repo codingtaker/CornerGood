@@ -15,7 +15,7 @@ export default function OfflinePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
       <section lang="fr" className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold">Pas de connexion</h1>
+        <h1 className="text-xl font-semibold">Pas de connexion</h1>
         <p>
           Cette page n&apos;est pas enregistrée sur votre téléphone. Les pages
           déjà consultées (accueil, recherches, fiches) restent visibles hors
@@ -26,7 +26,7 @@ export default function OfflinePage() {
         </p>
       </section>
       <section lang="en" className="flex flex-col gap-3">
-        <h2 className="text-xl font-bold">No connection</h2>
+        <h2 className="text-lg font-semibold">No connection</h2>
         <p>
           This page is not saved on your phone. Pages already seen (home,
           searches, listings) stay visible offline for 24 hours.

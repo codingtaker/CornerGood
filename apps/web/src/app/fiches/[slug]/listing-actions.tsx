@@ -196,7 +196,7 @@ export function ServicesHighlights({
           type="button"
           aria-expanded={all}
           onClick={() => setAll(!all)}
-          className="flex min-h-12 items-center justify-center gap-2 font-semibold text-accent"
+          className="flex min-h-11 items-center justify-center gap-2 font-semibold text-accent"
         >
           {all
             ? ui.listing.fewerServices

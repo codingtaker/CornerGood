@@ -24,7 +24,7 @@ export default async function NewListingPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">Nouvelle fiche</h1>
+      <h1 className="text-xl font-semibold">Nouvelle fiche</h1>
       {communes.length === 0 ? (
         <p role="alert">
           Les communes sont indisponibles pour le moment. Réessayez plus tard.

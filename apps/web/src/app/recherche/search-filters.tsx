@@ -94,11 +94,13 @@ function Toggle({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold shadow-soft disabled:opacity-60 ${
-        pressed ? "bg-accent text-on-accent" : "bg-surface text-brown"
+      className={`flex min-h-11 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-medium disabled:opacity-60 ${
+        pressed
+          ? "border-accent bg-brand/15 text-accent"
+          : "bg-surface text-brown"
       }`}
     >
-      <Icon name={pressed ? "check" : icon} size={22} />
+      <Icon name={pressed ? "check" : icon} size={18} />
       {label}
     </button>
   );

@@ -41,10 +41,10 @@ export function ResultCard({
             src={result.coverPhotoUrl}
             alt=""
             loading="lazy"
-            className="aspect-[16/10] w-full rounded-2xl bg-line object-cover"
+            className="aspect-[16/10] w-full rounded-xl bg-line object-cover"
           />
         ) : (
-          <div className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-cream">
+          <div className="flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-cream">
             <CategoryArt
               slug={result.category.slug}
               parentSlug={result.category.parentSlug}
@@ -53,14 +53,14 @@ export function ResultCard({
           </div>
         )}
         {result.verificationStatus === "VERIFIED" && (
-          <span className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold text-ok shadow-soft">
+          <span className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-medium text-ok shadow-soft">
             <Icon name="check" size={14} />
             {ui.card.verified}
           </span>
         )}
       </div>
       <div className="flex flex-col gap-1 px-1">
-        <span className="truncate text-lg font-bold text-brown">
+        <span className="truncate text-base font-semibold text-brown">
           {result.name}
         </span>
         <span className="flex items-center gap-1.5 text-sm">
@@ -97,7 +97,7 @@ export function ResultCard({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <OpenBadge open={result.openNow} />
-          <span className="flex min-h-10 items-center gap-1 rounded-xl bg-accent px-3 text-sm font-semibold text-on-accent">
+          <span className="flex min-h-9 items-center gap-1 rounded-lg bg-brand/10 px-2.5 text-sm font-medium text-accent">
             {ui.card.see}
             <Icon name="arrowRight" size={16} />
           </span>
@@ -113,7 +113,7 @@ export function OpenBadge({ open }: { open: boolean | null }) {
   if (open === null) return null;
   return (
     <span
-      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
         open ? "bg-ok-bg text-ok" : "bg-line text-brown"
       }`}
     >
