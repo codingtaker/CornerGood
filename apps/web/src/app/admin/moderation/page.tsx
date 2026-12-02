@@ -28,7 +28,7 @@ export default async function ModerationQueuePage() {
         <Link href="/admin" className="text-sm text-accent underline">
           Modération
         </Link>
-        <h1 className="text-2xl font-bold">Fiches à examiner</h1>
+        <h1 className="text-xl font-semibold">Fiches à examiner</h1>
       </div>
 
       {listings === null && (

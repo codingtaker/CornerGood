@@ -42,7 +42,7 @@ export function suggestCategories(
 }
 
 /**
- * The search of the home page: one large field with the magnifier, and, as
+ * The search of the home page: one field with the magnifier, and, as
  * soon as two letters are typed, the matching activities with their
  * drawings, to tap instead of finishing the word.
  */
@@ -75,8 +75,8 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
         {ui.home.searchLabel}
       </label>
       <div className="flex items-stretch gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-surface px-3 shadow-soft focus-within:ring-2 focus-within:ring-accent">
-          <Icon name="search" size={24} className="shrink-0 text-muted" />
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface pr-1 pl-3 shadow-soft focus-within:ring-2 focus-within:ring-accent">
+          <Icon name="search" size={20} className="shrink-0 text-muted" />
           <input
             id={`${listId}-q`}
             type="search"
@@ -86,22 +86,18 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
             onChange={(event) => setQ(event.target.value)}
             placeholder={ui.home.searchPlaceholder}
             aria-describedby={suggestions.length > 0 ? listId : undefined}
-            className="min-h-14 min-w-0 flex-1 bg-transparent text-base outline-none"
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-base outline-none"
           />
+          {voice.supported && (
+            <VoiceButton listening={voice.listening} onClick={voice.toggle} />
+          )}
         </div>
-        {voice.supported && (
-          <VoiceButton
-            listening={voice.listening}
-            onClick={voice.toggle}
-            className="min-h-14 w-16"
-          />
-        )}
         <button
           type="submit"
-          className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent text-xs font-semibold text-on-accent shadow-soft"
+          className="flex w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent"
         >
-          <Icon name="search" size={22} />
-          {ui.home.searchButton}
+          <Icon name="search" size={20} />
+          <span className="sr-only">{ui.home.searchButton}</span>
         </button>
       </div>
       <VoiceStatus listening={voice.listening} message={voice.message} />
@@ -118,12 +114,12 @@ export function VisualSearch({ categories }: { categories: Category[] }) {
                 onClick={() =>
                   router.push(searchHref({ category: category.slug }))
                 }
-                className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-surface px-3 py-2 text-left font-semibold text-brown shadow-soft"
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-left text-sm font-medium text-brown"
               >
                 <CategoryArt
                   slug={category.slug}
                   parentSlug={parentOf(category)}
-                  size={40}
+                  size={32}
                 />
                 {categoryName(ui, category)}
               </button>

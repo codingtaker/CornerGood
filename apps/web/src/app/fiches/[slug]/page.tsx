@@ -140,7 +140,9 @@ export default async function PublicListingPage({
 
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted">{ui.listing.welcome}</p>
-          <h1 className="text-3xl leading-tight font-bold">{listing.name}</h1>
+          <h1 className="text-2xl leading-tight font-semibold">
+            {listing.name}
+          </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
             <span className="flex items-center gap-1.5">
               <CategoryArt
@@ -169,11 +171,11 @@ export default async function PublicListingPage({
             id="photos"
             src={photo(cover.id)}
             alt={ui.listing.photo(listing.name)}
-            className="aspect-[4/3] w-full scroll-mt-4 rounded-3xl bg-line object-cover shadow-soft"
+            className="aspect-[4/3] w-full scroll-mt-4 rounded-2xl bg-line object-cover shadow-soft"
           />
         ) : (
           // No photo: the drawing of its category, light on a slow network.
-          <div className="flex aspect-[16/9] w-full items-center justify-center rounded-3xl bg-cream">
+          <div className="flex aspect-[16/9] w-full items-center justify-center rounded-2xl bg-cream">
             <CategoryArt
               slug={listing.category.slug}
               parentSlug={parentSlug}
@@ -191,7 +193,7 @@ export default async function PublicListingPage({
             className="flex scroll-mt-4 flex-col gap-1"
           >
             <p className="text-sm text-muted">{ui.listing.locatedIn}</p>
-            <p className="text-xl font-bold text-brown">
+            <p className="text-lg font-semibold text-brown">
               {location.type === "MOBILE"
                 ? location.servedCommunes.map((c) => c.name).join(", ")
                 : location.commune.name}
@@ -240,8 +242,8 @@ export default async function PublicListingPage({
 
         {location?.position && (
           <section id="ou" className="flex scroll-mt-4 flex-col gap-3">
-            <h2 className="text-xl font-bold">{ui.listing.mapTitle}</h2>
-            <div className="overflow-hidden rounded-3xl shadow-soft">
+            <h2 className="text-lg font-semibold">{ui.listing.mapTitle}</h2>
+            <div className="overflow-hidden rounded-2xl shadow-soft">
               <PlaceMapLoader
                 point={location.position}
                 approximate={location.approximate}
@@ -268,7 +270,9 @@ export default async function PublicListingPage({
 
         {listing.services.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-bold">{ui.listing.servicesTitle}</h2>
+            <h2 className="text-lg font-semibold">
+              {ui.listing.servicesTitle}
+            </h2>
             <div className="card">
               <ServicesHighlights services={listing.services} />
             </div>
@@ -277,7 +281,7 @@ export default async function PublicListingPage({
 
         {listing.openingHours && (
           <section id="horaires" className="flex scroll-mt-4 flex-col gap-3">
-            <h2 className="text-xl font-bold">{ui.listing.hoursTitle}</h2>
+            <h2 className="text-lg font-semibold">{ui.listing.hoursTitle}</h2>
             <div className="card">
               <OpeningHoursTable
                 hours={listing.openingHours}
@@ -292,7 +296,7 @@ export default async function PublicListingPage({
 
         {others.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-bold">{ui.listing.photosTitle}</h2>
+            <h2 className="text-lg font-semibold">{ui.listing.photosTitle}</h2>
             <ul className="-mx-4 flex snap-x snap-mandatory gap-3 no-scrollbar overflow-x-auto px-4 pb-2">
               {others.map((other, index) => (
                 <li key={other.id} className="w-[80%] shrink-0 snap-center">
@@ -301,7 +305,7 @@ export default async function PublicListingPage({
                     src={photo(other.id)}
                     alt={ui.listing.photoN(index + 2, listing.name)}
                     loading="lazy"
-                    className="aspect-[4/3] w-full rounded-3xl bg-line object-cover"
+                    className="aspect-[4/3] w-full rounded-2xl bg-line object-cover"
                   />
                 </li>
               ))}

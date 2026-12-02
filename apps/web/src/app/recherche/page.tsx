@@ -108,7 +108,7 @@ function ViewSwitch({
   return (
     <nav
       aria-label={ui.views.label}
-      className="flex gap-1 rounded-2xl bg-surface p-1 shadow-soft"
+      className="flex gap-1 rounded-xl border border-line bg-cream p-1"
     >
       {views.map(({ label, view, icon }) => {
         const current = criteria.view === view;
@@ -117,11 +117,11 @@ function ViewSwitch({
             key={label}
             href={searchHref({ ...criteria, view, page: undefined })}
             aria-current={current ? "page" : undefined}
-            className={`flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${
-              current ? "bg-accent text-on-accent" : "text-brown"
+            className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium ${
+              current ? "bg-surface text-accent shadow-soft" : "text-muted"
             }`}
           >
-            <Icon name={icon} size={22} />
+            <Icon name={icon} size={18} />
             {label}
           </Link>
         );

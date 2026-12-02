@@ -25,13 +25,11 @@ export function PageHeader({
       <Link
         href={backHref}
         aria-label={backLabel}
-        className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-brown shadow-soft"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-brown"
       >
-        <Icon name="arrowLeft" size={22} />
+        <Icon name="arrowLeft" size={20} />
       </Link>
-      <p className="truncate text-center text-lg font-bold text-brown">
-        {title}
-      </p>
+      <p className="truncate text-center font-semibold text-brown">{title}</p>
       <div className="flex justify-end">{action ?? <Preferences />}</div>
     </header>
   );
@@ -49,11 +47,11 @@ export function SectionTitle({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <h2 className="text-xl font-bold">{title}</h2>
+      <h2 className="text-base font-semibold">{title}</h2>
       {moreHref && (
         <Link
           href={moreHref}
-          className="flex min-h-10 items-center gap-1 text-sm font-semibold text-accent"
+          className="flex min-h-10 items-center gap-1 text-sm font-medium text-accent"
         >
           {moreLabel}
           <Icon name="arrowRight" size={16} />

@@ -29,9 +29,8 @@ export function currentSection(
 }
 
 /**
- * Four large items in a floating bar at the bottom of the screen, each an
- * icon with its word; the current one in an orange pill. Always in reach of
- * the thumb.
+ * Four items in a bar at the bottom of the screen, each an icon with its
+ * word; the current one in a soft orange pill. Always in reach of the thumb.
  */
 export function BottomNav() {
   const ui = useUi();
@@ -43,7 +42,7 @@ export function BottomNav() {
       aria-label={ui.nav.label}
       className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <ul className="mx-auto flex max-w-md items-center gap-1 rounded-[1.75rem] bg-surface p-2 shadow-[0_8px_30px_-8px_rgb(84_43_28/0.3)]">
+      <ul className="mx-auto flex max-w-md items-center gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-[0_4px_16px_-6px_rgb(84_43_28/0.25)]">
         {ITEMS.map((item) => {
           const active = item.section === current;
           return (
@@ -51,13 +50,13 @@ export function BottomNav() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 items-center justify-center rounded-2xl text-xs font-semibold ${
+                className={`flex min-h-11 items-center justify-center rounded-xl text-[0.6875rem] font-medium ${
                   active
-                    ? "gap-2 bg-brand/15 px-3 text-sm text-accent"
+                    ? "gap-1.5 bg-brand/15 px-3 text-xs text-accent"
                     : "flex-col gap-0.5 text-muted"
                 }`}
               >
-                <Icon name={item.icon} size={24} />
+                <Icon name={item.icon} size={22} />
                 {ui.nav[item.section]}
               </Link>
             </li>

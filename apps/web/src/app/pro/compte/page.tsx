@@ -12,7 +12,7 @@ export default async function AccountPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">Mon compte et mes données</h1>
+      <h1 className="text-xl font-semibold">Mon compte et mes données</h1>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Supprimer mon compte</h2>

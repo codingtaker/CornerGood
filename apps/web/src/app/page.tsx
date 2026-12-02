@@ -15,7 +15,7 @@ import { VisualSearch } from "./visual-search";
 
 /**
  * The home page is the search (ADR-014), built to be understood from its
- * pictures: the logo, a large search field, "Autour de moi", the activities
+ * pictures: the logo, the search field, "Autour de moi", the activities
  * as picture cards, a few listings to discover, the map, and the bar at the
  * bottom. One picture, one action.
  */
@@ -40,7 +40,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-5 pb-32">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-28">
         <header className="flex items-center justify-between gap-3">
           <h1>
             {/* The logo, made from brand/ by scripts/make-icons.mjs. */}
@@ -50,17 +50,17 @@ export default async function HomePage() {
               alt="CornerGood"
               width={480}
               height={346}
-              className="logo-plate h-auto w-28"
+              className="logo-plate h-auto w-20"
             />
           </h1>
           <Preferences />
         </header>
         <div className="flex flex-col gap-1">
-          <p className="flex items-center gap-1 text-sm font-semibold text-muted">
-            <Icon name="pin" size={18} className="text-accent" />
+          <p className="flex items-center gap-1 text-sm text-muted">
+            <Icon name="pin" size={16} className="text-accent" />
             {ui.home.where}
           </p>
-          <p className="text-2xl leading-tight font-bold text-brown">
+          <p className="text-xl leading-snug font-semibold text-brown">
             {ui.home.greeting}
           </p>
         </div>
@@ -87,36 +87,34 @@ export default async function HomePage() {
 
         <Link
           href="/recherche?vue=carte"
-          className="card flex min-h-20 items-center gap-4"
+          className="card flex min-h-12 items-center gap-3 py-3"
         >
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand/15 text-accent">
-            <Icon name="map" size={32} />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-accent">
+            <Icon name="map" size={22} />
           </span>
           <span className="flex flex-1 flex-col">
-            <span className="text-xl font-bold text-brown">
-              {ui.home.mapTitle}
-            </span>
+            <span className="font-semibold text-brown">{ui.home.mapTitle}</span>
             <span className="text-sm text-muted">{ui.home.mapHint}</span>
           </span>
-          <Icon name="arrowRight" size={24} className="text-accent" />
+          <Icon name="arrowRight" size={20} className="text-accent" />
         </Link>
 
-        <section className="flex flex-col gap-3 rounded-3xl bg-deep p-5 text-on-deep shadow-soft">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-on-deep">
-            <Icon name="store" size={26} />
+        <section className="flex flex-col gap-3 rounded-2xl bg-deep p-4 text-on-deep">
+          <h2 className="flex items-center gap-2 font-semibold text-on-deep">
+            <Icon name="store" size={20} />
             {ui.home.proTitle}
           </h2>
-          <p className="text-sm">{ui.home.proText}</p>
+          <p className="text-sm opacity-90">{ui.home.proText}</p>
           <div className="grid grid-cols-2 gap-2">
             <Link
               href="/inscription"
-              className="flex min-h-12 items-center justify-center rounded-xl bg-on-deep px-3 text-center font-semibold text-deep"
+              className="flex min-h-11 items-center justify-center rounded-xl bg-on-deep px-3 text-center text-sm font-medium text-deep"
             >
               {ui.home.proSignUp}
             </Link>
             <Link
               href="/pro"
-              className="flex min-h-12 items-center justify-center rounded-xl border border-on-deep px-3 text-center font-semibold"
+              className="flex min-h-11 items-center justify-center rounded-xl border border-on-deep/60 px-3 text-center text-sm font-medium"
             >
               {ui.home.proSpace}
             </Link>

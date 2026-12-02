@@ -6,7 +6,7 @@ import { searchHref } from "@/lib/search";
 import { categoryName, fr, type UiText } from "@/lib/ui-text";
 
 /**
- * First-level categories as rounded picture tiles in a white card: the
+ * First-level categories as small picture tiles in a white card: the
  * drawing says what it is before the name is read. "row" scrolls sideways
  * (home page), "grid" shows them all (Explorer). A tap shows that category
  * and its subcategories (ADR-065).
@@ -43,16 +43,16 @@ export function CategoryGrid({
         {categories.map((category) => (
           <li
             key={category.slug}
-            className={layout === "row" ? "w-24 shrink-0 snap-start" : ""}
+            className={layout === "row" ? "w-20 shrink-0 snap-start" : ""}
           >
             <Link
               href={searchHref({ category: category.slug })}
-              className="flex h-full flex-col items-center gap-2 rounded-2xl p-1 text-center focus-visible:ring-2 focus-visible:ring-accent active:bg-brand/10"
+              className="flex h-full flex-col items-center gap-1.5 rounded-xl p-1 text-center focus-visible:ring-2 focus-visible:ring-accent active:bg-brand/10"
             >
-              <span className="flex h-20 w-20 items-center justify-center rounded-[1.25rem] bg-cream">
-                <CategoryArt slug={category.slug} size={64} />
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cream">
+                <CategoryArt slug={category.slug} size={44} />
               </span>
-              <span className="text-sm leading-tight font-semibold text-brown">
+              <span className="text-xs leading-snug text-foreground">
                 {categoryName(t, category)}
               </span>
             </Link>

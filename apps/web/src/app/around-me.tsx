@@ -38,18 +38,18 @@ export function AroundMe({ communes }: { communes: Commune[] }) {
         type="button"
         onClick={() => void locate()}
         disabled={locating}
-        className="flex min-h-20 items-center gap-4 rounded-3xl bg-accent px-4 py-3 text-left text-on-accent shadow-soft disabled:opacity-70"
+        className="flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left text-brown shadow-soft disabled:opacity-70"
       >
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-on-accent text-accent">
-          <Icon name="locate" size={34} />
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/15 text-accent">
+          <Icon name="locate" size={22} />
         </span>
         <span className="flex flex-1 flex-col">
-          <span className="text-xl font-bold">
+          <span className="font-semibold">
             {locating ? ui.home.locating : ui.home.aroundMe}
           </span>
-          <span>{ui.home.aroundMeHint}</span>
+          <span className="text-sm text-muted">{ui.home.aroundMeHint}</span>
         </span>
-        <Icon name="arrowRight" size={24} />
+        <Icon name="arrowRight" size={20} className="text-accent" />
       </button>
       {message && (
         <p role="alert" className="text-sm text-danger">
@@ -57,7 +57,7 @@ export function AroundMe({ communes }: { communes: Commune[] }) {
         </p>
       )}
       <label className="flex items-center gap-2 text-sm">
-        <Icon name="pin" size={20} className="shrink-0 text-accent" />
+        <Icon name="pin" size={18} className="shrink-0 text-accent" />
         <span className="sr-only">{ui.home.orCommune}</span>
         <select
           defaultValue=""

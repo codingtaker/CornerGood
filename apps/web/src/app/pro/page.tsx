@@ -26,7 +26,7 @@ export default async function ProPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
       <header className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Espace pro</h1>
+        <h1 className="text-xl font-semibold">Espace pro</h1>
         <SignOutButton />
       </header>
       <p>Bonjour {user.fullName}.</p>

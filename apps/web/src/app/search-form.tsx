@@ -133,9 +133,11 @@ export function SearchForm({
     >
       <div className="flex items-end gap-2">
         <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="font-semibold text-brown">{ui.search.label}</span>
-          <span className="flex items-center gap-2 rounded-2xl border-[1.5px] border-line bg-surface px-3 focus-within:ring-2 focus-within:ring-accent">
-            <Icon name="search" size={22} className="shrink-0 text-muted" />
+          <span className="text-sm font-medium text-brown">
+            {ui.search.label}
+          </span>
+          <span className="flex items-center gap-2 rounded-xl border border-line bg-surface pr-1 pl-3 focus-within:ring-2 focus-within:ring-accent">
+            <Icon name="search" size={20} className="shrink-0 text-muted" />
             <input
               type="search"
               name="q"
@@ -143,17 +145,13 @@ export function SearchForm({
               maxLength={MAX_QUERY_LENGTH}
               onChange={(event) => setQ(event.target.value)}
               placeholder={ui.search.placeholder}
-              className="min-w-0 flex-1 bg-transparent py-3 outline-none"
+              className="min-h-11 min-w-0 flex-1 bg-transparent outline-none"
             />
+            {voice.supported && (
+              <VoiceButton listening={voice.listening} onClick={voice.toggle} />
+            )}
           </span>
         </label>
-        {voice.supported && (
-          <VoiceButton
-            listening={voice.listening}
-            onClick={voice.toggle}
-            className="min-h-[3.25rem] w-16"
-          />
-        )}
       </div>
       <VoiceStatus listening={voice.listening} message={voice.message} />
       <div className="grid grid-cols-2 gap-2">
@@ -195,8 +193,8 @@ export function SearchForm({
 
       {services.length > 0 && (
         <label className="flex flex-col gap-1 text-sm">
-          <span className="flex items-center gap-1 font-semibold">
-            <Icon name="checkCircle" size={18} className="text-accent" />
+          <span className="flex items-center gap-1 font-medium">
+            <Icon name="checkCircle" size={16} className="text-accent" />
             {ui.search.service}
           </span>
           <select
@@ -215,11 +213,11 @@ export function SearchForm({
       )}
 
       {position && (
-        <p className="flex items-center justify-between rounded-2xl bg-brand/10 px-3 py-2 text-sm">
+        <p className="flex items-center justify-between rounded-xl bg-brand/10 px-3 py-2 text-sm">
           {ui.search.aroundPosition}
           <button
             type="button"
-            className="font-semibold underline"
+            className="font-medium underline"
             onClick={() => setPosition(null)}
           >
             {ui.search.remove}
@@ -228,7 +226,7 @@ export function SearchForm({
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        <button type="submit" className="btn-primary min-h-14 px-3">
+        <button type="submit" className="btn-primary px-3">
           <Icon name="search" size={22} />
           {ui.search.submit}
         </button>
@@ -236,7 +234,7 @@ export function SearchForm({
           type="button"
           onClick={() => void aroundMe()}
           disabled={locating}
-          className="btn-secondary min-h-14 px-3 text-accent"
+          className="btn-secondary px-3 text-accent"
         >
           <Icon name="locate" size={22} />
           {locating ? ui.search.locating : ui.search.aroundMe}

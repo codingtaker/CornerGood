@@ -103,7 +103,7 @@ export function Onboarding() {
         <button
           type="button"
           onClick={close}
-          className="flex min-h-12 items-center gap-1 rounded-xl px-3 font-semibold text-brown"
+          className="flex min-h-11 items-center gap-1 rounded-xl px-3 font-semibold text-brown"
         >
           {ui.onboarding.skip}
           <Icon name="close" size={20} />
@@ -112,7 +112,7 @@ export function Onboarding() {
       <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
         <StepPicture step={step} />
         <div className="flex flex-col gap-3">
-          <h2 id="onboarding-title" className="text-3xl font-bold">
+          <h2 id="onboarding-title" className="text-2xl font-semibold">
             {steps[step].title}
           </h2>
           <p className="text-xl">{steps[step].text}</p>
@@ -130,7 +130,7 @@ export function Onboarding() {
         ref={next}
         type="button"
         onClick={() => (last ? close() : setStep(step + 1))}
-        className="mx-auto flex min-h-14 w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-accent text-lg font-bold text-on-accent"
+        className="mx-auto flex min-h-12 w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-accent text-base font-semibold text-on-accent"
       >
         {last ? ui.onboarding.start : ui.onboarding.next}
         <Icon name="arrowRight" size={24} />
