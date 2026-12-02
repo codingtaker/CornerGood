@@ -13,6 +13,15 @@ import type { OpeningHours } from '../listings/opening-hours';
 import { MEDIA_STORAGE } from '../media/media-storage';
 import type { MediaStorage } from '../media/media-storage';
 
+/** A published listing, as the sitemap lists it. */
+export interface SitemapEntry {
+  slug: string;
+  updatedAt: Date;
+}
+
+/** The sitemap protocol's limit of addresses per file. */
+export const SITEMAP_MAX_LISTINGS = 50_000;
+
 /** What anyone may see of a published listing (contract §4.2). */
 export interface PublicListing {
   slug: string;
@@ -168,6 +177,21 @@ export class PublicListingsService {
         isCover: index === 0,
       })),
     };
+  }
+
+  /**
+   * Every published listing, for the search engines' sitemap: its address and
+   * when it last changed. Nothing else, and nothing unpublished.
+   */
+  async sitemap(): Promise<SitemapEntry[]> {
+    const rows = await this.db
+      .selectFrom('establishments')
+      .select(['slug', 'updated_at'])
+      .where('publication_status', '=', 'PUBLISHED')
+      .orderBy('slug')
+      .limit(SITEMAP_MAX_LISTINGS)
+      .execute();
+    return rows.map((row) => ({ slug: row.slug, updatedAt: row.updated_at }));
   }
 
   /** An approved photo of a published listing; 404 for anything else. */

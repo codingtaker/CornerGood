@@ -250,6 +250,44 @@ describeWithDatabase('public page of a listing', () => {
     },
   );
 
+  it('lists the published listings for the sitemap, and nothing else', async () => {
+    const published = await listing();
+    // Created "z" first: the answer must still come in alphabetical order.
+    const tag = randomUUID().slice(0, 8);
+    for (const letter of ['z', 'a']) {
+      const { id } = await listing();
+      await db
+        .updateTable('establishments')
+        .set({ slug: `sitemap-${letter}-${tag}` })
+        .where('id', '=', id)
+        .execute();
+    }
+    const hidden = await Promise.all(
+      (['DRAFT', 'PENDING', 'REJECTED', 'SUSPENDED', 'ARCHIVED'] as const).map(
+        (status) => listing({ status }),
+      ),
+    );
+
+    const response = await http()
+      .get('/api/v1/listings')
+      .expect(200)
+      .expect('Cache-Control', 'public, max-age=3600');
+    const entries = (
+      response.body as { listings: { slug: string; updatedAt: string }[] }
+    ).listings;
+    const slugs = entries.map((entry) => entry.slug);
+
+    expect(slugs).toContain(published.slug);
+    for (const { slug } of hidden) expect(slugs).not.toContain(slug);
+    expect(slugs.indexOf(`sitemap-a-${tag}`)).toBeLessThan(
+      slugs.indexOf(`sitemap-z-${tag}`),
+    );
+    expect(slugs.indexOf(`sitemap-a-${tag}`)).toBeGreaterThan(-1);
+    const entry = entries.find((e) => e.slug === published.slug);
+    expect(Object.keys(entry ?? {}).sort()).toEqual(['slug', 'updatedAt']);
+    expect(Number.isNaN(Date.parse(entry?.updatedAt ?? ''))).toBe(false);
+  });
+
   it('answers 404 for an unknown or malformed address', async () => {
     await page('fiche-inconnue').expect(404);
     await page('PAS%20UNE%20ADRESSE').expect(404);

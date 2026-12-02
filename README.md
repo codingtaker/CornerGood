@@ -228,6 +228,12 @@ The commune found from the position is only proposed: the person confirms or cha
 - **Position**: rounded to about 110 m in the address bar.
 - **Who asks the API**: the browser fetches the results through the `/api/v1` rewrite, so the API limits each visitor, not the web server.
 
+## Search engines
+
+- **`/sitemap.xml`** lists the home page, `/recherche`, `/inscription` and every published listing (`/fiches/{slug}`, with the date it last changed), from `GET /listings` of the API (slug and date only, published listings only, cached one hour). If the API cannot answer, the public pages are still listed.
+- **`/robots.txt`** lets engines in, keeps them out of the accounts, the back-office and the API (`/admin`, `/pro`, `/api/`, `/connexion`, `/mot-de-passe-oublie`, `/compte-supprime`, `/hors-ligne`), and names the sitemap.
+- Both use `SITE_URL`, the public address, read on request (`apps/web/src/lib/seo.ts`); production sets it from `DOMAIN` (`deploy/compose.yml`).
+
 ## Visual identity
 
 - **Look** (redesign of 2026-11-30, after a travel-app reference): warm light background `#F7F3EF`, white cards with generous rounding and very soft shadows, large rounded fields and buttons, a floating navigation bar with the current item in an orange pill, sections with a `Tout voir` link, sideways rows (categories, `À découvrir`, photos) and large cards with the image on top. The shared styles are in `apps/web/src/app/globals.css` (`card`, `field`, `btn-primary`, `btn-secondary`, `notice-error`, `notice-success`); every screen uses them, the pro space and the back-office included. Secondary text is `--muted` `#6B5B52` (5.9:1), never faded text. System fonts still: no font download.

@@ -50,6 +50,9 @@ services:
         NEXT_PUBLIC_MAP_TILES_URL: ${NEXT_PUBLIC_MAP_TILES_URL:-}
     image: cornergood-web
     restart: unless-stopped
+    environment:
+      # The public address, for sitemap.xml and robots.txt.
+      SITE_URL: https://${DOMAIN}
     depends_on: [api]
     networks: [internal]
 
