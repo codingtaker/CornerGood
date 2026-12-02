@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchForm } from "./search-form";
 
@@ -27,7 +33,7 @@ const communes = [
 
 const catalogue = {
   services: [
-    { id: "s1", slug: "reparation-moto", name: "Mécanique moto" },
+    { id: "s1", slug: "reparation-moto", name: "Réparation de moto" },
     {
       id: "s2",
       slug: "reparation-ecran-telephone",
@@ -35,6 +41,21 @@ const catalogue = {
     },
   ],
 };
+
+/** Opens a pill's panel. */
+function openPill(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
+  return screen.getByRole("dialog");
+}
+
+/** Taps a row of the open panel. */
+function tap(name: RegExp | string) {
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: typeof name === "string" ? new RegExp(`^${name}`) : name,
+    }),
+  );
+}
 
 describe("SearchForm", () => {
   const fetchMock = vi.fn();
@@ -56,28 +77,95 @@ describe("SearchForm", () => {
     fireEvent.change(screen.getByLabelText("Que cherchez-vous ?"), {
       target: { value: " écran " },
     });
-    fireEvent.change(screen.getByLabelText("Commune"), {
-      target: { value: "golfe-1" },
-    });
+    openPill("Commune");
+    tap("Golfe 1");
+    expect(push).toHaveBeenLastCalledWith(
+      "/recherche?q=%C3%A9cran&commune=golfe-1",
+    );
+    // The panel closed with the choice.
+    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
-    expect(push).toHaveBeenCalledWith(
+    expect(push).toHaveBeenLastCalledWith(
       "/recherche?q=%C3%A9cran&commune=golfe-1",
     );
   });
 
-  it("offers the services of the chosen activity, and searches by one", async () => {
+  it("chooses an activity in two steps: the category, then a subcategory", () => {
+    render(
+      <SearchForm
+        categories={categories}
+        communes={communes}
+        initial={{ q: "moto" }}
+      />,
+    );
+    const panel = openPill("Activité");
+    expect(within(panel).getByRole("heading").textContent).toBe(
+      "Choisir une activité",
+    );
+    // A category with subcategories opens its own step.
+    tap("Réparation");
+    expect(push).not.toHaveBeenCalled();
+    expect(within(panel).getByRole("heading").textContent).toBe("Réparation");
+    expect(
+      within(panel).getByRole("button", {
+        name: /Toute la catégorie Réparation/,
+      }),
+    ).toBeTruthy();
+    tap("Mécanique moto");
+    expect(push).toHaveBeenLastCalledWith(
+      "/recherche?q=moto&category=mecanique-moto",
+    );
+  });
+
+  it("goes back to the categories, or takes the whole category", () => {
+    render(
+      <SearchForm
+        categories={categories}
+        communes={communes}
+        initial={{ q: "moto" }}
+      />,
+    );
+    const panel = openPill("Activité");
+    tap("Réparation");
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Retour aux activités" }),
+    );
+    expect(within(panel).getByRole("heading").textContent).toBe(
+      "Choisir une activité",
+    );
+    tap("Réparation");
+    tap(/Toute la catégorie Réparation/);
+    expect(push).toHaveBeenLastCalledWith(
+      "/recherche?q=moto&category=reparation",
+    );
+  });
+
+  it("closes without choosing: the close button or Escape", () => {
     render(<SearchForm categories={categories} communes={communes} />);
-    expect(screen.queryByLabelText("Service")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Activité"), {
-      target: { value: "mecanique-moto" },
-    });
-    const list = await screen.findByLabelText("Service");
+    openPill("Activité");
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    openPill("Commune");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("offers the services of the chosen activity, and searches by one", async () => {
+    render(
+      <SearchForm
+        categories={categories}
+        communes={communes}
+        initial={{ category: "mecanique-moto" }}
+      />,
+    );
+    await screen.findByRole("button", { name: /^Service/ });
     expect(fetchMock.mock.calls[0][0]).toBe(
       "/api/v1/services?category=mecanique-moto",
     );
-    fireEvent.change(list, { target: { value: "reparation-moto" } });
-    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
-    expect(push).toHaveBeenCalledWith(
+    openPill("Service");
+    tap("Réparation de moto");
+    expect(push).toHaveBeenLastCalledWith(
       "/recherche?category=mecanique-moto&service=reparation-moto",
     );
   });
@@ -90,18 +178,39 @@ describe("SearchForm", () => {
         initial={{ category: "reparation", service: "reparation-moto" }}
       />,
     );
-    const list = await screen.findByLabelText<HTMLSelectElement>("Service");
-    expect(list.value).toBe("reparation-moto");
-    fireEvent.change(screen.getByLabelText("Activité"), {
-      target: { value: "mecanique-moto" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
-    expect(push).toHaveBeenCalledWith("/recherche?category=mecanique-moto");
-    // No activity, no service list.
-    fireEvent.change(screen.getByLabelText("Activité"), {
-      target: { value: "" },
-    });
-    expect(screen.queryByLabelText("Service")).toBeNull();
+    // The pill shows the chosen service.
+    expect(
+      (await screen.findByRole("button", { name: /^Service/ })).textContent,
+    ).toContain("Réparation de moto");
+    openPill("Activité");
+    tap("Réparation");
+    tap("Mécanique moto");
+    expect(push).toHaveBeenLastCalledWith("/recherche?category=mecanique-moto");
+    // No activity, no service list. Reopened on a subcategory, the panel
+    // shows its group first: back to all activities.
+    const panel = openPill("Activité");
+    expect(within(panel).getByRole("heading").textContent).toBe("Réparation");
+    fireEvent.click(
+      within(panel).getByRole("button", { name: "Retour aux activités" }),
+    );
+    tap("Toutes les activités");
+    expect(screen.queryByRole("button", { name: /^Service/ })).toBeNull();
+  });
+
+  it("shows the choice on its pill", () => {
+    render(
+      <SearchForm
+        categories={categories}
+        communes={communes}
+        initial={{ category: "mecanique-moto", commune: "golfe-1" }}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /^Activité/ }).textContent,
+    ).toContain("Mécanique moto");
+    expect(
+      screen.getByRole("button", { name: /^Commune/ }).textContent,
+    ).toContain("Golfe 1");
   });
 
   it("asks for something to look for instead of an empty search", () => {
@@ -121,32 +230,15 @@ describe("SearchForm", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
     expect(push).toHaveBeenCalledWith("/recherche?vue=carte");
-    fireEvent.change(screen.getByLabelText("Activité"), {
-      target: { value: "reparation" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
+    openPill("Activité");
+    tap("Réparation");
+    tap(/Toute la catégorie Réparation/);
     expect(push).toHaveBeenLastCalledWith(
       "/recherche?category=reparation&vue=carte",
     );
   });
 
-  it("searches as soon as a pill changes", () => {
-    render(
-      <SearchForm
-        categories={categories}
-        communes={communes}
-        initial={{ q: "couture" }}
-      />,
-    );
-    fireEvent.change(screen.getByLabelText("Commune"), {
-      target: { value: "golfe-1" },
-    });
-    expect(push).toHaveBeenLastCalledWith(
-      "/recherche?q=couture&commune=golfe-1",
-    );
-  });
-
-  it("does not search an emptied pill when nothing else is left", () => {
+  it("does not search an emptied choice when nothing else is left", () => {
     render(
       <SearchForm
         categories={categories}
@@ -154,9 +246,8 @@ describe("SearchForm", () => {
         initial={{ commune: "golfe-1" }}
       />,
     );
-    fireEvent.change(screen.getByLabelText("Commune"), {
-      target: { value: "" },
-    });
+    openPill("Commune");
+    tap("Tout le Grand Lomé");
     expect(push).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
   });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { useUi } from "@/components/lang-provider";
 import {
   MAX_CONTACT_LENGTH,
@@ -66,11 +67,13 @@ export function ReportForm({ slug }: { slug: string }) {
   }
   if (!open) {
     return (
+      // A real button, in red: plainly something to tap, not a footnote.
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start text-sm text-muted underline"
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-danger/40 bg-danger-bg px-4 text-sm font-medium text-danger active:opacity-80"
       >
+        <Icon name="flag" size={18} />
         {ui.report.open}
       </button>
     );
