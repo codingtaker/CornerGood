@@ -24,8 +24,8 @@ import {
   type ListingAction,
 } from "./listing-actions";
 import { PlaceMapLoader } from "./place-map-loader";
-import { OpeningHoursTable } from "../../listing-extras";
 import { ReportForm } from "./report-form";
+import { WeekHours } from "./week-hours";
 
 /**
  * The listing as anyone sees it (contract §4.2), the address shared on
@@ -280,14 +280,8 @@ export default async function PublicListingPage({
         {listing.openingHours && (
           <section id="horaires" className="flex scroll-mt-4 flex-col gap-3">
             <h2 className="text-base font-semibold">{ui.listing.hoursTitle}</h2>
-            <div className="card">
-              <OpeningHoursTable
-                hours={listing.openingHours}
-                days={ui.days}
-                closed={ui.closedDay}
-                caption={ui.hoursCaption}
-                time={ui.time}
-              />
+            <div className="card px-2 py-1">
+              <WeekHours hours={listing.openingHours} />
             </div>
           </section>
         )}
