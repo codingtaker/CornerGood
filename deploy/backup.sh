@@ -35,8 +35,21 @@ docker compose exec -T api tar -C /data/media -cf - . > "$stage/media.tar.part"
 mv "$stage/media.tar.part" "$stage/media.tar"
 
 echo "== Sending"
-# The first run creates the repository.
-restic cat config >/dev/null 2>&1 || restic init
+if ! docker image inspect restic/restic:0.18.0 >/dev/null 2>&1; then
+  echo "(first run: downloading restic)"
+  docker pull --quiet restic/restic:0.18.0 >/dev/null
+fi
+# The first run creates the repository. restic says 10 when there is none;
+# any other failure (address, key, password) is shown and stops here.
+status=0
+restic cat config >/dev/null || status=$?
+if [ "$status" -eq 10 ]; then
+  echo "(no repository yet: creating it)"
+  restic init
+elif [ "$status" -ne 0 ]; then
+  echo "Cannot open the backup repository: check backup.env (message above)" >&2
+  exit 1
+fi
 restic backup /backup --host cornergood --tag nightly --quiet
 restic forget --host cornergood --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune --quiet
 
