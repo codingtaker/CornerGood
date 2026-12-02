@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { Category, OwnListing } from "@/lib/listings";
-import { CategoryOptions } from "../../../category-options";
+import { CategoryField } from "@/components/category-field";
 import { HoursEditor, hoursState, openingHours } from "./hours-editor";
 
 const field = "field";
@@ -103,26 +103,12 @@ export function DetailsForm({
         />
         {error("name")}
       </label>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Catégorie</span>
-        <select
-          name="categoryId"
-          defaultValue={
-            categories.some((c) => c.id === listing.category.id)
-              ? listing.category.id
-              : ""
-          }
-          className={field}
-        >
-          <option value="">Choisissez…</option>
-          <CategoryOptions
-            categories={categories}
-            value="id"
-            wholeLabel={(name) => `${name} (autre)`}
-          />
-        </select>
-        {error("categoryId")}
-      </label>
+      <CategoryField
+        name="categoryId"
+        categories={categories}
+        defaultValue={listing.category.id}
+        error={error("categoryId")}
+      />
       <label className="flex flex-col gap-1">
         <span className="font-medium">Description</span>
         <textarea

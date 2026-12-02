@@ -172,7 +172,7 @@ The commune found from the position is only proposed: the person confirms or cha
   - a listing picks a subcategory, or the category alone ("Restauration (autre)");
   - its services are those of the first-level category;
   - a search by category takes in its subcategories;
-  - the forms show them as groups of a native list.
+  - the search and the professionals' forms choose them in two steps, in a panel rising from the bottom (`components/category-sheet.tsx`): the first-level categories with their drawings, then the subcategories of the one tapped; the category alone comes first in a search ("Toute la catégorie …"), last in a form ("… (autre)").
 - **Catalogue** (ADR-006, ADR-024): `npm run db:seed` creates a **provisional** starter catalogue, 99 services, 2 to 14 per first-level category (`apps/api/src/database/seed-data/services.ts`), to check against the field survey. Like categories, a service is only created when missing, so the administrators' later edits stay.
 - **Services of a listing**: `PUT /pro/listings/:id/services` with `{ services: [{ serviceId, details? }] }` replaces the whole list. Rules:
   - only active services of the listing's own category;
