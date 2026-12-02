@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { BottomNav } from "@/components/bottom-nav";
 import { LangProvider } from "@/components/lang-provider";
 import {
   APP_DESCRIPTION,
@@ -54,6 +55,10 @@ export default async function RootLayout({
             <OfflineSupport />
           </Suspense>
           {children}
+          {/* On every page but the back-office, signed in or not. */}
+          <Suspense fallback={null}>
+            <BottomNav />
+          </Suspense>
         </LangProvider>
       </body>
     </html>

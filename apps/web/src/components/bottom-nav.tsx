@@ -23,9 +23,22 @@ export function currentSection(
   if (pathname === "/") return "home";
   if (pathname === "/recherche") return view === "carte" ? "map" : "explore";
   if (pathname.startsWith("/fiches/")) return "explore";
-  if (pathname.startsWith("/pro") || pathname === "/connexion")
+  if (pathname.startsWith("/pro") || ACCOUNT_PAGES.includes(pathname))
     return "profile";
   return null;
+}
+
+/** Sign-in and account pages: the "Profil" section. */
+const ACCOUNT_PAGES = [
+  "/connexion",
+  "/inscription",
+  "/mot-de-passe-oublie",
+  "/compte-supprime",
+];
+
+/** Where the bar is left out: the back-office, used on a computer. */
+export function showsBottomNav(pathname: string): boolean {
+  return !pathname.startsWith("/admin");
 }
 
 /**
@@ -37,32 +50,40 @@ export function BottomNav() {
   const pathname = usePathname();
   const view = useSearchParams().get("vue");
   const current = currentSection(pathname, view);
+  if (!showsBottomNav(pathname)) return null;
   return (
-    <nav
-      aria-label={ui.nav.label}
-      className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-    >
-      <ul className="mx-auto flex max-w-md items-center gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-[0_4px_16px_-6px_rgb(84_43_28/0.25)]">
-        {ITEMS.map((item) => {
-          const active = item.section === current;
-          return (
-            <li key={item.section} className={active ? "flex-[1.6]" : "flex-1"}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center justify-center rounded-xl text-[0.6875rem] font-medium ${
-                  active
-                    ? "gap-1.5 bg-brand/15 px-3 text-xs text-accent"
-                    : "flex-col gap-0.5 text-muted"
-                }`}
+    <>
+      {/* Room under the page, so the bar never hides its end. */}
+      <div aria-hidden="true" className="h-24" />
+      <nav
+        aria-label={ui.nav.label}
+        className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
+        <ul className="mx-auto flex max-w-md items-center gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-[0_4px_16px_-6px_rgb(84_43_28/0.25)]">
+          {ITEMS.map((item) => {
+            const active = item.section === current;
+            return (
+              <li
+                key={item.section}
+                className={active ? "flex-[1.6]" : "flex-1"}
               >
-                <Icon name={item.icon} size={22} />
-                {ui.nav[item.section]}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-11 items-center justify-center rounded-xl text-[0.6875rem] font-medium ${
+                    active
+                      ? "gap-1.5 bg-brand/15 px-3 text-xs text-accent"
+                      : "flex-col gap-0.5 text-muted"
+                  }`}
+                >
+                  <Icon name={item.icon} size={22} />
+                  {ui.nav[item.section]}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
-import { BottomNav } from "@/components/bottom-nav";
+import { cache } from "react";
 import { CategoryArt } from "@/components/category-art";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
@@ -137,7 +136,7 @@ export default async function PublicListingPage({
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-28">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-6">
         <PageHeader
           title=""
           backHref="/recherche"
@@ -314,9 +313,6 @@ export default async function PublicListingPage({
         </p>
         <ReportForm slug={listing.slug} />
       </main>
-      <Suspense fallback={null}>
-        <BottomNav />
-      </Suspense>
     </>
   );
 }

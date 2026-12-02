@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { BottomNav } from "@/components/bottom-nav";
 import { CategoryGrid } from "@/components/category-grid";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
@@ -47,7 +45,7 @@ export default async function SearchPage({
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-4 pb-28">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-4 pb-6">
         <PageHeader
           title={hasCriterion(criteria) ? ui.explore.results : ui.explore.title}
           backLabel={ui.listing.back}
@@ -88,9 +86,6 @@ export default async function SearchPage({
           </>
         )}
       </main>
-      <Suspense fallback={null}>
-        <BottomNav />
-      </Suspense>
     </>
   );
 }
