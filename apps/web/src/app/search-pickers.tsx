@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CategoryArt } from "@/components/category-art";
+import { CategorySheet } from "@/components/category-sheet";
 import { Icon } from "@/components/icon";
 import { useUi } from "@/components/lang-provider";
 import { PickerRow, PickerSheet } from "@/components/picker-sheet";
-import { groupCategories } from "@/lib/categories";
 import type { CatalogueService, Category, Commune } from "@/lib/listings";
 import { categoryName } from "@/lib/ui-text";
 
@@ -48,9 +47,9 @@ function PickerPill({
 }
 
 /**
- * The activity in two steps: the first-level categories with their
- * drawings, then the subcategories of the one tapped, with "the whole
- * category" first (ADR-065). `value` and `onChange` use slugs.
+ * The activity in two steps (CategorySheet): the first-level categories
+ * with their drawings, then the subcategories, "the whole category" first.
+ * `value` and `onChange` use slugs.
  */
 export function CategoryPicker({
   categories,
@@ -63,119 +62,36 @@ export function CategoryPicker({
 }) {
   const ui = useUi();
   const [open, setOpen] = useState(false);
-  const [group, setGroup] = useState<string | null>(null);
-  const groups = groupCategories(categories);
   const selected = categories.find((c) => c.slug === value) ?? null;
-  const parentOf = (category: Category) =>
-    categories.find((c) => c.id === category.parentId) ?? null;
-  const current = groups.find((g) => g.category.id === group) ?? null;
-
-  function choose(slug: string) {
-    setOpen(false);
-    setGroup(null);
-    onChange(slug);
-  }
-  function close() {
-    setOpen(false);
-    setGroup(null);
-  }
 
   return (
     <>
       <PickerPill
         label={ui.search.activity}
         chosen={selected ? categoryName(ui, selected) : null}
-        onClick={() => {
-          // Reopened on a subcategory: straight to its group.
-          setGroup(selected?.parentId ?? null);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
       />
       {open && (
-        <PickerSheet
-          title={
-            current
-              ? categoryName(ui, current.category)
-              : ui.search.pickActivity
-          }
-          closeLabel={ui.search.close}
-          onClose={close}
-          leading={
-            current && (
-              <button
-                type="button"
-                onClick={() => setGroup(null)}
-                aria-label={ui.search.back}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-brown hover:bg-brand/10"
-              >
-                <Icon name="arrowLeft" size={22} />
-              </button>
-            )
-          }
-        >
-          <ul className="divide-y divide-line">
-            {current ? (
-              <>
-                <PickerRow
-                  picture={
-                    <CategoryArt slug={current.category.slug} size={36} />
-                  }
-                  label={ui.search.wholeCategory(
-                    categoryName(ui, current.category),
-                  )}
-                  selected={value === current.category.slug}
-                  onClick={() => choose(current.category.slug)}
-                />
-                {current.children.map((child) => (
-                  <PickerRow
-                    key={child.id}
-                    label={child.name}
-                    selected={value === child.slug}
-                    onClick={() => choose(child.slug)}
-                  />
-                ))}
-              </>
-            ) : (
-              <>
-                <PickerRow
-                  picture={
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cream text-accent">
-                      <Icon name="list" size={18} />
-                    </span>
-                  }
-                  label={ui.search.anyActivity}
-                  selected={value === ""}
-                  onClick={() => choose("")}
-                />
-                {groups.map(({ category, children }) => {
-                  const holds =
-                    selected !== null &&
-                    (selected.id === category.id ||
-                      parentOf(selected)?.id === category.id);
-                  return (
-                    <PickerRow
-                      key={category.id}
-                      picture={<CategoryArt slug={category.slug} size={36} />}
-                      label={categoryName(ui, category)}
-                      hint={
-                        children.length > 0
-                          ? ui.search.choices(children.length + 1)
-                          : undefined
-                      }
-                      selected={holds}
-                      opens={children.length > 0}
-                      onClick={() =>
-                        children.length > 0
-                          ? setGroup(category.id)
-                          : choose(category.slug)
-                      }
-                    />
-                  );
-                })}
-              </>
-            )}
-          </ul>
-        </PickerSheet>
+        <CategorySheet
+          categories={categories}
+          value={value}
+          keyOf="slug"
+          wholeFirst
+          nameOf={(category) => categoryName(ui, category)}
+          text={{
+            title: ui.search.pickActivity,
+            back: ui.search.back,
+            close: ui.search.close,
+            whole: ui.search.wholeCategory,
+            choices: ui.search.choices,
+            any: ui.search.anyActivity,
+          }}
+          onChoose={(slug) => {
+            setOpen(false);
+            onChange(slug);
+          }}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );

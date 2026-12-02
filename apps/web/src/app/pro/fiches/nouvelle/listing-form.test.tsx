@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Category, Commune } from "@/lib/listings";
@@ -58,6 +59,27 @@ const categories: Category[] = [
     parentId: null,
   },
 ];
+
+/** Opens the category panel and taps a row. */
+function chooseCategory(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Catégorie" }));
+  fireEvent.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: new RegExp(`^${name}`),
+    }),
+  );
+}
+
+/** The rows of the category panel, opened then closed. */
+function categoryRows(): string[] {
+  fireEvent.click(screen.getByRole("button", { name: "Catégorie" }));
+  const dialog = screen.getByRole("dialog");
+  const rows = within(dialog)
+    .getAllByRole("listitem")
+    .map((row) => (row.textContent ?? "").trim());
+  fireEvent.click(within(dialog).getByRole("button", { name: "Fermer" }));
+  return rows;
+}
 
 function json(status: number, body: unknown) {
   return Promise.resolve(
@@ -121,9 +143,7 @@ describe("ListingForm", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Oui, c'est ici" }));
 
-    fireEvent.change(screen.getByLabelText("Catégorie"), {
-      target: { value: "cat-rep" },
-    });
+    chooseCategory("Réparation");
     fireEvent.change(screen.getByLabelText("Nom"), {
       target: { value: "Réparation Kossi" },
     });
@@ -259,12 +279,21 @@ describe("ListingForm", () => {
   it("offers only the categories of the chosen kind of listing", () => {
     render(<ListingForm communes={communes} categories={categories} />);
     fireEvent.click(screen.getByText("Je travaille à domicile"));
-    const options = () =>
-      Array.from(
-        (screen.getByLabelText("Catégorie") as HTMLSelectElement).options,
-      ).map((option) => option.text);
-    expect(options()).toEqual(["Choisissez…", "Réparation"]);
+    expect(categoryRows()).toEqual(["Réparation"]);
     fireEvent.click(screen.getByLabelText(/Lieu communautaire/));
-    expect(options()).toEqual(["Choisissez…", "École"]);
+    expect(categoryRows()).toEqual(["École"]);
+  });
+
+  it("forgets a category of the other kind when the kind changes", () => {
+    render(<ListingForm communes={communes} categories={categories} />);
+    fireEvent.click(screen.getByText("Je travaille à domicile"));
+    chooseCategory("Réparation");
+    expect(
+      screen.getByRole("button", { name: "Catégorie" }).textContent,
+    ).toContain("Réparation");
+    fireEvent.click(screen.getByLabelText(/Lieu communautaire/));
+    expect(
+      screen.getByRole("button", { name: "Catégorie" }).textContent,
+    ).toContain("Choisissez une catégorie");
   });
 });
