@@ -48,7 +48,7 @@ export function SearchFilters({ criteria }: { criteria: SearchCriteria }) {
       <div
         role="group"
         aria-label={ui.filters.label}
-        className="flex flex-wrap gap-2"
+        className="grid grid-cols-2 gap-2"
       >
         <Toggle
           icon="clock"
@@ -94,7 +94,7 @@ function Toggle({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-9 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium disabled:opacity-60 ${
+      className={`flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium disabled:opacity-60 ${
         pressed
           ? "border-accent bg-brand/15 text-accent"
           : "bg-surface text-brown"

@@ -30,7 +30,7 @@ function PickerPill({
       type="button"
       aria-haspopup="dialog"
       onClick={onClick}
-      className={`flex h-10 max-w-[13rem] shrink-0 items-center gap-1.5 rounded-full border pr-2.5 pl-3.5 text-sm font-medium ${
+      className={`flex h-10 w-full min-w-0 items-center justify-between gap-1.5 rounded-full border pr-2.5 pl-3.5 text-sm font-medium ${
         chosen
           ? "border-accent bg-brand/10 text-accent"
           : "border-line bg-surface text-brown"

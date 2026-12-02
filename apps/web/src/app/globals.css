@@ -104,6 +104,52 @@
   }
 }
 
+/*
+ * The card that opens on the map: the site's colours instead of the map
+ * library's white box, in both themes, and a close button large and
+ * visible enough to tap (36 px on a cream disc).
+ */
+.maplibregl-popup .maplibregl-popup-content {
+  background: var(--surface);
+  color: var(--foreground);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.25);
+  padding: 1.25rem 1rem 1rem;
+  font-family: inherit;
+}
+.maplibregl-popup .maplibregl-popup-close-button {
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background: var(--cream);
+  color: var(--brown);
+  font-size: 1.375rem;
+  line-height: 1;
+}
+.maplibregl-popup .maplibregl-popup-close-button:hover,
+.maplibregl-popup .maplibregl-popup-close-button:focus-visible {
+  background: var(--line);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--surface);
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--surface);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--surface);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--surface);
+}
+
 /* The map tiles are light images: dimmed in the dark theme, no glare. */
 :root[data-theme="dark"] .maplibregl-canvas {
   filter: brightness(0.8) contrast(1.05);

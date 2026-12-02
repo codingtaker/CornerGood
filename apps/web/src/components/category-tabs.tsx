@@ -10,9 +10,10 @@ import { searchHref } from "@/lib/search";
 import { categoryName } from "@/lib/ui-text";
 
 /**
- * The home page's categories in one place: two tabs (the activities, the
- * neighbourhood's places), each a row of small picture tiles that scrolls
- * sideways. A tap shows that category and its subcategories (ADR-065).
+ * The home page's categories in one place: two tabs filling the row (the
+ * activities, the neighbourhood's places) with "Tout voir" on their right,
+ * then a row of small picture tiles that scrolls sideways. A tap shows that
+ * category and its subcategories (ADR-065).
  */
 export function CategoryTabs({
   groups,
@@ -30,11 +31,11 @@ export function CategoryTabs({
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
         <div
           role="tablist"
           aria-label={ui.home.categories}
-          className="flex gap-1 rounded-xl border border-line bg-cream p-1"
+          className="grid flex-1 grid-cols-2 gap-1 rounded-xl border border-line bg-cream p-1"
         >
           {shown.map((group, index) => {
             const active = group === current;
@@ -47,7 +48,7 @@ export function CategoryTabs({
                 aria-selected={active}
                 aria-controls={`${id}-panel`}
                 onClick={() => setSelected(index)}
-                className={`min-h-9 rounded-lg px-3 text-sm font-medium ${
+                className={`min-h-10 rounded-lg px-1.5 text-[0.8125rem] font-medium whitespace-nowrap ${
                   active ? "bg-surface text-accent shadow-soft" : "text-muted"
                 }`}
               >
