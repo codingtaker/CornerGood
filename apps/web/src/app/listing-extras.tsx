@@ -27,17 +27,17 @@ export function OpeningHoursTable({
 }) {
   const days = DAYS.filter((day) => hours[day] !== undefined);
   return (
-    <table className="w-full text-left">
+    <table className="w-full text-left text-sm">
       <caption className="sr-only">{caption}</caption>
       <tbody>
         {days.map((day) => {
           const ranges = hours[day] ?? [];
           return (
-            <tr key={day} className="border-b border-line">
-              <th scope="row" className="py-1 pr-4 font-medium">
+            <tr key={day} className="border-b border-line last:border-0">
+              <th scope="row" className="py-1.5 pr-4 font-medium">
                 {dayLabels[day]}
               </th>
-              <td className="py-1">
+              <td className="py-1.5">
                 {ranges.length === 0
                   ? closed
                   : ranges

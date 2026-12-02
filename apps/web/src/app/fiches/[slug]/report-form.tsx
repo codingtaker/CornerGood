@@ -88,7 +88,7 @@ export function ReportForm({ slug }: { slug: string }) {
       className="card flex flex-col gap-3"
       noValidate
     >
-      <h2 className="text-lg font-semibold">{ui.report.title}</h2>
+      <h2 className="text-base font-semibold">{ui.report.title}</h2>
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium">{ui.report.reasonLegend}</legend>
         {REPORT_REASONS.map((reason) => (
