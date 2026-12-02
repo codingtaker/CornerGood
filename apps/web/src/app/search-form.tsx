@@ -148,7 +148,7 @@ export function SearchForm({
       </div>
       <VoiceStatus listening={voice.listening} message={voice.message} />
 
-      <div className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0">
+      <div className="flex flex-wrap gap-2">
         <CategoryPicker
           categories={categories}
           value={category}

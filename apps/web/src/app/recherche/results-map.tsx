@@ -43,17 +43,21 @@ async function markerImage(key: ArtKey): Promise<HTMLImageElement> {
 /** The card of a tapped listing, built from nodes: names are never parsed as HTML. */
 function card(result: SearchResult, ui: UiText): HTMLElement {
   const box = document.createElement("div");
-  box.className = "flex flex-col gap-0.5 text-sm";
+  box.className = "flex flex-col items-center gap-1 text-center";
   // The drawing of its category: a constant of category-art.tsx.
   const art = document.createElement("span");
   art.setAttribute("aria-hidden", "true");
+  art.className =
+    "mb-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-cream";
   art.innerHTML = artSvg(
     artFor(result.category.slug, result.category.parentSlug),
-    40,
+    44,
   );
   const name = document.createElement("strong");
+  name.className = "text-base leading-snug font-semibold text-brown";
   name.textContent = result.name;
   const what = document.createElement("span");
+  what.className = "text-sm text-muted";
   what.textContent = [
     categoryName(ui, result.category),
     result.commune.name,
@@ -64,7 +68,9 @@ function card(result: SearchResult, ui: UiText): HTMLElement {
   const link = document.createElement("a");
   link.href = `/fiches/${encodeURIComponent(result.slug)}`;
   link.textContent = ui.map.see;
-  link.className = "font-semibold text-accent underline";
+  // A real button: the one thing to do from here.
+  link.className =
+    "mt-2 flex min-h-10 w-full items-center justify-center rounded-lg bg-accent px-3 text-sm font-medium text-on-accent";
   box.append(art, name, what, link);
   return box;
 }
@@ -239,7 +245,11 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
               string | undefined;
             const result = slug ? bySlug.get(slug) : undefined;
             if (!result) return;
-            new maplibre.Popup({ closeButton: true, maxWidth: "240px" })
+            new maplibre.Popup({
+              closeButton: true,
+              maxWidth: "240px",
+              offset: 12,
+            })
               .setLngLat(event.lngLat)
               .setDOMContent(card(result, ui))
               .addTo(current);

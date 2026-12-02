@@ -55,13 +55,15 @@ export default async function SearchPage({
         />
         <h1 className="sr-only">{ui.explore.results}</h1>
         {/* key: a new search starts from its own address, not the last form. */}
-        <SearchForm
-          key={`form-${query}`}
-          categories={categories}
-          communes={communes}
-          initial={criteria}
-        />
-        <SearchFilters criteria={criteria} />
+        <div className="flex flex-col gap-2">
+          <SearchForm
+            key={`form-${query}`}
+            categories={categories}
+            communes={communes}
+            initial={criteria}
+          />
+          <SearchFilters criteria={criteria} />
+        </div>
         {criteria.view === "map" ? (
           <ResultsMapLoader key={query} criteria={criteria} />
         ) : hasCriterion(criteria) ? (

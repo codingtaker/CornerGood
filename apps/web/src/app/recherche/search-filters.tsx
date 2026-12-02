@@ -94,7 +94,7 @@ function Toggle({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-9 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium disabled:opacity-60 ${
+      className={`flex h-10 items-center justify-center gap-1.5 rounded-full border border-line px-3.5 text-sm font-medium disabled:opacity-60 ${
         pressed
           ? "border-accent bg-brand/15 text-accent"
           : "bg-surface text-brown"
