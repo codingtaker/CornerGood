@@ -8,7 +8,7 @@ import { searchHref, type SearchCriteria } from "@/lib/search";
 import { useUi } from "@/components/lang-provider";
 
 /**
- * The filters as large buttons that stay pressed: "Ouvert maintenant" (by
+ * The filters as small pills that stay pressed: "Ouvert maintenant" (by
  * the opening hours) and "Le plus proche" (nearest first; without a
  * position yet, the phone is asked for it). Each change starts again from
  * the first page.
@@ -48,7 +48,7 @@ export function SearchFilters({ criteria }: { criteria: SearchCriteria }) {
       <div
         role="group"
         aria-label={ui.filters.label}
-        className="grid grid-cols-2 gap-2"
+        className="flex flex-wrap gap-2"
       >
         <Toggle
           icon="clock"
@@ -94,13 +94,13 @@ function Toggle({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`flex min-h-11 items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-medium disabled:opacity-60 ${
+      className={`flex h-9 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium disabled:opacity-60 ${
         pressed
           ? "border-accent bg-brand/15 text-accent"
           : "bg-surface text-brown"
       }`}
     >
-      <Icon name={pressed ? "check" : icon} size={18} />
+      <Icon name={pressed ? "check" : icon} size={16} />
       {label}
     </button>
   );

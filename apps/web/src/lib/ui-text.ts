@@ -181,6 +181,8 @@ export const fr = {
   } as Record<Day, string>,
   hoursCaption: "Horaires d'ouverture",
   closedDay: "Fermé",
+  today: "Aujourd'hui",
+  hoursUnknown: "Non précisé",
   report: {
     open: "Signaler une erreur sur cette fiche",
     title: "Signaler une erreur",
@@ -432,6 +434,8 @@ export const en: UiText = {
   },
   hoursCaption: "Opening hours",
   closedDay: "Closed",
+  today: "Today",
+  hoursUnknown: "Not given",
   report: {
     open: "Report a mistake on this listing",
     title: "Report a mistake",

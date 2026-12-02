@@ -47,10 +47,11 @@ export default async function SearchPage({
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-5 pb-32">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-4 pb-28">
         <PageHeader
           title={hasCriterion(criteria) ? ui.explore.results : ui.explore.title}
           backLabel={ui.listing.back}
+          action={<ViewSwitch criteria={criteria} ui={ui} />}
         />
         <h1 className="sr-only">{ui.explore.results}</h1>
         {/* key: a new search starts from its own address, not the last form. */}
@@ -61,7 +62,6 @@ export default async function SearchPage({
           initial={criteria}
         />
         <SearchFilters criteria={criteria} />
-        <ViewSwitch criteria={criteria} ui={ui} />
         {criteria.view === "map" ? (
           <ResultsMapLoader key={query} criteria={criteria} />
         ) : hasCriterion(criteria) ? (
@@ -93,7 +93,10 @@ export default async function SearchPage({
   );
 }
 
-/** Liste or Carte, for the same search; the map has no pages. */
+/**
+ * Liste or Carte, for the same search, as two small icons in the header;
+ * the map has no pages. The words stay for screen readers.
+ */
 function ViewSwitch({
   criteria,
   ui,
@@ -108,7 +111,7 @@ function ViewSwitch({
   return (
     <nav
       aria-label={ui.views.label}
-      className="flex gap-1 rounded-xl border border-line bg-cream p-1"
+      className="flex gap-0.5 rounded-full border border-line bg-cream p-0.5"
     >
       {views.map(({ label, view, icon }) => {
         const current = criteria.view === view;
@@ -117,12 +120,12 @@ function ViewSwitch({
             key={label}
             href={searchHref({ ...criteria, view, page: undefined })}
             aria-current={current ? "page" : undefined}
-            className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium ${
+            className={`flex h-9 w-10 items-center justify-center rounded-full ${
               current ? "bg-surface text-accent shadow-soft" : "text-muted"
             }`}
           >
             <Icon name={icon} size={18} />
-            {label}
+            <span className="sr-only">{label}</span>
           </Link>
         );
       })}

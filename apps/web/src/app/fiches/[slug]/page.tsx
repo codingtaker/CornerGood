@@ -24,8 +24,8 @@ import {
   type ListingAction,
 } from "./listing-actions";
 import { PlaceMapLoader } from "./place-map-loader";
-import { OpeningHoursTable } from "../../listing-extras";
 import { ReportForm } from "./report-form";
+import { WeekHours } from "./week-hours";
 
 /**
  * The listing as anyone sees it (contract §4.2), the address shared on
@@ -85,7 +85,10 @@ export default async function PublicListingPage({
     `/api/v1/listings/${encodeURIComponent(listing.slug)}/photos/${id}`;
   const [cover, ...others] = listing.photos;
 
-  // One square per thing the listing allows, call first.
+  // One button per thing the listing allows, call first. Hours and photos
+  // follow just below, without a button of their own.
+  const exactPoint =
+    location?.position && !location.approximate ? location.position : null;
   const actions: ListingAction[] = [
     ...(listing.phone
       ? [
@@ -107,15 +110,18 @@ export default async function PublicListingPage({
           },
         ]
       : []),
-    ...(location
-      ? [{ icon: "pin" as const, label: ui.listing.location, href: "#ou" }]
-      : []),
-    ...(listing.openingHours
-      ? [{ icon: "clock" as const, label: ui.listing.hours, href: "#horaires" }]
-      : []),
-    ...(listing.photos.length > 0
-      ? [{ icon: "photo" as const, label: ui.listing.photos, href: "#photos" }]
-      : []),
+    ...(exactPoint
+      ? [
+          {
+            icon: "route" as const,
+            label: ui.listing.directions,
+            href: directionsLink(exactPoint),
+            external: true,
+          },
+        ]
+      : location
+        ? [{ icon: "pin" as const, label: ui.listing.location, href: "#ou" }]
+        : []),
     {
       icon: "share" as const,
       label: ui.listing.share,
@@ -131,38 +137,12 @@ export default async function PublicListingPage({
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-5 pb-32">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-28">
         <PageHeader
           title=""
           backHref="/recherche"
           backLabel={ui.listing.back}
         />
-
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted">{ui.listing.welcome}</p>
-          <h1 className="text-2xl leading-tight font-semibold">
-            {listing.name}
-          </h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-medium">
-            <span className="flex items-center gap-1.5">
-              <CategoryArt
-                slug={listing.category.slug}
-                parentSlug={parentSlug}
-                size={26}
-              />
-              {categoryName(ui, listing.category)}
-              {listing.entityType === "COMMUNITY" &&
-                ` · ${ui.listing.community}`}
-            </span>
-            <OpenNow hours={listing.openingHours} />
-          </div>
-          {listing.verificationStatus === "VERIFIED" && (
-            <p className="flex items-center gap-1 text-sm font-semibold text-ok">
-              <Icon name="check" size={16} />
-              {ui.listing.verified}
-            </p>
-          )}
-        </div>
 
         {cover ? (
           // Approved photos only; cached briefly, no next/image optimisation.
@@ -171,79 +151,108 @@ export default async function PublicListingPage({
             id="photos"
             src={photo(cover.id)}
             alt={ui.listing.photo(listing.name)}
-            className="aspect-[4/3] w-full scroll-mt-4 rounded-2xl bg-line object-cover shadow-soft"
+            className="aspect-[16/10] w-full scroll-mt-4 rounded-2xl bg-line object-cover"
           />
         ) : (
           // No photo: the drawing of its category, light on a slow network.
-          <div className="flex aspect-[16/9] w-full items-center justify-center rounded-2xl bg-cream">
+          <div className="flex aspect-[5/2] w-full items-center justify-center rounded-2xl border border-line bg-cream">
             <CategoryArt
               slug={listing.category.slug}
               parentSlug={parentSlug}
-              size={120}
+              size={80}
             />
           </div>
         )}
 
-        <ListingActions actions={actions} />
-
-        {location && (
-          // Without a map (a mobile activity), "Où ?" leads here.
-          <div
-            id={location.position ? undefined : "ou"}
-            className="flex scroll-mt-4 flex-col gap-1"
-          >
-            <p className="text-sm text-muted">{ui.listing.locatedIn}</p>
-            <p className="text-lg font-semibold text-brown">
-              {location.type === "MOBILE"
-                ? location.servedCommunes.map((c) => c.name).join(", ")
-                : location.commune.name}
-            </p>
-            <p className="flex items-start gap-1.5">
-              <Icon
-                name="pin"
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-xl leading-snug font-semibold">{listing.name}</h1>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted">
+            <span className="flex items-center gap-1.5">
+              <CategoryArt
+                slug={listing.category.slug}
+                parentSlug={parentSlug}
                 size={20}
-                className="mt-0.5 shrink-0 text-accent"
               />
-              {location.type === "FIXED" &&
-                (location.addressHint || ui.listing.area)}
-              {location.type === "HOME_BASED" && ui.listing.homeBased}
-              {location.type === "MOBILE" && ui.listing.mobile}
-            </p>
+              {categoryName(ui, listing.category)}
+              {listing.entityType === "COMMUNITY" &&
+                ` · ${ui.listing.community}`}
+            </span>
+            <OpenNow hours={listing.openingHours} />
           </div>
-        )}
+          {listing.verificationStatus === "VERIFIED" && (
+            <p className="flex items-center gap-1 text-sm font-medium text-ok">
+              <Icon name="check" size={16} />
+              {ui.listing.verified}
+            </p>
+          )}
+        </div>
+
+        <ListingActions actions={actions} />
 
         {listing.description && <ReadMore text={listing.description} />}
 
-        {(listing.phone || listing.whatsapp || listing.email) && (
-          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {(location || listing.phone || listing.whatsapp || listing.email) && (
+          <ul className="card flex flex-col divide-y divide-line py-1 text-sm">
+            {location && (
+              // Without a map (a mobile activity), "Où ?" leads here.
+              <li
+                id={location.position ? undefined : "ou"}
+                className="flex scroll-mt-4 items-start gap-3 py-2.5"
+              >
+                <Icon
+                  name="pin"
+                  size={18}
+                  className="mt-0.5 shrink-0 text-accent"
+                />
+                <span className="flex flex-col">
+                  <span className="font-medium text-brown">
+                    {location.type === "MOBILE"
+                      ? location.servedCommunes.map((c) => c.name).join(", ")
+                      : location.commune.name}
+                  </span>
+                  <span className="text-muted">
+                    {location.type === "FIXED" &&
+                      (location.addressHint || ui.listing.area)}
+                    {location.type === "HOME_BASED" && ui.listing.homeBased}
+                    {location.type === "MOBILE" && ui.listing.mobile}
+                  </span>
+                </span>
+              </li>
+            )}
             {listing.phone && (
-              <span className="flex items-center gap-1">
-                <Icon name="phone" size={16} className="text-accent" />
+              <li className="flex items-center gap-3 py-2.5">
+                <Icon name="phone" size={18} className="shrink-0 text-accent" />
                 {displayPhone(listing.phone)}
-              </span>
+              </li>
             )}
             {listing.whatsapp && (
-              <span className="flex items-center gap-1">
-                <Icon name="whatsapp" size={16} className="text-accent" />
+              <li className="flex items-center gap-3 py-2.5">
+                <Icon
+                  name="whatsapp"
+                  size={18}
+                  className="shrink-0 text-accent"
+                />
                 {displayPhone(listing.whatsapp)}
-              </span>
+              </li>
             )}
             {listing.email && (
-              <a
-                href={`mailto:${listing.email}`}
-                className="flex items-center gap-1 text-accent underline"
-              >
-                <Icon name="mail" size={16} />
-                {listing.email}
-              </a>
+              <li className="flex items-center gap-3 py-2.5">
+                <Icon name="mail" size={18} className="shrink-0 text-accent" />
+                <a
+                  href={`mailto:${listing.email}`}
+                  className="truncate text-accent underline"
+                >
+                  {listing.email}
+                </a>
+              </li>
             )}
-          </p>
+          </ul>
         )}
 
         {location?.position && (
           <section id="ou" className="flex scroll-mt-4 flex-col gap-3">
-            <h2 className="text-lg font-semibold">{ui.listing.mapTitle}</h2>
-            <div className="overflow-hidden rounded-2xl shadow-soft">
+            <h2 className="text-base font-semibold">{ui.listing.mapTitle}</h2>
+            <div className="overflow-hidden rounded-2xl border border-line">
               <PlaceMapLoader
                 point={location.position}
                 approximate={location.approximate}
@@ -254,23 +263,12 @@ export default async function PublicListingPage({
                 }
               />
             </div>
-            {!location.approximate && (
-              <a
-                href={directionsLink(location.position)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-secondary self-start text-accent"
-              >
-                <Icon name="route" size={20} />
-                {ui.listing.directions}
-              </a>
-            )}
           </section>
         )}
 
         {listing.services.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-base font-semibold">
               {ui.listing.servicesTitle}
             </h2>
             <div className="card">
@@ -281,23 +279,19 @@ export default async function PublicListingPage({
 
         {listing.openingHours && (
           <section id="horaires" className="flex scroll-mt-4 flex-col gap-3">
-            <h2 className="text-lg font-semibold">{ui.listing.hoursTitle}</h2>
-            <div className="card">
-              <OpeningHoursTable
-                hours={listing.openingHours}
-                days={ui.days}
-                closed={ui.closedDay}
-                caption={ui.hoursCaption}
-                time={ui.time}
-              />
+            <h2 className="text-base font-semibold">{ui.listing.hoursTitle}</h2>
+            <div className="card px-2 py-1">
+              <WeekHours hours={listing.openingHours} />
             </div>
           </section>
         )}
 
         {others.length > 0 && (
           <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-semibold">{ui.listing.photosTitle}</h2>
-            <ul className="-mx-4 flex snap-x snap-mandatory gap-3 no-scrollbar overflow-x-auto px-4 pb-2">
+            <h2 className="text-base font-semibold">
+              {ui.listing.photosTitle}
+            </h2>
+            <ul className="-mx-4 flex snap-x snap-mandatory gap-2 no-scrollbar overflow-x-auto px-4 pb-2">
               {others.map((other, index) => (
                 <li key={other.id} className="w-[80%] shrink-0 snap-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -305,7 +299,7 @@ export default async function PublicListingPage({
                     src={photo(other.id)}
                     alt={ui.listing.photoN(index + 2, listing.name)}
                     loading="lazy"
-                    className="aspect-[4/3] w-full rounded-2xl bg-line object-cover"
+                    className="aspect-[4/3] w-full rounded-xl bg-line object-cover"
                   />
                 </li>
               ))}
@@ -313,7 +307,7 @@ export default async function PublicListingPage({
           </section>
         )}
 
-        <p className="text-sm text-muted">
+        <p className="text-xs text-muted">
           {ui.listing.updated(
             formatDate(listing.updatedAt, ui.lang === "en" ? "en-GB" : "fr-FR"),
           )}

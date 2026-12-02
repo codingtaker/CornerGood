@@ -9,7 +9,7 @@ function category(slug: string, name: string): Category {
     slug,
     name,
     parentId: null,
-    applicableTo: "BOTH",
+    applicableTo: null,
   } as Category;
 }
 

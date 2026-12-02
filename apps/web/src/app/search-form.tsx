@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icon";
 import {
   useVoiceSearch,
@@ -9,7 +9,6 @@ import {
   VoiceStatus,
 } from "@/components/voice-search";
 import { useUi } from "@/components/lang-provider";
-import { capturePosition, positionMessage } from "@/lib/geolocation";
 import { CategoryOptions } from "./category-options";
 import type { CatalogueService, Category, Commune } from "@/lib/listings";
 import {
@@ -20,8 +19,10 @@ import {
 } from "@/lib/search";
 
 /**
- * What the visitor looks for, where (contract §4.1). Used on the home page
- * and above the results, prefilled there with the current search.
+ * What the visitor looks for, where (contract §4.1), above the results and
+ * prefilled with the current search: one field, then the activity, the
+ * commune and the service as small pills that search as soon as they
+ * change. "Nearest first" is one of the filters below (search-filters.tsx).
  */
 export function SearchForm({
   categories,
@@ -48,7 +49,6 @@ export function SearchForm({
       ? { lat: initial.lat, lng: initial.lng }
       : null,
   );
-  const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   // Services belong to the activity (ADR-006, ADR-065): read again when it
@@ -107,144 +107,165 @@ export function SearchForm({
     router.push(searchHref(next));
   }
 
-  async function aroundMe() {
-    setLocating(true);
-    setMessage(null);
-    try {
-      const { lat, lng } = await capturePosition();
-      setPosition({ lat, lng });
-      // Around me: the nearest first.
-      go(criteria({ lat, lng }, "distance"));
-    } catch (error) {
-      setMessage(positionMessage(error, ui.geo));
-    } finally {
-      setLocating(false);
-    }
+  /** A pill changed: search at once, unless nothing is left to look for. */
+  function apply(next: SearchCriteria) {
+    if (hasCriterion(next) || next.view === "map") go(next);
   }
 
   return (
     <form
       role="search"
-      className="card flex flex-col gap-3"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         go(criteria());
       }}
     >
-      <div className="flex items-end gap-2">
-        <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-sm font-medium text-brown">
-            {ui.search.label}
-          </span>
-          <span className="flex items-center gap-2 rounded-xl border border-line bg-surface pr-1 pl-3 focus-within:ring-2 focus-within:ring-accent">
-            <Icon name="search" size={20} className="shrink-0 text-muted" />
-            <input
-              type="search"
-              name="q"
-              value={q}
-              maxLength={MAX_QUERY_LENGTH}
-              onChange={(event) => setQ(event.target.value)}
-              placeholder={ui.search.placeholder}
-              className="min-h-11 min-w-0 flex-1 bg-transparent outline-none"
-            />
-            {voice.supported && (
-              <VoiceButton listening={voice.listening} onClick={voice.toggle} />
-            )}
-          </span>
+      <div className="flex items-stretch gap-2">
+        <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface pr-1 pl-3 shadow-soft focus-within:ring-2 focus-within:ring-accent">
+          <span className="sr-only">{ui.search.label}</span>
+          <Icon name="search" size={20} className="shrink-0 text-muted" />
+          <input
+            type="search"
+            name="q"
+            value={q}
+            maxLength={MAX_QUERY_LENGTH}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder={ui.search.placeholder}
+            className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none"
+          />
+          {voice.supported && (
+            <VoiceButton listening={voice.listening} onClick={voice.toggle} />
+          )}
         </label>
+        <button
+          type="submit"
+          className="flex w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent"
+        >
+          <Icon name="search" size={20} />
+          <span className="sr-only">{ui.search.submit}</span>
+        </button>
       </div>
       <VoiceStatus listening={voice.listening} message={voice.message} />
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{ui.search.activity}</span>
-          <select
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              // A service of the old activity means nothing in the new one.
-              setService("");
-            }}
-            className="field"
-          >
-            <option value="">{ui.search.allActivities}</option>
-            <CategoryOptions
-              categories={categories}
-              value="slug"
-              wholeLabel={ui.search.wholeCategory}
-            />
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{ui.search.commune}</span>
-          <select
-            value={commune}
-            onChange={(event) => setCommune(event.target.value)}
-            className="field"
-          >
-            <option value="">{ui.search.allCommunes}</option>
-            {communes.map((item) => (
-              <option key={item.slug} value={item.slug}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
 
-      {services.length > 0 && (
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="flex items-center gap-1 font-medium">
-            <Icon name="checkCircle" size={16} className="text-accent" />
-            {ui.search.service}
-          </span>
-          <select
+      <div className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0">
+        <PillSelect
+          label={ui.search.activity}
+          value={category}
+          onChange={(value) => {
+            setCategory(value);
+            // A service of the old activity means nothing in the new one.
+            setService("");
+            apply({
+              ...criteria(),
+              category: value || undefined,
+              service: undefined,
+            });
+          }}
+        >
+          <option value="">{ui.search.activity}</option>
+          <CategoryOptions
+            categories={categories}
+            value="slug"
+            wholeLabel={ui.search.wholeCategory}
+          />
+        </PillSelect>
+        <PillSelect
+          label={ui.search.commune}
+          value={commune}
+          onChange={(value) => {
+            setCommune(value);
+            apply({ ...criteria(), commune: value || undefined });
+          }}
+        >
+          <option value="">{ui.search.commune}</option>
+          {communes.map((item) => (
+            <option key={item.slug} value={item.slug}>
+              {item.name}
+            </option>
+          ))}
+        </PillSelect>
+        {services.length > 0 && (
+          <PillSelect
+            label={ui.search.service}
             value={service}
-            onChange={(event) => setService(event.target.value)}
-            className="field"
+            onChange={(value) => {
+              setService(value);
+              apply({ ...criteria(), service: value || undefined });
+            }}
           >
-            <option value="">{ui.search.allServices}</option>
+            <option value="">{ui.search.service}</option>
             {services.map((item) => (
               <option key={item.slug} value={item.slug}>
                 {item.name}
               </option>
             ))}
-          </select>
-        </label>
-      )}
+          </PillSelect>
+        )}
+      </div>
 
       {position && (
-        <p className="flex items-center justify-between rounded-xl bg-brand/10 px-3 py-2 text-sm">
-          {ui.search.aroundPosition}
+        <p className="flex items-center justify-between gap-2 text-sm text-muted">
+          <span className="flex items-center gap-1.5">
+            <Icon name="locate" size={16} className="text-accent" />
+            {ui.search.aroundPosition}
+          </span>
           <button
             type="button"
-            className="font-medium underline"
+            className="min-h-9 font-medium text-accent underline"
             onClick={() => setPosition(null)}
           >
             {ui.search.remove}
           </button>
         </p>
       )}
-
-      <div className="grid grid-cols-2 gap-2">
-        <button type="submit" className="btn-primary px-3">
-          <Icon name="search" size={22} />
-          {ui.search.submit}
-        </button>
-        <button
-          type="button"
-          onClick={() => void aroundMe()}
-          disabled={locating}
-          className="btn-secondary px-3 text-accent"
-        >
-          <Icon name="locate" size={22} />
-          {locating ? ui.search.locating : ui.search.aroundMe}
-        </button>
-      </div>
       {message && (
         <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}
     </form>
+  );
+}
+
+/**
+ * A choice as a small pill: its name while nothing is chosen, the choice
+ * in orange once made. A native list underneath, so the phone shows its
+ * own picker.
+ */
+function PillSelect({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  const chosen = value !== "";
+  return (
+    <span className="relative shrink-0">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={`h-9 max-w-[12rem] appearance-none truncate rounded-full border pr-8 pl-3 text-sm font-medium ${
+          chosen
+            ? "border-accent bg-brand/10 text-accent"
+            : "border-line bg-surface text-brown"
+        }`}
+      >
+        {children}
+      </select>
+      <Icon
+        name="chevronDown"
+        size={16}
+        className={`pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 ${
+          chosen ? "text-accent" : "text-muted"
+        }`}
+      />
+    </span>
   );
 }

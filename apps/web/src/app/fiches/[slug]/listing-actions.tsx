@@ -19,12 +19,12 @@ export interface ListingAction {
 }
 
 /**
- * The listing's actions as large squares: an icon, a word, nothing to read
- * before tapping. Only the actions the listing allows are given.
+ * The listing's actions, two per row: an icon and a word, the call in full
+ * orange. Only the actions the listing allows are given.
  */
 export function ListingActions({ actions }: { actions: ListingAction[] }) {
   return (
-    <ul className="grid grid-cols-3 gap-2">
+    <ul className="grid grid-cols-2 gap-2 [&>li:last-child:nth-child(odd)]:col-span-2">
       {actions.map((action) => (
         <li key={action.label}>
           {action.share ? (
@@ -37,7 +37,7 @@ export function ListingActions({ actions }: { actions: ListingAction[] }) {
                 : {})}
               className={tile(action.primary)}
             >
-              <Icon name={action.icon} size={30} />
+              <Icon name={action.icon} size={18} />
               {action.label}
             </a>
           )}
@@ -48,8 +48,10 @@ export function ListingActions({ actions }: { actions: ListingAction[] }) {
 }
 
 function tile(primary?: boolean): string {
-  return `flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-sm font-semibold shadow-soft ${
-    primary ? "bg-accent text-on-accent" : "bg-surface text-brown"
+  return `flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium ${
+    primary
+      ? "bg-accent text-on-accent"
+      : "border border-line bg-surface text-brown"
   }`;
 }
 
@@ -82,7 +84,7 @@ function ShareButton({
         }
       }}
     >
-      <Icon name={copied ? "check" : icon} size={30} />
+      <Icon name={copied ? "check" : icon} size={18} />
       <span aria-live="polite">{copied ? ui.listing.shareCopied : label}</span>
     </button>
   );
@@ -115,11 +117,11 @@ export function OpenNow({ hours }: { hours: OpeningHours | null }) {
       : ui.listing.closedToday;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold ${
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
         state.open ? "bg-ok-bg text-ok" : "bg-line text-brown"
       }`}
     >
-      <Icon name="clock" size={18} />
+      <Icon name="clock" size={14} />
       {text}
     </span>
   );
@@ -174,7 +176,7 @@ export function ServicesHighlights({
   const shown = all ? services : services.slice(0, SERVICES_SHOWN);
   return (
     <div className="flex flex-col gap-2">
-      <ul className="flex flex-col gap-2.5">
+      <ul className="flex flex-col gap-2 text-sm">
         {shown.map((service) => (
           <li key={service.id} className="flex items-start gap-3">
             <Icon
@@ -196,7 +198,7 @@ export function ServicesHighlights({
           type="button"
           aria-expanded={all}
           onClick={() => setAll(!all)}
-          className="flex min-h-11 items-center justify-center gap-2 font-semibold text-accent"
+          className="flex min-h-10 items-center justify-center gap-2 text-sm font-medium text-accent"
         >
           {all
             ? ui.listing.fewerServices
