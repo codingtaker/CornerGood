@@ -1,10 +1,4 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchForm } from "./search-form";
 
@@ -136,44 +130,40 @@ describe("SearchForm", () => {
     );
   });
 
-  it("searches around the visitor, with a rounded position", async () => {
-    vi.stubGlobal("navigator", {
-      geolocation: {
-        getCurrentPosition: (success: PositionCallback) =>
-          success({
-            coords: { latitude: 6.131234, longitude: 1.222876, accuracy: 12 },
-            timestamp: Date.now(),
-          } as GeolocationPosition),
-      },
-    });
+  it("searches as soon as a pill changes", () => {
     render(
       <SearchForm
         categories={categories}
         communes={communes}
-        initial={{ category: "reparation" }}
+        initial={{ q: "couture" }}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Autour de moi" }));
-    await waitFor(() =>
-      expect(push).toHaveBeenCalledWith(
-        "/recherche?category=reparation&lat=6.131&lng=1.223&sort=distance",
-      ),
+    fireEvent.change(screen.getByLabelText("Commune"), {
+      target: { value: "golfe-1" },
+    });
+    expect(push).toHaveBeenLastCalledWith(
+      "/recherche?q=couture&commune=golfe-1",
     );
   });
 
-  it("says why the position is missing", async () => {
-    vi.stubGlobal("navigator", {
-      geolocation: {
-        getCurrentPosition: (
-          _success: PositionCallback,
-          failure: PositionErrorCallback,
-        ) => failure({ code: 1 } as GeolocationPositionError),
-      },
+  it("does not search an emptied pill when nothing else is left", () => {
+    render(
+      <SearchForm
+        categories={categories}
+        communes={communes}
+        initial={{ commune: "golfe-1" }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Commune"), {
+      target: { value: "" },
     });
-    render(<SearchForm categories={categories} communes={communes} />);
-    fireEvent.click(screen.getByRole("button", { name: "Autour de moi" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("refusé");
     expect(push).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("leaves the position to the filters: no button of its own", () => {
+    render(<SearchForm categories={categories} communes={communes} />);
+    expect(screen.queryByRole("button", { name: "Autour de moi" })).toBeNull();
   });
 
   it("can drop the position of the current search", () => {

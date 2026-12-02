@@ -59,4 +59,40 @@ describe("filters", () => {
       ),
     );
   });
+
+  it("rounds the position it was given before searching nearest first", async () => {
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (ok: PositionCallback) =>
+          ok({
+            coords: { latitude: 6.131234, longitude: 1.222876, accuracy: 12 },
+            timestamp: Date.now(),
+          } as GeolocationPosition),
+      },
+    });
+    render(<SearchFilters criteria={{ category: "reparation" }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Le plus proche/ }));
+    await waitFor(() =>
+      expect(push).toHaveBeenLastCalledWith(
+        "/recherche?category=reparation&lat=6.131&lng=1.223&sort=distance",
+      ),
+    );
+  });
+
+  it("says why the position is missing, and searches nothing", async () => {
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      geolocation: {
+        getCurrentPosition: (
+          _ok: PositionCallback,
+          fail: PositionErrorCallback,
+        ) => fail({ code: 1 } as GeolocationPositionError),
+      },
+    });
+    render(<SearchFilters criteria={{ q: "pain" }} />);
+    fireEvent.click(screen.getByRole("button", { name: /Le plus proche/ }));
+    expect((await screen.findByRole("alert")).textContent).toContain("refusé");
+    expect(push).not.toHaveBeenCalled();
+  });
 });
