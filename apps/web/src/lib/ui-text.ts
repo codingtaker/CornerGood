@@ -100,6 +100,13 @@ export const fr = {
     locating: "Position…",
     needCriterion:
       "Tapez au moins 2 lettres, ou choisissez une activité ou une commune.",
+    pickActivity: "Choisir une activité",
+    pickCommune: "Choisir une commune",
+    pickService: "Choisir un service",
+    anyActivity: "Toutes les activités",
+    close: "Fermer",
+    back: "Retour aux activités",
+    choices: (count: number) => `${count} choix`,
   },
   results: {
     count: (total: number) =>
@@ -355,6 +362,13 @@ export const en: UiText = {
     locating: "Locating…",
     needCriterion:
       "Type at least 2 letters, or choose an activity or a district.",
+    pickActivity: "Choose an activity",
+    pickCommune: "Choose a district",
+    pickService: "Choose a service",
+    anyActivity: "All activities",
+    close: "Close",
+    back: "Back to activities",
+    choices: (count: number) => (count === 1 ? "1 choice" : `${count} choices`),
   },
   results: {
     count: (total: number) => (total === 1 ? "1 result" : `${total} results`),

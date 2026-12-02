@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
 import {
   useVoiceSearch,
@@ -9,7 +9,7 @@ import {
   VoiceStatus,
 } from "@/components/voice-search";
 import { useUi } from "@/components/lang-provider";
-import { CategoryOptions } from "./category-options";
+import { CategoryPicker, CommunePicker, ServicePicker } from "./search-pickers";
 import type { CatalogueService, Category, Commune } from "@/lib/listings";
 import {
   hasCriterion,
@@ -21,8 +21,8 @@ import {
 /**
  * What the visitor looks for, where (contract §4.1), above the results and
  * prefilled with the current search: one field, then the activity, the
- * commune and the service as small pills that search as soon as they
- * change. "Nearest first" is one of the filters below (search-filters.tsx).
+ * commune and the service as pills; each opens a panel of large rows
+ * (search-pickers.tsx) and a choice searches at once. "Nearest first" is one of the filters below (search-filters.tsx).
  */
 export function SearchForm({
   categories,
@@ -149,8 +149,8 @@ export function SearchForm({
       <VoiceStatus listening={voice.listening} message={voice.message} />
 
       <div className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0">
-        <PillSelect
-          label={ui.search.activity}
+        <CategoryPicker
+          categories={categories}
           value={category}
           onChange={(value) => {
             setCategory(value);
@@ -162,45 +162,24 @@ export function SearchForm({
               service: undefined,
             });
           }}
-        >
-          <option value="">{ui.search.activity}</option>
-          <CategoryOptions
-            categories={categories}
-            value="slug"
-            wholeLabel={ui.search.wholeCategory}
-          />
-        </PillSelect>
-        <PillSelect
-          label={ui.search.commune}
+        />
+        <CommunePicker
+          communes={communes}
           value={commune}
           onChange={(value) => {
             setCommune(value);
             apply({ ...criteria(), commune: value || undefined });
           }}
-        >
-          <option value="">{ui.search.commune}</option>
-          {communes.map((item) => (
-            <option key={item.slug} value={item.slug}>
-              {item.name}
-            </option>
-          ))}
-        </PillSelect>
+        />
         {services.length > 0 && (
-          <PillSelect
-            label={ui.search.service}
+          <ServicePicker
+            services={services}
             value={service}
             onChange={(value) => {
               setService(value);
               apply({ ...criteria(), service: value || undefined });
             }}
-          >
-            <option value="">{ui.search.service}</option>
-            {services.map((item) => (
-              <option key={item.slug} value={item.slug}>
-                {item.name}
-              </option>
-            ))}
-          </PillSelect>
+          />
         )}
       </div>
 
@@ -225,47 +204,5 @@ export function SearchForm({
         </p>
       )}
     </form>
-  );
-}
-
-/**
- * A choice as a small pill: its name while nothing is chosen, the choice
- * in orange once made. A native list underneath, so the phone shows its
- * own picker.
- */
-function PillSelect({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  children: ReactNode;
-}) {
-  const chosen = value !== "";
-  return (
-    <span className="relative shrink-0">
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={`h-9 max-w-[12rem] appearance-none truncate rounded-full border pr-8 pl-3 text-sm font-medium ${
-          chosen
-            ? "border-accent bg-brand/10 text-accent"
-            : "border-line bg-surface text-brown"
-        }`}
-      >
-        {children}
-      </select>
-      <Icon
-        name="chevronDown"
-        size={16}
-        className={`pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 ${
-          chosen ? "text-accent" : "text-muted"
-        }`}
-      />
-    </span>
   );
 }
