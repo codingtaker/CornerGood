@@ -148,7 +148,8 @@ export function SearchForm({
       </div>
       <VoiceStatus listening={voice.listening} message={voice.message} />
 
-      <div className="flex flex-wrap gap-2">
+      {/* Two even columns; a third choice (the service) takes a whole row. */}
+      <div className="grid grid-cols-2 gap-2 [&>button:nth-of-type(3)]:col-span-2">
         <CategoryPicker
           categories={categories}
           value={category}
