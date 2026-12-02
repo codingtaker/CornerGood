@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
-import { BottomNav } from "@/components/bottom-nav";
 import { CategoryTabs } from "@/components/category-tabs";
 import { Icon } from "@/components/icon";
 import { Preferences } from "@/components/preferences";
@@ -40,7 +38,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-4 pb-28">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-4 pb-6">
         <header className="flex items-center justify-between gap-3">
           <h1>
             {/* The logo, made from brand/ by scripts/make-icons.mjs. */}
@@ -103,10 +101,6 @@ export default async function HomePage() {
           <Icon name="arrowRight" size={18} className="text-accent" />
         </Link>
       </main>
-      {/* Suspense: they read the address, known only in the browser. */}
-      <Suspense fallback={null}>
-        <BottomNav />
-      </Suspense>
       <Onboarding />
     </>
   );

@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BottomNav, currentSection } from "./bottom-nav";
+import { BottomNav, currentSection, showsBottomNav } from "./bottom-nav";
 
 const location = { pathname: "/", search: "" };
 vi.mock("next/navigation", () => ({
@@ -17,7 +17,35 @@ describe("bottom navigation", () => {
     expect(currentSection("/recherche", "carte")).toBe("map");
     expect(currentSection("/fiches/atelier-afi", null)).toBe("explore");
     expect(currentSection("/pro/compte", null)).toBe("profile");
+    for (const page of [
+      "/connexion",
+      "/inscription",
+      "/mot-de-passe-oublie",
+      "/compte-supprime",
+    ]) {
+      expect(currentSection(page, null)).toBe("profile");
+    }
     expect(currentSection("/admin", null)).toBeNull();
+  });
+
+  it("is on the sign-in and account pages, so nobody is stuck there", () => {
+    location.pathname = "/connexion";
+    location.search = "";
+    render(<BottomNav />);
+    expect(screen.getByRole("navigation")).toBeTruthy();
+    expect(screen.getByRole("link", { current: "page" }).textContent).toBe(
+      "Profil",
+    );
+  });
+
+  it("stays out of the back-office", () => {
+    expect(showsBottomNav("/admin")).toBe(false);
+    expect(showsBottomNav("/admin/moderation")).toBe(false);
+    expect(showsBottomNav("/inscription")).toBe(true);
+    location.pathname = "/admin/signalements";
+    location.search = "";
+    const { container } = render(<BottomNav />);
+    expect(container.innerHTML).toBe("");
   });
 
   it("shows four icons with their words, the current one marked", () => {
