@@ -2,7 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BottomNav } from "@/components/bottom-nav";
-import { CategoryGrid } from "@/components/category-grid";
+import { CategoryTabs } from "@/components/category-tabs";
 import { Icon } from "@/components/icon";
 import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
@@ -14,10 +14,10 @@ import { Onboarding } from "./onboarding";
 import { VisualSearch } from "./visual-search";
 
 /**
- * The home page is the search (ADR-014), built to be understood from its
- * pictures: the logo, the search field, "Autour de moi", the activities
- * as picture cards, a few listings to discover, the map, and the bar at the
- * bottom. One picture, one action.
+ * The home page is the search (ADR-014), kept to what a visitor needs first:
+ * the search field; two quick actions (around me, the map); the categories,
+ * activities and neighbourhood places in two tabs; a few listings to
+ * discover; one line for professionals. The bar at the bottom does the rest.
  */
 export default async function HomePage() {
   // Rendered on each visit, never at build time: a build without the API
@@ -40,7 +40,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-28">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 pt-4 pb-28">
         <header className="flex items-center justify-between gap-3">
           <h1>
             {/* The logo, made from brand/ by scripts/make-icons.mjs. */}
@@ -65,61 +65,43 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <VisualSearch categories={categories} />
-        <AroundMe communes={communes} />
+        <div className="flex flex-col gap-2">
+          <VisualSearch categories={categories} />
+          <AroundMe
+            communes={communes}
+            aside={
+              <Link
+                href="/recherche?vue=carte"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-brown shadow-soft"
+              >
+                <Icon name="map" size={20} className="shrink-0 text-accent" />
+                {ui.nav.map}
+              </Link>
+            }
+          />
+        </div>
 
-        <CategoryGrid
-          title={ui.home.categories}
-          categories={business}
-          layout="row"
+        <CategoryTabs
+          groups={[
+            { label: ui.home.tabActivities, categories: business },
+            { label: ui.home.tabPlaces, categories: community },
+          ]}
           moreHref="/recherche"
-          t={ui}
-        />
-        <CategoryGrid
-          title={ui.home.community}
-          categories={community}
-          layout="row"
-          moreHref="/recherche"
-          t={ui}
         />
 
         <DiscoverStrip />
 
-        <Link
-          href="/recherche?vue=carte"
-          className="card flex min-h-12 items-center gap-3 py-3"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-accent">
-            <Icon name="map" size={22} />
-          </span>
+        {/* Professionals: one line; their space is under "Profil". */}
+        <Link href="/inscription" className="card flex items-center gap-3 py-3">
+          <Icon name="store" size={20} className="shrink-0 text-accent" />
           <span className="flex flex-1 flex-col">
-            <span className="font-semibold text-brown">{ui.home.mapTitle}</span>
-            <span className="text-sm text-muted">{ui.home.mapHint}</span>
+            <span className="text-sm font-semibold text-brown">
+              {ui.home.proTitle}
+            </span>
+            <span className="text-sm text-muted">{ui.home.proSignUp}</span>
           </span>
-          <Icon name="arrowRight" size={20} className="text-accent" />
+          <Icon name="arrowRight" size={18} className="text-accent" />
         </Link>
-
-        <section className="flex flex-col gap-3 rounded-2xl bg-deep p-4 text-on-deep">
-          <h2 className="flex items-center gap-2 font-semibold text-on-deep">
-            <Icon name="store" size={20} />
-            {ui.home.proTitle}
-          </h2>
-          <p className="text-sm opacity-90">{ui.home.proText}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              href="/inscription"
-              className="flex min-h-11 items-center justify-center rounded-xl bg-on-deep px-3 text-center text-sm font-medium text-deep"
-            >
-              {ui.home.proSignUp}
-            </Link>
-            <Link
-              href="/pro"
-              className="flex min-h-11 items-center justify-center rounded-xl border border-on-deep/60 px-3 text-center text-sm font-medium"
-            >
-              {ui.home.proSpace}
-            </Link>
-          </div>
-        </section>
       </main>
       {/* Suspense: they read the address, known only in the browser. */}
       <Suspense fallback={null}>
