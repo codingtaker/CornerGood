@@ -313,6 +313,56 @@ describeWithDatabase('photos of a listing (S4)', () => {
     expect(await filesOf(id)).toEqual([second.storage_key.split('/')[1]]);
   });
 
+  it('imports the image of the icon, out of the six photos, in any state', async () => {
+    const icon = (id: string, as = owner.cookie) =>
+      http()
+        .post(`/api/v1/pro/listings/${id}/media/icon`)
+        .set('Cookie', as)
+        .set('Origin', origin)
+        .attach('file', jpeg, 'logo.jpg');
+    // A full gallery, and published: the icon may still change.
+    const id = await listing();
+    for (let index = 0; index < 6; index += 1) await upload(id).expect(201);
+    await db
+      .updateTable('establishments')
+      .set({ publication_status: 'PUBLISHED', published_at: sql<Date>`now()` })
+      .where('id', '=', id)
+      .execute();
+    await resetLimit();
+
+    const first = await icon(id).expect(200);
+    expect(first.body).toMatchObject({ icon: { status: 'PENDING' } });
+    const { avatar } = await db
+      .selectFrom('establishments')
+      .select('avatar')
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+    expect(avatar).toBe('image');
+    // Out of the gallery the owner manages.
+    const gallery = await http()
+      .get(`/api/v1/pro/listings/${id}/media`)
+      .set('Cookie', owner.cookie)
+      .expect(200);
+    expect((gallery.body as { photos: unknown[] }).photos).toHaveLength(6);
+
+    // A new image replaces the previous one, file included.
+    await icon(id).expect(200);
+    const icons = (await photosOf(id)).filter((row) => row.kind === 'ICON');
+    expect(icons).toHaveLength(1);
+    expect(icons[0]).toMatchObject({ is_cover: false, status: 'PENDING' });
+    expect(await filesOf(id)).toHaveLength(7);
+    const stored = await readFile(join(folder, icons[0].storage_key));
+    expect((await sharp(stored).metadata()).exif).toBeUndefined();
+
+    await icon(id, other.cookie).expect(404);
+    await db
+      .updateTable('establishments')
+      .set({ publication_status: 'ARCHIVED' })
+      .where('id', '=', id)
+      .execute();
+    await icon(id).expect(409);
+  });
+
   it('limits the uploads of one account (20 an hour)', async () => {
     const id = await listing();
     for (let index = 0; index < 20; index += 1) {

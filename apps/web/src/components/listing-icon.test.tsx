@@ -29,3 +29,16 @@ describe("the icon beside a listing's name", () => {
     expect(container.querySelector("svg")?.dataset.art).toBe("scissors");
   });
 });
+
+describe("an imported image as the icon", () => {
+  it("shows it once it can be shown, else the drawing", () => {
+    const { container, rerender } = render(
+      <ListingIcon avatar="image" category={category} imageUrl="/i.webp" />,
+    );
+    expect(container.querySelector("img")?.getAttribute("src")).toBe("/i.webp");
+    rerender(
+      <ListingIcon avatar="image" category={category} imageUrl={null} />,
+    );
+    expect(container.querySelector("svg")?.dataset.art).toBe("shop");
+  });
+});

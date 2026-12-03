@@ -36,6 +36,14 @@ export interface OwnListingSummary {
   avatar: string | null;
   /** Its cover photo, if any, shown when avatar is "photo". */
   coverPhotoId: string | null;
+  /** The image imported for its icon, shown when avatar is "image". */
+  iconImage: OwnIconImage | null;
+}
+
+export interface OwnIconImage {
+  id: string;
+  status: string;
+  rejectionReason: string | null;
 }
 
 export interface OwnListing {
@@ -50,6 +58,7 @@ export interface OwnListing {
   /** The icon beside its name: null (its category's), "photo", "art:<key>". */
   avatar: string | null;
   coverPhotoId: string | null;
+  iconImage: OwnIconImage | null;
   description: string | null;
   phone: string | null;
   whatsapp: string | null;
@@ -73,6 +82,8 @@ export interface OwnListing {
 
 export interface OwnPhoto {
   id: string;
+  /** For moderators: a photo of the gallery, or the image of the icon. */
+  kind?: "PHOTO" | "ICON";
   status: string;
   isCover: boolean;
   /** Why a moderator refused it. */
@@ -189,6 +200,8 @@ export interface PublicListing {
     servedCommunes: { slug: string; name: string }[];
   } | null;
   photos: { id: string; isCover: boolean }[];
+  /** The approved image of its icon, shown when avatar is "image". */
+  iconImageId: string | null;
 }
 
 /** Days of the opening hours, Monday first. */

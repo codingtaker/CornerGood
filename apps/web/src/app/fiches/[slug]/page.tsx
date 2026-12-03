@@ -170,6 +170,7 @@ export default async function PublicListingPage({
               avatar={listing.avatar}
               category={{ slug: listing.category.slug, parentSlug }}
               photoUrl={cover ? photo(cover.id) : null}
+              imageUrl={listing.iconImageId ? photo(listing.iconImageId) : null}
               size={44}
             />
             <h1 className="min-w-0 flex-1 text-xl leading-snug font-semibold">

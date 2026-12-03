@@ -143,7 +143,10 @@ describeWithDatabase('back-office (S4)', () => {
     return id;
   }
 
-  async function photo(listingId: string): Promise<string> {
+  async function photo(
+    listingId: string,
+    kind: 'PHOTO' | 'ICON' = 'PHOTO',
+  ): Promise<string> {
     const key = newMediaKey(listingId);
     await storage.put(key, Buffer.from('RIFF....WEBP'));
     const { id } = await db
@@ -153,6 +156,7 @@ describeWithDatabase('back-office (S4)', () => {
         storage_key: key,
         mime_type: 'image/webp',
         size_bytes: 12,
+        kind,
       })
       .returning('id')
       .executeTakeFirstOrThrow();
@@ -493,6 +497,58 @@ describeWithDatabase('back-office (S4)', () => {
         .select(['status', 'rejection_reason'])
         .where('id', '=', id)
         .executeTakeFirstOrThrow();
+
+    it("brings the image of a published listing's icon to the queue, public once approved", async () => {
+      const listingId = await listing('PUBLISHED', 'Avec une icône');
+      const quiet = await listing('PUBLISHED', 'Sans rien à voir');
+      await db
+        .updateTable('establishments')
+        .set({ avatar: 'image' })
+        .where('id', '=', listingId)
+        .execute();
+      const id = await photo(listingId, 'ICON');
+
+      const queue = (
+        (await get('admin/moderation', moderator).expect(200)).body as {
+          listings: { id: string; pendingPhotos: number }[];
+        }
+      ).listings;
+      expect(queue.find((item) => item.id === listingId)).toMatchObject({
+        pendingPhotos: 1,
+      });
+      expect(queue.map((item) => item.id)).not.toContain(quiet);
+      const page = (
+        await get(`admin/listings/${listingId}`, moderator).expect(200)
+      ).body as { listing: { photos: { id: string; kind: string }[] } };
+      expect(page.listing.photos).toEqual([
+        expect.objectContaining({ id, kind: 'ICON' }),
+      ]);
+
+      const { slug } = await db
+        .selectFrom('establishments')
+        .select('slug')
+        .where('id', '=', listingId)
+        .executeTakeFirstOrThrow();
+      const before = (await get(`listings/${slug}`, null).expect(200)).body as {
+        listing: { iconImageId: string | null; photos: unknown[] };
+      };
+      expect(before.listing.iconImageId).toBeNull();
+
+      await post(`media/${id}/approve`, moderator).expect(200);
+      const after = (await get(`listings/${slug}`, null).expect(200)).body as {
+        listing: { avatar: string; iconImageId: string; photos: unknown[] };
+      };
+      // Its icon, never one of the photos of its gallery.
+      expect(after.listing).toMatchObject({ avatar: 'image', iconImageId: id });
+      expect(after.listing.photos).toEqual([]);
+      await get(`listings/${slug}/photos/${id}`, null).expect(200);
+      const queued = (
+        (await get('admin/moderation', moderator).expect(200)).body as {
+          listings: { id: string }[];
+        }
+      ).listings;
+      expect(queued.map((item) => item.id)).not.toContain(listingId);
+    });
 
     it('lets a moderator approve a photo, once, with its log line', async () => {
       const listingId = await listing();

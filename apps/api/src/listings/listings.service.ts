@@ -16,6 +16,7 @@ import type {
   LocationVisibility,
   PositionSource,
   PublicationStatus,
+  MediaStatus,
 } from '../database/database.types';
 import { TerritoryService } from '../territory/territory.service';
 import type {
@@ -58,6 +59,13 @@ const coverPhoto = sql<string | null>`(
   LIMIT 1
 )`.as('cover_photo_id');
 
+/** The image imported for its icon, if any (media of kind ICON). */
+const iconImage = (column: 'id' | 'status' | 'rejection_reason') =>
+  sql<string | null>`(
+    SELECT m.${sql.ref(column)} FROM media m
+    WHERE m.establishment_id = establishments.id AND m.kind = 'ICON'
+  )`.as(`icon_${column}`);
+
 export interface ListingSummary {
   id: string;
   name: string;
@@ -67,6 +75,29 @@ export interface ListingSummary {
   avatar: string | null;
   /** Its cover photo, if it has one, to show when avatar is 'photo'. */
   coverPhotoId: string | null;
+  /** The image imported for its icon, to show when avatar is 'image'. */
+  iconImage: OwnIconImage | null;
+}
+
+export interface OwnIconImage {
+  id: string;
+  status: MediaStatus;
+  /** Why a moderator refused it. */
+  rejectionReason: string | null;
+}
+
+function ownIconImage(row: {
+  icon_id: string | null;
+  icon_status: string | null;
+  icon_rejection_reason: string | null;
+}): OwnIconImage | null {
+  return row.icon_id
+    ? {
+        id: row.icon_id,
+        status: row.icon_status as MediaStatus,
+        rejectionReason: row.icon_rejection_reason,
+      }
+    : null;
 }
 
 export interface OwnListing extends ListingSummary {
@@ -205,6 +236,9 @@ export class ListingsService {
         'establishments.publication_status',
         'establishments.avatar',
         coverPhoto,
+        iconImage('id'),
+        iconImage('status'),
+        iconImage('rejection_reason'),
         'categories.id as category_id',
         'categories.name as category_name',
         'categories.slug as category_slug',
@@ -225,6 +259,7 @@ export class ListingsService {
       },
       avatar: row.avatar,
       coverPhotoId: row.cover_photo_id,
+      iconImage: ownIconImage(row),
     }));
   }
 
@@ -377,17 +412,20 @@ export class ListingsService {
             'Cette fiche ne peut pas être modifiée dans son état actuel.',
         });
       }
-      if (avatar === 'photo') {
-        const photo = await trx
+      if (avatar === 'photo' || avatar === 'image') {
+        const media = await trx
           .selectFrom('media')
           .select('id')
           .where('establishment_id', '=', id)
+          .where('kind', '=', avatar === 'photo' ? 'PHOTO' : 'ICON')
           .where('status', '!=', 'REJECTED')
           .executeTakeFirst();
-        if (!photo) {
+        if (!media) {
           throw badField(
             'avatar',
-            "Ajoutez d'abord une photo pour l'utiliser comme icône.",
+            avatar === 'photo'
+              ? "Ajoutez d'abord une photo pour l'utiliser comme icône."
+              : "Importez d'abord une image pour l'utiliser comme icône.",
           );
         }
       }
@@ -709,6 +747,9 @@ export class ListingsService {
         'establishments.opening_hours',
         'establishments.avatar',
         coverPhoto,
+        iconImage('id'),
+        iconImage('status'),
+        iconImage('rejection_reason'),
         'categories.id as category_id',
         'categories.name as category_name',
         'categories.slug as category_slug',
@@ -781,6 +822,7 @@ export class ListingsService {
       },
       avatar: listing.avatar,
       coverPhotoId: listing.cover_photo_id,
+      iconImage: ownIconImage(listing),
       description: listing.description,
       phone: listing.phone,
       whatsapp: listing.whatsapp,

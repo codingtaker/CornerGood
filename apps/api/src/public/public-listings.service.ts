@@ -53,6 +53,8 @@ export interface PublicListing {
   } | null;
   /** Approved photos only (ADR-019), the cover first. */
   photos: { id: string; isCover: boolean }[];
+  /** The approved image of its icon, shown when avatar is 'image'. */
+  iconImageId: string | null;
 }
 
 /** Slugs are made by listingSlug(): lowercase letters, digits and dashes. */
@@ -121,7 +123,7 @@ export class PublicListingsService {
         .executeTakeFirst(),
       this.db
         .selectFrom('media')
-        .select(['id', 'is_cover'])
+        .select(['id', 'is_cover', 'kind'])
         .where('establishment_id', '=', listing.id)
         .where('status', '=', 'APPROVED')
         .orderBy('is_cover', 'desc')
@@ -176,10 +178,10 @@ export class PublicListingsService {
           }
         : null,
       // The cover may be awaiting a decision: then the first approved one leads.
-      photos: photos.map((photo, index) => ({
-        id: photo.id,
-        isCover: index === 0,
-      })),
+      photos: photos
+        .filter((photo) => photo.kind === 'PHOTO')
+        .map((photo, index) => ({ id: photo.id, isCover: index === 0 })),
+      iconImageId: photos.find((photo) => photo.kind === 'ICON')?.id ?? null,
     };
   }
 

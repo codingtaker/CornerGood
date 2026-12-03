@@ -11,6 +11,7 @@ import type {
   Database,
   EntityType,
   LocationType,
+  MediaKind,
   MediaStatus,
   ModerationAction,
   PublicationStatus,
@@ -35,6 +36,8 @@ export interface QueuedListing {
 
 export interface ModerationPhoto {
   id: string;
+  /** PHOTO (the gallery) or ICON (the image of its icon). */
+  kind: MediaKind;
   status: MediaStatus;
   isCover: boolean;
   rejectionReason: string | null;
@@ -124,7 +127,22 @@ export class ModerationService {
           .where('media.status', '=', 'PENDING')
           .as('pending_photos'),
       ])
-      .where('establishments.publication_status', '=', 'PENDING')
+      // Sent for validation, or published with an image to check (its icon).
+      .where((eb) =>
+        eb.or([
+          eb('establishments.publication_status', '=', 'PENDING'),
+          eb.and([
+            eb('establishments.publication_status', '=', 'PUBLISHED'),
+            eb.exists(
+              eb
+                .selectFrom('media')
+                .select('media.id')
+                .whereRef('media.establishment_id', '=', 'establishments.id')
+                .where('media.status', '=', 'PENDING'),
+            ),
+          ]),
+        ]),
+      )
       .orderBy('submitted_at', 'asc')
       .execute();
     return rows.map((row) => ({
@@ -156,7 +174,7 @@ export class ModerationService {
         .executeTakeFirstOrThrow(),
       this.db
         .selectFrom('media')
-        .select(['id', 'status', 'is_cover', 'rejection_reason'])
+        .select(['id', 'kind', 'status', 'is_cover', 'rejection_reason'])
         .where('establishment_id', '=', id)
         .orderBy('is_cover', 'desc')
         .orderBy('display_order')
@@ -190,6 +208,7 @@ export class ModerationService {
       publishedAt: extra.published_at,
       photos: photos.map((photo) => ({
         id: photo.id,
+        kind: photo.kind,
         status: photo.status,
         isCover: photo.is_cover,
         rejectionReason: photo.rejection_reason,
@@ -330,7 +349,7 @@ export class ModerationService {
         .updateTable('media')
         .set({ status, rejection_reason: reason })
         .where('id', '=', mediaId)
-        .returning(['id', 'status', 'is_cover', 'rejection_reason'])
+        .returning(['id', 'kind', 'status', 'is_cover', 'rejection_reason'])
         .executeTakeFirstOrThrow();
       await trx
         .insertInto('moderation_log')
@@ -344,6 +363,7 @@ export class ModerationService {
         .execute();
       return {
         id: row.id,
+        kind: row.kind,
         status: row.status,
         isCover: row.is_cover,
         rejectionReason: row.rejection_reason,

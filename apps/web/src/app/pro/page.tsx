@@ -64,6 +64,11 @@ export default async function ProPage() {
                         ? `/api/v1/pro/listings/${listing.id}/media/${listing.coverPhotoId}`
                         : null
                     }
+                    imageUrl={
+                      listing.iconImage
+                        ? `/api/v1/pro/listings/${listing.id}/media/${listing.iconImage.id}`
+                        : null
+                    }
                     size={44}
                   />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">

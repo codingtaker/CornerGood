@@ -549,7 +549,7 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
       // A photo first, then the photo as the icon.
       const refused = await avatar({ avatar: 'photo' }).expect(400);
       expect(refused.body).toMatchObject({
-        fields: { avatar: expect.any(String) },
+        fields: { avatar: expect.any(String) as string },
       });
       const { id: photoId } = await db
         .insertInto('media')

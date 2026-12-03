@@ -54,10 +54,15 @@ export function PhotoReview({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/api/v1/admin/media/${photo.id}`}
-            alt={`Photo ${index + 1} de la fiche`}
+            alt={
+              photo.kind === "ICON"
+                ? "Image de l'icône de la fiche"
+                : `Photo ${index + 1} de la fiche`
+            }
             className="aspect-[4/3] w-full rounded-2xl bg-foreground/5 object-cover"
           />
           <span className="text-sm text-muted">
+            {photo.kind === "ICON" && "Icône de la fiche · "}
             {PHOTO_STATUS_LABELS[photo.status] ?? photo.status}
             {photo.isCover && " · couverture"}
           </span>

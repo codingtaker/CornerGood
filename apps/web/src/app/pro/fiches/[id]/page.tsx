@@ -102,6 +102,12 @@ export default async function OwnListingPage({
               ? `/api/v1/pro/listings/${listing.id}/media/${listing.coverPhotoId}`
               : null
           }
+          image={
+            listing.iconImage && {
+              ...listing.iconImage,
+              url: `/api/v1/pro/listings/${listing.id}/media/${listing.iconImage.id}`,
+            }
+          }
         />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <h1 className="w-full truncate text-lg font-semibold">
@@ -111,6 +117,22 @@ export default async function OwnListingPage({
             {listing.category.name}
           </p>
           <StatusBadge status={listing.status} />
+          {listing.avatar === "image" &&
+            listing.iconImage?.status === "PENDING" && (
+              <p className="text-xs text-muted">
+                Icône en attente de validation : le public voit le dessin de
+                votre catégorie en attendant.
+              </p>
+            )}
+          {listing.avatar === "image" &&
+            listing.iconImage?.status === "REJECTED" && (
+              <p className="text-xs text-danger">
+                Icône refusée
+                {listing.iconImage.rejectionReason &&
+                  ` : ${listing.iconImage.rejectionReason}`}
+                . Choisissez-en une autre.
+              </p>
+            )}
         </div>
       </section>
 

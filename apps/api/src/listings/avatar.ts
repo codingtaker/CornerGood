@@ -32,8 +32,9 @@ export const ART_KEYS = [
   'bread',
 ] as const;
 
-/** NULL (automatic), 'photo', or 'art:<key>' (migration 0011). */
-export type ListingAvatar = null | 'photo' | `art:${(typeof ART_KEYS)[number]}`;
+/** NULL (automatic), 'photo', 'image' or 'art:<key>' (migration 0011). */
+export type ListingAvatar =
+  null | 'photo' | 'image' | `art:${(typeof ART_KEYS)[number]}`;
 
 /** The icon of a listing: body { avatar }. */
 export function readListingAvatar(body: unknown): ListingAvatar {
@@ -41,7 +42,9 @@ export function readListingAvatar(body: unknown): ListingAvatar {
     typeof body === 'object' && body !== null
       ? (body as { avatar?: unknown }).avatar
       : undefined;
-  if (avatar === null || avatar === 'photo') return avatar;
+  if (avatar === null || avatar === 'photo' || avatar === 'image') {
+    return avatar;
+  }
   if (
     typeof avatar === 'string' &&
     avatar.startsWith('art:') &&

@@ -33,6 +33,7 @@ const listing: OwnListing = {
   rejection: null,
   avatar: null,
   coverPhotoId: null,
+  iconImage: null,
   location: null,
 };
 
