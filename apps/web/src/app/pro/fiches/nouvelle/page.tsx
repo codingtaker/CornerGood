@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { PageHeader } from "@/components/page-header";
 import type { Category, Commune } from "@/lib/listings";
 import { apiFetch, getCurrentUser } from "@/lib/session";
 import { ListingForm } from "./listing-form";
@@ -23,8 +23,12 @@ export default async function NewListingPage() {
     : { categories: [] };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
-      <h1 className="text-xl font-semibold">Nouvelle fiche</h1>
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-4">
+      <PageHeader
+        title="Nouvelle fiche"
+        backHref="/pro"
+        backLabel="Retour à mon espace pro"
+      />
       {communes.length === 0 ? (
         <p role="alert">
           Les communes sont indisponibles pour le moment. Réessayez plus tard.
@@ -32,9 +36,6 @@ export default async function NewListingPage() {
       ) : (
         <ListingForm communes={communes} categories={categories} />
       )}
-      <Link href="/pro" className="text-accent underline">
-        Retour à mon espace pro
-      </Link>
     </main>
   );
 }
