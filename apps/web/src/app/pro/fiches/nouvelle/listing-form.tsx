@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type {
   Category,
   Commune,
@@ -9,6 +9,7 @@ import type {
   LocationType,
 } from "@/lib/listings";
 import { CategoryField } from "@/components/category-field";
+import { Icon, type IconName } from "@/components/icon";
 import { PositionCapture, type LocatedPosition } from "./position-capture";
 
 interface ListingFormProps {
@@ -16,21 +17,38 @@ interface ListingFormProps {
   categories: Category[];
 }
 
-const CHOICES: { type: LocationType; title: string; text: string }[] = [
+const CHOICES: {
+  type: LocationType;
+  icon: IconName;
+  title: string;
+  text: string;
+}[] = [
   {
     type: "FIXED",
+    icon: "store",
     title: "Je suis devant mon activité",
-    text: "Boutique, atelier, kiosque, étal : on relève la position ici, maintenant.",
+    text: "Boutique, atelier, kiosque, étal",
   },
   {
     type: "HOME_BASED",
+    icon: "home",
     title: "Je travaille à domicile",
-    text: "Votre adresse exacte n'est jamais montrée : le public ne voit qu'un secteur d'environ 500 m.",
+    text: "Votre adresse reste cachée",
   },
   {
     type: "MOBILE",
+    icon: "route",
     title: "Je me déplace chez mes clients",
-    text: "Pas d'adresse fixe : vous indiquez les communes où vous intervenez.",
+    text: "Pas d'adresse fixe",
+  },
+];
+
+const KINDS: { type: EntityType; title: string; text: string }[] = [
+  { type: "BUSINESS", title: "Activité", text: "Commerce, artisan, service" },
+  {
+    type: "COMMUNITY",
+    title: "Lieu communautaire",
+    text: "École, santé, association",
   },
 ];
 
@@ -135,16 +153,22 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
   if (!locationType) {
     return (
       <div className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Où exercez-vous ?</h2>
+        <h2 className="font-semibold">Où exercez-vous ?</h2>
         {CHOICES.map((choice) => (
           <button
             key={choice.type}
             type="button"
             onClick={() => choose(choice.type)}
-            className="rounded-2xl border border-line p-4 text-left hover:border-accent"
+            className="card flex items-center gap-3 p-3 text-left hover:border-accent"
           >
-            <span className="block font-semibold">{choice.title}</span>
-            <span className="mt-1 block text-sm text-muted">{choice.text}</span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream text-accent">
+              <Icon name={choice.icon} size={20} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-medium text-brown">{choice.title}</span>
+              <span className="text-sm text-muted">{choice.text}</span>
+            </span>
+            <Icon name="arrowRight" size={18} />
           </button>
         ))}
       </div>
@@ -165,167 +189,185 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
     <form
       method="post"
       onSubmit={submit}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-4"
       noValidate
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{choice?.title}</h2>
+      <div className="flex items-center gap-3 rounded-xl bg-cream px-3 py-2">
+        {choice && <Icon name={choice.icon} size={20} />}
+        <h2 className="min-w-0 flex-1 truncate font-medium text-brown">
+          {choice?.title}
+        </h2>
         <button
           type="button"
           onClick={() => setLocationType(null)}
-          className="text-accent underline"
+          className="min-h-10 text-sm font-medium text-accent"
         >
           Changer
         </button>
       </div>
 
-      {locationType !== "MOBILE" && (
-        <section className="flex flex-col gap-2">
-          {locationType === "HOME_BASED" && (
-            <p className="text-sm text-muted">
-              Facultatif : relevez la position chez vous pour proposer la
-              commune. Le public ne verra qu&apos;un secteur d&apos;environ 500
-              m.
-            </p>
-          )}
-          <PositionCapture
-            position={position}
-            onChange={positionChanged}
-            withMap={locationType === "FIXED"}
-            communes={communes}
-            buttonLabel={
-              locationType === "FIXED"
-                ? "Relever ma position ici"
-                : "Relever la position de mon domicile"
-            }
-          />
-          {error("location.point")}
-        </section>
-      )}
+      <Step number={1} title="Emplacement">
+        {locationType !== "MOBILE" && (
+          <div className="flex flex-col gap-2">
+            {locationType === "HOME_BASED" && (
+              <p className="text-sm text-muted">
+                Facultatif. Le public ne voit qu&apos;un secteur d&apos;environ
+                500 m.
+              </p>
+            )}
+            <PositionCapture
+              position={position}
+              onChange={positionChanged}
+              withMap={locationType === "FIXED"}
+              communes={communes}
+              buttonLabel={
+                locationType === "FIXED"
+                  ? "Relever ma position ici"
+                  : "Relever la position de mon domicile"
+              }
+            />
+            {error("location.point")}
+          </div>
+        )}
 
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">
-          {locationType === "MOBILE" ? "Commune où vous êtes basé" : "Commune"}
-        </span>
-        <select
-          name="communeId"
-          value={communeId}
-          onChange={(event) => setCommuneId(event.target.value)}
-          className={field}
-        >
-          <option value="">Choisissez…</option>
-          {communes.map((commune) => (
-            <option key={commune.id} value={commune.id}>
-              {commune.name}
-            </option>
-          ))}
-        </select>
-        {error("location.communeId")}
-      </label>
-
-      {locationType === "MOBILE" && (
-        <fieldset className="flex flex-col gap-1">
-          <legend className="font-medium">Communes où vous intervenez</legend>
-          <div className="grid grid-cols-2 gap-1">
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">
+            {locationType === "MOBILE"
+              ? "Commune où vous êtes basé"
+              : "Commune"}
+          </span>
+          <select
+            name="communeId"
+            value={communeId}
+            onChange={(event) => setCommuneId(event.target.value)}
+            className={field}
+          >
+            <option value="">Choisissez…</option>
             {communes.map((commune) => (
-              <label key={commune.id} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={served.includes(commune.id)}
-                  onChange={(event) =>
-                    setServed((current) =>
-                      event.target.checked
-                        ? [...current, commune.id]
-                        : current.filter((id) => id !== commune.id),
-                    )
-                  }
-                />
+              <option key={commune.id} value={commune.id}>
                 {commune.name}
+              </option>
+            ))}
+          </select>
+          {error("location.communeId")}
+        </label>
+
+        {locationType === "MOBILE" && (
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 text-sm font-medium">
+              Communes où vous intervenez
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {communes.map((commune) => (
+                <label
+                  key={commune.id}
+                  className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 text-sm has-checked:border-accent has-checked:bg-cream has-checked:font-medium has-checked:text-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={served.includes(commune.id)}
+                    onChange={(event) =>
+                      setServed((current) =>
+                        event.target.checked
+                          ? [...current, commune.id]
+                          : current.filter((id) => id !== commune.id),
+                      )
+                    }
+                  />
+                  {served.includes(commune.id) && (
+                    <Icon name="check" size={14} />
+                  )}
+                  {commune.name}
+                </label>
+              ))}
+            </div>
+            {error("location.servedCommuneIds")}
+          </fieldset>
+        )}
+
+        {locationType === "FIXED" && (
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium">Repère (facultatif)</span>
+            <input
+              name="addressHint"
+              placeholder="Ex. : en face de la pharmacie"
+              maxLength={200}
+              className={field}
+            />
+            {error("location.addressHint")}
+          </label>
+        )}
+      </Step>
+
+      <Step number={2} title="Votre activité">
+        <fieldset>
+          <legend className="sr-only">Type de fiche</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {KINDS.map((kind) => (
+              <label
+                key={kind.type}
+                className="flex cursor-pointer flex-col rounded-xl border border-line px-3 py-2 has-checked:border-accent has-checked:bg-cream has-focus-visible:outline-2 has-focus-visible:outline-accent"
+              >
+                <input
+                  type="radio"
+                  name="entityType"
+                  className="sr-only"
+                  checked={entityType === kind.type}
+                  onChange={() => setEntityType(kind.type)}
+                />
+                <span className="text-sm font-medium text-brown">
+                  {kind.title}
+                </span>
+                <span className="text-xs text-muted">{kind.text}</span>
               </label>
             ))}
           </div>
-          {error("location.servedCommuneIds")}
         </fieldset>
-      )}
 
-      {locationType === "FIXED" && (
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">Repère (facultatif)</span>
-          <input
-            name="addressHint"
-            placeholder="Ex. : en face de la pharmacie, portail bleu"
-            maxLength={200}
-            className={field}
-          />
-          {error("location.addressHint")}
-        </label>
-      )}
-
-      <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">Type de fiche</legend>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            checked={entityType === "BUSINESS"}
-            onChange={() => setEntityType("BUSINESS")}
-          />
-          Activité (commerce, artisan, service…)
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            checked={entityType === "COMMUNITY"}
-            onChange={() => setEntityType("COMMUNITY")}
-          />
-          Lieu communautaire (école, centre de santé, association…)
-        </label>
-      </fieldset>
-
-      <CategoryField
-        name="categoryId"
-        categories={shownCategories}
-        error={error("categoryId")}
-      />
-
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Nom</span>
-        <input name="name" maxLength={120} className={field} />
-        {error("name")}
-      </label>
-
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">Description (facultatif)</span>
-        <textarea
-          name="description"
-          rows={3}
-          maxLength={2000}
-          className={field}
+        <CategoryField
+          name="categoryId"
+          categories={shownCategories}
+          error={error("categoryId")}
         />
-        {error("description")}
-      </label>
 
-      <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Téléphone</span>
+          <span className="text-sm font-medium">Nom</span>
           <input
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            placeholder="90 12 34 56"
+            name="name"
+            maxLength={120}
+            placeholder="Ex. : Atelier Koffi"
             className={field}
           />
-          {error("phone")}
+          {error("name")}
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">WhatsApp</span>
-          <input name="whatsapp" type="tel" inputMode="tel" className={field} />
-          {error("whatsapp")}
-        </label>
-      </div>
-      <p className="text-sm text-muted">
-        Le téléphone et la description pourront être complétés plus tard : ils
-        seront demandés avant l&apos;envoi pour validation.
-      </p>
+      </Step>
+
+      <Step number={3} title="Contact" hint="Facultatif pour l'instant">
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium">Téléphone</span>
+            <input
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="90 12 34 56"
+              className={field}
+            />
+            {error("phone")}
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium">WhatsApp</span>
+            <input
+              name="whatsapp"
+              type="tel"
+              inputMode="tel"
+              className={field}
+            />
+            {error("whatsapp")}
+          </label>
+        </div>
+      </Step>
 
       {message && (
         <p role="alert" className="notice-error">
@@ -336,6 +378,37 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
       <button type="submit" disabled={pending} className="btn-primary">
         {pending ? "Enregistrement…" : "Enregistrer le brouillon"}
       </button>
+      <p className="-mt-2 text-center text-xs text-muted">
+        La description, les horaires et les photos se complètent ensuite.
+      </p>
     </form>
+  );
+}
+
+/** One numbered part of the form, in a card. */
+function Step({
+  number,
+  title,
+  hint,
+  children,
+}: {
+  number: number;
+  title: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="card flex flex-col gap-3">
+      <h3 className="flex items-center gap-2 font-semibold">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs text-on-accent">
+          {number}
+        </span>
+        {title}
+        {hint && (
+          <span className="ml-auto text-xs font-normal text-muted">{hint}</span>
+        )}
+      </h3>
+      {children}
+    </section>
   );
 }

@@ -296,4 +296,18 @@ describe("ListingForm", () => {
       screen.getByRole("button", { name: "Catégorie" }).textContent,
     ).toContain("Choisissez une catégorie");
   });
+
+  it("asks only the essentials, in three numbered parts", () => {
+    render(<ListingForm communes={communes} categories={categories} />);
+    fireEvent.click(screen.getByText("Je suis devant mon activité"));
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual([
+      "1Emplacement",
+      "2Votre activité",
+      "3ContactFacultatif pour l'instant",
+    ]);
+    // The description, hours and photos come later, on the listing page.
+    expect(screen.queryByLabelText(/Description/)).toBeNull();
+  });
 });
