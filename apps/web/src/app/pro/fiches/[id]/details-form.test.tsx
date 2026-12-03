@@ -18,7 +18,12 @@ const listing: OwnListing = {
   slug: "atelier-afi-4f9k2a",
   status: "DRAFT",
   entityType: "BUSINESS",
-  category: { id: "cat", name: "Réparation" },
+  category: {
+    id: "cat",
+    name: "Réparation",
+    slug: "reparation",
+    parentSlug: null,
+  },
   description: null,
   phone: null,
   whatsapp: null,

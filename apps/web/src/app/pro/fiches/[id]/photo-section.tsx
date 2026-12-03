@@ -1,13 +1,21 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import {
-  MAX_PHOTOS,
-  PHOTO_STATUS_LABELS,
-  type LocationType,
-  type OwnPhoto,
-} from "@/lib/listings";
+import { MAX_PHOTOS, type LocationType, type OwnPhoto } from "@/lib/listings";
 import { preparePhoto } from "@/lib/photo";
+import { Icon } from "@/components/icon";
+
+/** Short enough to sit on a thumbnail. */
+const SHORT_STATUS: Record<string, string> = {
+  PENDING: "En attente",
+  APPROVED: "Validée",
+  REJECTED: "Refusée",
+};
+
+const STATUS_TONES: Record<string, string> = {
+  PENDING: "bg-warn-bg text-warn",
+  REJECTED: "bg-danger-bg text-danger",
+};
 
 interface PhotoSectionProps {
   listingId: string;
@@ -28,6 +36,7 @@ export function PhotoSection({
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const url = `/api/v1/pro/listings/${listingId}/media`;
+  const canAdd = editable && photos.length < MAX_PHOTOS;
 
   async function send(request: () => Promise<Response>) {
     try {
@@ -89,29 +98,39 @@ export function PhotoSection({
     setPending(null);
   }
 
+  const refused = photos
+    .map((photo, index) => ({ photo, index }))
+    .filter(({ photo }) => photo.rejectionReason);
+
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">
-        Photos ({photos.length}/{MAX_PHOTOS})
-      </h2>
-      {photos.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-semibold">Photos</h2>
+        <span className="text-sm text-muted">
+          {photos.length}/{MAX_PHOTOS}
+        </span>
+      </div>
+
+      {(photos.length > 0 || canAdd) && (
+        <ul className="grid grid-cols-3 gap-2">
           {photos.map((photo, index) => (
-            <li key={photo.id} className="flex flex-col gap-1">
+            <li
+              key={photo.id}
+              className={`relative ${index === 0 ? "col-span-2 row-span-2" : ""}`}
+            >
               {/* Private and never cached: nothing for next/image to optimise. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`${url}/${photo.id}`}
                 alt={`Photo ${index + 1} de la fiche`}
-                className="aspect-[4/3] w-full rounded-2xl bg-foreground/5 object-cover"
+                className="aspect-square h-full w-full rounded-xl bg-foreground/5 object-cover"
               />
-              <span className="text-sm text-muted">
-                {PHOTO_STATUS_LABELS[photo.status] ?? photo.status}
-                {photo.isCover && " · couverture"}
-              </span>
-              {photo.rejectionReason && (
-                <span className="text-sm text-danger">
-                  {photo.rejectionReason}
+              {(photo.status !== "APPROVED" || photo.isCover) && (
+                <span
+                  className={`absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[photo.status] ?? "bg-surface/90 text-brown"}`}
+                >
+                  {SHORT_STATUS[photo.status] ?? photo.status}
+                  {photo.isCover && " · couverture"}
                 </span>
               )}
               {editable && (
@@ -120,36 +139,48 @@ export function PhotoSection({
                   onClick={() => remove(photo)}
                   disabled={pending !== null}
                   aria-label={`Supprimer la photo ${index + 1}`}
-                  className="self-start text-sm text-danger underline disabled:opacity-60"
+                  className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-60"
                 >
-                  Supprimer
+                  <Icon name="close" size={16} />
                 </button>
               )}
             </li>
           ))}
+          {canAdd && (
+            <li className={photos.length === 0 ? "col-span-3" : undefined}>
+              <label
+                className={`flex h-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-center text-sm font-medium text-accent focus-within:ring-2 focus-within:ring-accent ${photos.length === 0 ? "min-h-28" : "aspect-square"}`}
+              >
+                <Icon name="photo" size={22} />
+                {pending ?? "Ajouter"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={add}
+                  disabled={pending !== null}
+                  aria-label="Ajouter une photo"
+                  className="sr-only"
+                />
+              </label>
+            </li>
+          )}
         </ul>
       )}
 
-      {editable && photos.length < MAX_PHOTOS && (
-        <>
-          <label className="cursor-pointer rounded-2xl border-2 border-dashed border-brand/60 px-4 py-3 text-center font-semibold focus-within:ring-2 focus-within:ring-accent">
-            {pending ?? "Ajouter une photo"}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={add}
-              disabled={pending !== null}
-              aria-label="Ajouter une photo"
-              className="sr-only"
-            />
-          </label>
-          <p className="text-sm text-muted">
-            La position enregistrée dans la photo est toujours retirée. Chaque
-            photo est vérifiée avant d&apos;être publique.
-            {locationType === "HOME_BASED" &&
-              " Ne montrez ni votre façade, ni le numéro de votre maison : la photo révélerait votre adresse."}
-          </p>
-        </>
+      {refused.map(({ photo, index }) => (
+        <p key={photo.id} className="text-sm text-danger">
+          Photo {index + 1} refusée : <span>{photo.rejectionReason}</span>
+        </p>
+      ))}
+
+      {canAdd && (
+        <p className="text-xs text-muted">
+          La première photo est celle qu&apos;on voit d&apos;abord. La position
+          enregistrée dans la photo est toujours retirée, et chaque photo est
+          vérifiée avant d&apos;être publique.
+          {locationType === "HOME_BASED" &&
+            " Ne montrez ni votre façade, ni le numéro de votre maison : la photo révélerait votre adresse."}
+        </p>
       )}
 
       {error && (
