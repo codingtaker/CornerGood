@@ -20,8 +20,10 @@ const STATUS_TONES: Record<string, string> = {
 interface PhotoSectionProps {
   listingId: string;
   initialPhotos: OwnPhoto[];
-  /** False while the listing is under review or published. */
+  /** False while the listing is under review, or published and not being changed. */
   editable: boolean;
+  /** Published: a new photo waits for its check, a removed one goes at once. */
+  published?: boolean;
   locationType: LocationType | null;
 }
 
@@ -30,6 +32,7 @@ export function PhotoSection({
   listingId,
   initialPhotos,
   editable,
+  published = false,
   locationType,
 }: PhotoSectionProps) {
   const [photos, setPhotos] = useState(initialPhotos);
@@ -80,7 +83,10 @@ export function PhotoSection({
   }
 
   async function remove(photo: OwnPhoto) {
-    if (!window.confirm("Supprimer cette photo ?")) return;
+    const question = published
+      ? "Supprimer cette photo ? Elle disparaîtra tout de suite de votre page publique."
+      : "Supprimer cette photo ?";
+    if (!window.confirm(question)) return;
     setError(null);
     setPending("Suppression…");
     const response = await send(() =>
@@ -172,6 +178,14 @@ export function PhotoSection({
           Photo {index + 1} refusée : <span>{photo.rejectionReason}</span>
         </p>
       ))}
+
+      {editable && published && (
+        <p className="text-xs text-muted">
+          Une nouvelle photo est vérifiée par l&apos;équipe CornerGood avant
+          d&apos;apparaître sur votre page publique. Une photo supprimée en
+          disparaît tout de suite.
+        </p>
+      )}
 
       {canAdd && (
         <p className="text-xs text-muted">

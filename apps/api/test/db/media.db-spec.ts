@@ -275,7 +275,7 @@ describeWithDatabase('photos of a listing (S4)', () => {
     expect(await filesOf(id)).toHaveLength(6);
   });
 
-  it.each(['PENDING', 'PUBLISHED', 'SUSPENDED', 'ARCHIVED'] as const)(
+  it.each(['PENDING', 'SUSPENDED', 'ARCHIVED'] as const)(
     'changes nothing on a %s listing',
     async (status) => {
       const id = await listing();
@@ -297,6 +297,42 @@ describeWithDatabase('photos of a listing (S4)', () => {
       expect(await photosOf(id)).toHaveLength(1);
     },
   );
+
+  it('keeps the photos of a published listing up to date', async () => {
+    const id = await listing(owner.id, 'PUBLISHED');
+    const { slug } = await db
+      .selectFrom('establishments')
+      .select('slug')
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+    const publicPhotos = async () =>
+      (
+        (await http().get(`/api/v1/listings/${slug}`).expect(200)).body as {
+          listing: { photos: { id: string }[] };
+        }
+      ).listing.photos.map((photo) => photo.id);
+
+    // Added: waiting for a moderator, not public yet.
+    const added = (await upload(id).expect(201)).body as {
+      photo: { id: string; status: string };
+    };
+    expect(added.photo.status).toBe('PENDING');
+    expect(await publicPhotos()).toEqual([]);
+    await db
+      .updateTable('media')
+      .set({ status: 'APPROVED' })
+      .where('id', '=', added.photo.id)
+      .execute();
+    expect(await publicPhotos()).toEqual([added.photo.id]);
+
+    // Removed: gone from the public listing at once, file included.
+    await http()
+      .delete(`/api/v1/pro/listings/${id}/media/${added.photo.id}`)
+      .set('Cookie', owner.cookie)
+      .expect(204);
+    expect(await publicPhotos()).toEqual([]);
+    expect(await filesOf(id)).toEqual([]);
+  });
 
   it('deletes a photo with its file; the next one becomes the cover', async () => {
     const id = await listing();

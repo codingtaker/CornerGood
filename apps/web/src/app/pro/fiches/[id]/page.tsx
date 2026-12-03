@@ -180,7 +180,8 @@ export default async function OwnListingPage({
           <p>
             Modifiez ce qui doit changer, puis envoyez. L&apos;équipe CornerGood
             vérifie avant que ce soit public ; en attendant, votre fiche reste
-            visible telle qu&apos;elle est.
+            visible telle qu&apos;elle est. Les photos s&apos;ajoutent et se
+            retirent directement, dans la partie Photos.
           </p>
           <Link
             href={editHref}
@@ -222,7 +223,8 @@ export default async function OwnListingPage({
           <PhotoSection
             listingId={listing.id}
             initialPhotos={photos}
-            editable={editable}
+            editable={editors}
+            published={published}
             locationType={location?.type ?? null}
           />
         </div>

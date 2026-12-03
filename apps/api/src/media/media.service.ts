@@ -23,10 +23,16 @@ import type { OwnIconImage } from '../listings/listings.service';
 export const MAX_PHOTOS_PER_LISTING = 6;
 
 /**
- * A listing under review must not change behind the moderator's back, and a
- * published one only changes through a revision (ADR-023).
+ * A listing under review must not change behind the moderator's back. A
+ * published one keeps its photos up to date: a new photo waits for a
+ * moderator like any other (ADR-019) and the public sees only approved ones,
+ * so it needs no revision; a removed one simply disappears.
  */
-const EDITABLE: readonly PublicationStatus[] = ['DRAFT', 'REJECTED'];
+const EDITABLE: readonly PublicationStatus[] = [
+  'DRAFT',
+  'REJECTED',
+  'PUBLISHED',
+];
 
 export interface OwnPhoto {
   id: string;

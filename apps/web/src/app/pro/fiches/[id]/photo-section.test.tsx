@@ -35,12 +35,13 @@ describe("PhotoSection", () => {
     vi.unstubAllGlobals();
   });
 
-  const show = (photos: OwnPhoto[] = [], editable = true) =>
+  const show = (photos: OwnPhoto[] = [], editable = true, published = false) =>
     render(
       <PhotoSection
         listingId="l1"
         initialPhotos={photos}
         editable={editable}
+        published={published}
         locationType="HOME_BASED"
       />,
     );
@@ -92,6 +93,23 @@ describe("PhotoSection", () => {
     cleanup();
     show(["1", "2", "3", "4", "5", "6"].map((id) => photo(id)));
     expect(screen.queryByLabelText("Ajouter une photo")).toBeNull();
+  });
+
+  it("adds and removes photos on a published listing being changed", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    show([{ ...photo("p1", true), status: "APPROVED" }], true, true);
+    expect(screen.getByLabelText("Ajouter une photo")).toBeTruthy();
+    expect(screen.getByText(/vérifiée par l.équipe CornerGood/)).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Supprimer la photo 1" }),
+    );
+    expect(vi.mocked(window.confirm).mock.calls[0][0]).toMatch(
+      /disparaîtra tout de suite/,
+    );
+    await waitFor(() => expect(screen.queryAllByRole("img")).toHaveLength(0));
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/pro/listings/l1/media/p1", {
+      method: "DELETE",
+    });
   });
 
   it("shows why a photo was refused", () => {
