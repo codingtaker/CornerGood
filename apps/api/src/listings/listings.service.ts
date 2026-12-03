@@ -40,17 +40,26 @@ const VISIBILITY: Record<LocationType, LocationVisibility> = {
   HOME_BASED: 'APPROXIMATE',
 };
 
+/** A category as the professional sees it, with what draws its icon. */
+export interface OwnCategory {
+  id: string;
+  name: string;
+  slug: string;
+  /** The first-level category above it, if any. */
+  parentSlug: string | null;
+}
+
 export interface ListingSummary {
   id: string;
   name: string;
   status: PublicationStatus;
+  category: OwnCategory;
 }
 
 export interface OwnListing extends ListingSummary {
   /** The public address once published: /fiches/{slug}. */
   slug: string;
   entityType: EntityType;
-  category: { id: string; name: string };
   description: string | null;
   phone: string | null;
   whatsapp: string | null;
@@ -175,14 +184,30 @@ export class ListingsService {
   async listOwn(userId: string): Promise<ListingSummary[]> {
     const rows = await this.db
       .selectFrom('establishments')
-      .select(['id', 'name', 'publication_status'])
-      .where('owner_id', '=', userId)
-      .orderBy('created_at', 'desc')
+      .innerJoin('categories', 'categories.id', 'establishments.category_id')
+      .leftJoin('categories as parent', 'parent.id', 'categories.parent_id')
+      .select([
+        'establishments.id',
+        'establishments.name',
+        'establishments.publication_status',
+        'categories.id as category_id',
+        'categories.name as category_name',
+        'categories.slug as category_slug',
+        'parent.slug as parent_slug',
+      ])
+      .where('establishments.owner_id', '=', userId)
+      .orderBy('establishments.created_at', 'desc')
       .execute();
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
       status: row.publication_status,
+      category: {
+        id: row.category_id,
+        name: row.category_name,
+        slug: row.category_slug,
+        parentSlug: row.parent_slug,
+      },
     }));
   }
 
@@ -612,6 +637,7 @@ export class ListingsService {
     let query = this.db
       .selectFrom('establishments')
       .innerJoin('categories', 'categories.id', 'establishments.category_id')
+      .leftJoin('categories as parent', 'parent.id', 'categories.parent_id')
       .select([
         'establishments.id',
         'establishments.name',
@@ -625,6 +651,8 @@ export class ListingsService {
         'establishments.opening_hours',
         'categories.id as category_id',
         'categories.name as category_name',
+        'categories.slug as category_slug',
+        'parent.slug as parent_slug',
       ])
       .where('establishments.id', '=', id);
     if (ownerId !== null) {
@@ -685,7 +713,12 @@ export class ListingsService {
       slug: listing.slug,
       status: listing.publication_status,
       entityType: listing.entity_type,
-      category: { id: listing.category_id, name: listing.category_name },
+      category: {
+        id: listing.category_id,
+        name: listing.category_name,
+        slug: listing.category_slug,
+        parentSlug: listing.parent_slug,
+      },
       description: listing.description,
       phone: listing.phone,
       whatsapp: listing.whatsapp,

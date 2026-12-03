@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { CategoryArt } from "@/components/category-art";
+import { Icon, type IconName } from "@/components/icon";
+import { PageHeader } from "@/components/page-header";
 import {
   LOCATION_LABELS,
-  STATUS_LABELS,
   type CatalogueService,
   type Category,
   type Commune,
@@ -12,12 +15,23 @@ import {
 } from "@/lib/listings";
 import { apiFetch, getCurrentUser } from "@/lib/session";
 import { OpeningHoursTable, ServicesList } from "../../../listing-extras";
+import { StatusBadge } from "../../status-badge";
 import { DetailsForm } from "./details-form";
 import { ServicesEditor } from "./services-editor";
 import { LocationEditor } from "./location-editor";
 import { PhotoSection } from "./photo-section";
 
 export const metadata: Metadata = { title: "Ma fiche · CornerGood" };
+
+/** How the position was taken, in words rather than coordinates. */
+function positionText(location: NonNullable<OwnListing["location"]>) {
+  if (!location.point) return null;
+  if (location.source === "MANUAL_PIN") return "Placée à la main sur la carte";
+  if (location.source === "ADMIN") return "Placée par l'équipe CornerGood";
+  return location.accuracyM !== null
+    ? `Relevée sur place, à ${location.accuracyM} m près`
+    : "Relevée sur place";
+}
 
 export default async function OwnListingPage({
   params,
@@ -68,28 +82,38 @@ export default async function OwnListingPage({
   const { services: catalogue } = servicesResponse?.ok
     ? ((await servicesResponse.json()) as { services: CatalogueService[] })
     : { services: [] };
+  const position = location ? positionText(location) : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 py-8">
-      <div>
-        <p className="text-sm font-medium text-accent">
-          {STATUS_LABELS[listing.status] ?? listing.status}
-        </p>
-        <h1 className="text-xl font-semibold">{listing.name}</h1>
-        <p className="text-muted">{listing.category.name}</p>
-      </div>
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-4">
+      <PageHeader
+        title="Ma fiche"
+        backHref="/pro"
+        backLabel="Retour à mon espace pro"
+      />
+
+      <section className="card flex items-center gap-3">
+        <CategoryArt
+          slug={listing.category.slug}
+          parentSlug={listing.category.parentSlug}
+          size={56}
+        />
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+          <h1 className="w-full truncate text-lg font-semibold">
+            {listing.name}
+          </h1>
+          <p className="w-full truncate text-sm text-muted">
+            {listing.category.name}
+          </p>
+          <StatusBadge status={listing.status} />
+        </div>
+      </section>
 
       {listing.status === "PUBLISHED" && (
-        <p role="status" className="notice-success">
-          Votre fiche est publiée.{" "}
-          <Link
-            href={`/fiches/${listing.slug}`}
-            className="font-semibold underline"
-          >
-            Voir la page publique
-          </Link>
-          , à partager avec vos clients.
-        </p>
+        <Link href={`/fiches/${listing.slug}`} className="btn-secondary">
+          <Icon name="share" size={18} />
+          Voir la page publique
+        </Link>
       )}
 
       {listing.status === "PENDING" && (
@@ -102,7 +126,7 @@ export default async function OwnListingPage({
       {listing.rejection && (
         <div
           role="status"
-          className="flex flex-col gap-1 rounded-2xl bg-danger-bg px-3 py-2 text-danger"
+          className="flex flex-col gap-1 rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger"
         >
           <p className="font-semibold">
             {listing.status === "REJECTED"
@@ -111,96 +135,143 @@ export default async function OwnListingPage({
           </p>
           <p className="whitespace-pre-line">{listing.rejection.reason}</p>
           {listing.status === "REJECTED" && (
-            <p className="text-sm">
+            <p>
               Corrigez la fiche ci-dessous, puis renvoyez-la pour validation.
             </p>
           )}
         </div>
       )}
 
-      {location && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          <dt className="font-medium">Lieu</dt>
-          <dd>{LOCATION_LABELS[location.type]}</dd>
-          <dt className="font-medium">Commune</dt>
-          <dd>{location.commune.name}</dd>
-          {location.point && (
-            <>
-              <dt className="font-medium">Position</dt>
-              <dd>
-                {location.point.lat.toFixed(5)}, {location.point.lng.toFixed(5)}
-                {location.accuracyM !== null && ` (± ${location.accuracyM} m)`}
-                {location.visibility === "APPROXIMATE" && (
-                  <span className="block text-sm text-muted">
-                    Visible par vous seul : le public verra un secteur
-                    d&apos;environ 500 m.
-                  </span>
-                )}
-              </dd>
-            </>
-          )}
-          {location.addressHint && (
-            <>
-              <dt className="font-medium">Repère</dt>
-              <dd>{location.addressHint}</dd>
-            </>
-          )}
-          {location.servedCommunes.length > 0 && (
-            <>
-              <dt className="font-medium">Intervient à</dt>
-              <dd>{location.servedCommunes.map((c) => c.name).join(", ")}</dd>
-            </>
-          )}
-        </dl>
-      )}
-      {editable && location && communes.length > 0 && (
-        <LocationEditor
-          listingId={listing.id}
-          location={location}
-          communes={communes}
-        />
+      {photos ? (
+        <div className="card">
+          <PhotoSection
+            listingId={listing.id}
+            initialPhotos={photos}
+            editable={editable}
+            locationType={location?.type ?? null}
+          />
+        </div>
+      ) : (
+        <p role="alert" className="notice-error">
+          Les photos sont indisponibles pour le moment.
+        </p>
       )}
 
-      {photos ? (
-        <PhotoSection
-          listingId={listing.id}
-          initialPhotos={photos}
-          editable={editable}
-          locationType={location?.type ?? null}
-        />
-      ) : (
-        <p role="alert">Les photos sont indisponibles pour le moment.</p>
+      {location && (
+        <section className="card flex flex-col">
+          <h2 className="mb-1 font-semibold">Emplacement</h2>
+          <InfoRow icon="store" label="Lieu">
+            {LOCATION_LABELS[location.type]}
+          </InfoRow>
+          <InfoRow icon="pin" label="Commune">
+            {location.commune.name}
+          </InfoRow>
+          {position && (
+            <InfoRow icon="locate" label="Position">
+              {position}
+              {location.visibility === "APPROXIMATE" && (
+                <span className="block text-xs text-muted">
+                  Visible par vous seul : le public voit un secteur
+                  d&apos;environ 500 m.
+                </span>
+              )}
+            </InfoRow>
+          )}
+          {location.addressHint && (
+            <InfoRow icon="flag" label="Repère">
+              {location.addressHint}
+            </InfoRow>
+          )}
+          {location.servedCommunes.length > 0 && (
+            <InfoRow icon="route" label="Intervient à">
+              {location.servedCommunes.map((c) => c.name).join(", ")}
+            </InfoRow>
+          )}
+        </section>
+      )}
+      {editable && location && communes.length > 0 && (
+        <div className="card">
+          <LocationEditor
+            listingId={listing.id}
+            location={location}
+            communes={communes}
+          />
+        </div>
       )}
 
       {editable ? (
         <>
-          <ServicesEditor
-            listingId={listing.id}
-            catalogue={catalogue}
-            initial={listing.services}
-          />
-          <DetailsForm listing={listing} categories={categories} />
+          <div className="card">
+            <ServicesEditor
+              listingId={listing.id}
+              catalogue={catalogue}
+              initial={listing.services}
+            />
+          </div>
+          <div className="card">
+            <DetailsForm listing={listing} categories={categories} />
+          </div>
         </>
       ) : (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Informations</h2>
-          {listing.description && (
-            <p className="whitespace-pre-line">{listing.description}</p>
-          )}
-          {listing.phone && <p>Téléphone : {listing.phone}</p>}
-          {listing.whatsapp && <p>WhatsApp : {listing.whatsapp}</p>}
-          {listing.email && <p>E-mail : {listing.email}</p>}
+        <>
+          <section className="card flex flex-col">
+            <h2 className="mb-1 font-semibold">Informations</h2>
+            {listing.description && (
+              <p className="mb-1 whitespace-pre-line text-sm">
+                {listing.description}
+              </p>
+            )}
+            {listing.phone && (
+              <InfoRow icon="phone" label="Téléphone">
+                {listing.phone}
+              </InfoRow>
+            )}
+            {listing.whatsapp && (
+              <InfoRow icon="whatsapp" label="WhatsApp">
+                {listing.whatsapp}
+              </InfoRow>
+            )}
+            {listing.email && (
+              <InfoRow icon="mail" label="E-mail">
+                {listing.email}
+              </InfoRow>
+            )}
+          </section>
           {listing.services.length > 0 && (
-            <ServicesList services={listing.services} />
+            <section className="card">
+              <ServicesList services={listing.services} />
+            </section>
           )}
           {listing.openingHours && (
-            <OpeningHoursTable hours={listing.openingHours} />
+            <section className="card">
+              <OpeningHoursTable hours={listing.openingHours} />
+            </section>
           )}
-        </section>
+        </>
       )}
-      <Link href="/pro" className="text-accent underline">
-        Retour à mon espace pro
-      </Link>
     </main>
+  );
+}
+
+/** One line of a card: an icon, a small label, the value under it. */
+function InfoRow({
+  icon,
+  label,
+  children,
+}: {
+  icon: IconName;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 py-1.5">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cream text-accent">
+        <Icon name={icon} size={16} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted">{label}</p>
+        <div className="break-words text-sm text-brown">{children}</div>
+      </div>
+    </div>
   );
 }

@@ -362,9 +362,13 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
         .get('/api/v1/pro/listings')
         .set('Cookie', cookie)
         .expect(200);
-      expect((own.body as { listings: { id: string }[] }).listings[0].id).toBe(
-        listing.id,
-      );
+      expect(
+        (own.body as { listings: Record<string, unknown>[] }).listings[0],
+      ).toMatchObject({
+        id: listing.id,
+        // With what draws its icon: a first-level category has no parent.
+        category: { slug: 'reparation', parentSlug: null },
+      });
       await http()
         .get(`/api/v1/pro/listings/${listing.id as string}`)
         .set('Cookie', otherCookie)

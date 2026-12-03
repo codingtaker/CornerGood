@@ -19,6 +19,21 @@ export interface Category {
   parentId: string | null;
 }
 
+export interface OwnCategory {
+  id: string;
+  name: string;
+  slug: string;
+  parentSlug: string | null;
+}
+
+/** One of the professional's listings, in the list of their space. */
+export interface OwnListingSummary {
+  id: string;
+  name: string;
+  status: string;
+  category: OwnCategory;
+}
+
 export interface OwnListing {
   id: string;
   name: string;
@@ -26,7 +41,8 @@ export interface OwnListing {
   slug: string;
   status: string;
   entityType: EntityType;
-  category: { id: string; name: string };
+  /** With what draws its icon (CategoryArt). */
+  category: OwnCategory;
   description: string | null;
   phone: string | null;
   whatsapp: string | null;
