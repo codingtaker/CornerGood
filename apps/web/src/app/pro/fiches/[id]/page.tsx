@@ -11,7 +11,16 @@ import {
   type Commune,
   type OwnListing,
   type OwnPhoto,
+  withProposed,
 } from "@/lib/listings";
+
+/** How long the professional is told that a change was approved. */
+const APPROVED_SHOWN_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Rendered once per request, on the server. */
+function recent(iso: string | null): boolean {
+  return iso !== null && Date.now() - Date.parse(iso) < APPROVED_SHOWN_MS;
+}
 import { apiFetch, getCurrentUser } from "@/lib/session";
 import { OpeningHoursTable, ServicesList } from "../../../listing-extras";
 import { StatusBadge } from "../../status-badge";
@@ -20,6 +29,7 @@ import { DetailsForm } from "./details-form";
 import { ServicesEditor } from "./services-editor";
 import { LocationEditor } from "./location-editor";
 import { PhotoSection } from "./photo-section";
+import { RevisionNotice } from "./revision-notice";
 
 export const metadata: Metadata = { title: "Ma fiche · CornerGood" };
 
@@ -35,10 +45,13 @@ function positionText(location: NonNullable<OwnListing["location"]>) {
 
 export default async function OwnListingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ modifier?: string }>;
 }) {
   const { id } = await params;
+  const { modifier } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?suivant=/pro/fiches/${id}`);
 
@@ -58,8 +71,15 @@ export default async function OwnListingPage({
     : null;
   const location = listing.location;
   const editable = listing.status === "DRAFT" || listing.status === "REJECTED";
+  const published = listing.status === "PUBLISHED";
+  // A published listing is changed on demand; the change waits for the
+  // administrator (ADR-008), and the editors show it while it waits.
+  const editing = published && modifier !== undefined;
+  const editors = editable || editing;
+  const shown = editing ? withProposed(listing) : listing;
+  const editHref = `/pro/fiches/${listing.id}`;
 
-  const [categoriesResponse, communesResponse] = editable
+  const [categoriesResponse, communesResponse] = editors
     ? await Promise.all([
         apiFetch(`/categories?entityType=${listing.entityType}`),
         apiFetch("/communes"),
@@ -72,11 +92,9 @@ export default async function OwnListingPage({
     ? ((await communesResponse.json()) as { communes: Commune[] })
     : { communes: [] };
   // The catalogue of the listing's category, to tick its services.
-  const categorySlug = categories.find(
-    (c) => c.id === listing.category.id,
-  )?.slug;
+  const categorySlug = categories.find((c) => c.id === shown.category.id)?.slug;
   const servicesResponse =
-    editable && categorySlug
+    editors && categorySlug
       ? await apiFetch(`/services?category=${encodeURIComponent(categorySlug)}`)
       : null;
   const { services: catalogue } = servicesResponse?.ok
@@ -136,11 +154,41 @@ export default async function OwnListingPage({
         </div>
       </section>
 
-      {listing.status === "PUBLISHED" && (
-        <Link href={`/fiches/${listing.slug}`} className="btn-secondary">
-          <Icon name="share" size={18} />
-          Voir la page publique
-        </Link>
+      {published && listing.revision && (
+        <RevisionNotice
+          listingId={listing.id}
+          revision={listing.revision}
+          showApproved={recent(listing.revision.decidedAt)}
+        />
+      )}
+
+      {published && !editing && (
+        <div className="flex flex-col gap-2">
+          <Link href={`${editHref}?modifier=1`} className="btn-primary">
+            <Icon name="pencil" size={18} />
+            Modifier ma fiche
+          </Link>
+          <Link href={`/fiches/${listing.slug}`} className="btn-secondary">
+            <Icon name="share" size={18} />
+            Voir la page publique
+          </Link>
+        </div>
+      )}
+
+      {editing && (
+        <div className="flex flex-col gap-2 rounded-xl bg-cream px-3 py-2 text-sm text-brown">
+          <p>
+            Modifiez ce qui doit changer, puis envoyez. L&apos;équipe CornerGood
+            vérifie avant que ce soit public ; en attendant, votre fiche reste
+            visible telle qu&apos;elle est.
+          </p>
+          <Link
+            href={editHref}
+            className="self-start font-medium text-accent underline"
+          >
+            Terminer
+          </Link>
+        </div>
       )}
 
       {listing.status === "PENDING" && (
@@ -216,27 +264,33 @@ export default async function OwnListingPage({
           )}
         </section>
       )}
-      {editable && location && communes.length > 0 && (
+      {editors && shown.location && communes.length > 0 && (
         <div className="card">
           <LocationEditor
             listingId={listing.id}
-            location={location}
+            location={shown.location}
             communes={communes}
+            published={published}
           />
         </div>
       )}
 
-      {editable ? (
+      {editors ? (
         <>
           <div className="card">
             <ServicesEditor
               listingId={listing.id}
               catalogue={catalogue}
-              initial={listing.services}
+              initial={shown.services}
+              published={published}
             />
           </div>
           <div className="card">
-            <DetailsForm listing={listing} categories={categories} />
+            <DetailsForm
+              listing={shown}
+              categories={categories}
+              published={published}
+            />
           </div>
         </>
       ) : (

@@ -19,6 +19,7 @@ import type {
 } from '../database/database.types';
 import { ListingsService } from '../listings/listings.service';
 import type { OwnListing } from '../listings/listings.service';
+import { readStoredChanges } from '../listings/revisions';
 
 /** Long enough to explain, short enough to read on a phone. */
 export const MAX_REASON_LENGTH = 500;
@@ -32,6 +33,8 @@ export interface QueuedListing {
   locationType: LocationType | null;
   submittedAt: Date;
   pendingPhotos: number;
+  /** A published listing whose professional proposed a change (ADR-008). */
+  pendingRevision: boolean;
 }
 
 export interface ModerationPhoto {
@@ -50,6 +53,8 @@ export interface LogEntry {
   toStatus: PublicationStatus | null;
   reason: string | null;
   mediaId: string | null;
+  /** Set when the line is about a change of a published listing. */
+  revisionId: string | null;
   actor: { name: string; role: UserRole };
   at: Date;
 }
@@ -126,20 +131,47 @@ export class ModerationService {
           .whereRef('media.establishment_id', '=', 'establishments.id')
           .where('media.status', '=', 'PENDING')
           .as('pending_photos'),
+        eb
+          .exists(
+            eb
+              .selectFrom('establishment_revisions')
+              .select('establishment_revisions.id')
+              .whereRef(
+                'establishment_revisions.establishment_id',
+                '=',
+                'establishments.id',
+              )
+              .where('establishment_revisions.status', '=', 'PENDING'),
+          )
+          .as('pending_revision'),
       ])
-      // Sent for validation, or published with an image to check (its icon).
+      // Sent for validation, or published with something to check: an image
+      // (its icon) or a change proposed by its professional.
       .where((eb) =>
         eb.or([
           eb('establishments.publication_status', '=', 'PENDING'),
           eb.and([
             eb('establishments.publication_status', '=', 'PUBLISHED'),
-            eb.exists(
-              eb
-                .selectFrom('media')
-                .select('media.id')
-                .whereRef('media.establishment_id', '=', 'establishments.id')
-                .where('media.status', '=', 'PENDING'),
-            ),
+            eb.or([
+              eb.exists(
+                eb
+                  .selectFrom('media')
+                  .select('media.id')
+                  .whereRef('media.establishment_id', '=', 'establishments.id')
+                  .where('media.status', '=', 'PENDING'),
+              ),
+              eb.exists(
+                eb
+                  .selectFrom('establishment_revisions')
+                  .select('establishment_revisions.id')
+                  .whereRef(
+                    'establishment_revisions.establishment_id',
+                    '=',
+                    'establishments.id',
+                  )
+                  .where('establishment_revisions.status', '=', 'PENDING'),
+              ),
+            ]),
           ]),
         ]),
       )
@@ -154,6 +186,7 @@ export class ModerationService {
       locationType: row.location_type,
       submittedAt: row.submitted_at as Date,
       pendingPhotos: Number(row.pending_photos),
+      pendingRevision: Boolean(row.pending_revision),
     }));
   }
 
@@ -190,6 +223,7 @@ export class ModerationService {
           'moderation_log.to_status',
           'moderation_log.reason',
           'moderation_log.media_id',
+          'moderation_log.revision_id',
           'moderation_log.created_at',
           'users.full_name',
           'users.role',
@@ -220,6 +254,7 @@ export class ModerationService {
         toStatus: entry.to_status,
         reason: entry.reason,
         mediaId: entry.media_id,
+        revisionId: entry.revision_id,
         actor: { name: entry.full_name, role: entry.role },
         at: entry.created_at,
       })),
@@ -293,6 +328,89 @@ export class ModerationService {
           from_status: 'PENDING',
           to_status: decision.to,
           reason: decision.reason,
+        })
+        .execute();
+    });
+  }
+
+  /**
+   * The change proposed for a published listing becomes its public content
+   * (ADR-008, ADR-010: administrator only, checked on the route). Its parts
+   * are checked again: the catalogue may have changed since it was proposed.
+   */
+  async approveRevision(
+    actorId: string,
+    id: string,
+  ): Promise<ModerationListing> {
+    await this.decideRevision(actorId, id, null);
+    return this.get(id);
+  }
+
+  /** The listing stays as it is; the professional reads the reason. */
+  async rejectRevision(
+    actorId: string,
+    id: string,
+    reason: string,
+  ): Promise<ModerationListing> {
+    await this.decideRevision(actorId, id, reason);
+    return this.get(id);
+  }
+
+  private async decideRevision(
+    actorId: string,
+    id: string,
+    reason: string | null,
+  ): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      // The listing first, as the professional's changes do: no deadlock.
+      const listing = await trx
+        .selectFrom('establishments')
+        .select('publication_status')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!listing) {
+        throw new NotFoundException({ message: 'Fiche introuvable.' });
+      }
+      const revision = await trx
+        .selectFrom('establishment_revisions')
+        .select(['id', 'proposed_changes'])
+        .where('establishment_id', '=', id)
+        .where('status', '=', 'PENDING')
+        .forUpdate()
+        .executeTakeFirst();
+      if (!revision || listing.publication_status !== 'PUBLISHED') {
+        throw invalidState(
+          "Aucune modification n'attend de décision sur cette fiche : elle a été retirée ou déjà décidée.",
+        );
+      }
+      if (reason === null) {
+        await this.listings.applyRevision(
+          trx,
+          id,
+          readStoredChanges(revision.proposed_changes),
+        );
+      }
+      await trx
+        .updateTable('establishment_revisions')
+        .set({
+          status: reason === null ? 'APPROVED' : 'REJECTED',
+          rejection_reason: reason,
+          reviewed_by_id: actorId,
+          decided_at: sql<Date>`now()`,
+        })
+        .where('id', '=', revision.id)
+        .execute();
+      await trx
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          revision_id: revision.id,
+          actor_id: actorId,
+          action: reason === null ? 'APPROVE' : 'REJECT',
+          from_status: 'PUBLISHED',
+          to_status: 'PUBLISHED',
+          reason,
         })
         .execute();
     });

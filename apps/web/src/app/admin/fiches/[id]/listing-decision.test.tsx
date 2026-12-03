@@ -77,3 +77,39 @@ describe("ListingDecision", () => {
     expect(refresh).toHaveBeenCalled();
   });
 });
+
+describe("ListingDecision on a proposed change", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("confirm", () => true);
+    render(<ListingDecision listingId="l1" kind="revision" />);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("approves or refuses the change, not the listing", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Valider les modifications" }),
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/v1/admin/listings/l1/revision/approve",
+    );
+
+    fireEvent.change(screen.getByLabelText("Motif du refus"), {
+      target: { value: "Ce n'est pas le bon numéro." },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Refuser les modifications" }),
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(fetchMock.mock.calls[1][0]).toBe(
+      "/api/v1/admin/listings/l1/revision/reject",
+    );
+  });
+});

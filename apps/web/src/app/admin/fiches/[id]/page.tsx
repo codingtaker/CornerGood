@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
   ACTION_LABELS,
+  changedParts,
   formatDate,
   LOCATION_LABELS,
   SOURCE_LABELS,
+  REVISION_ACTION_LABELS,
   STATUS_LABELS,
   type ModerationListing,
 } from "@/lib/listings";
@@ -13,6 +15,7 @@ import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
 import { AccessDenied } from "../../access-denied";
 import { ListingDecision } from "./listing-decision";
 import { PhotoReview } from "./photo-review";
+import { RevisionComparison } from "./revision-comparison";
 
 export const metadata: Metadata = { title: "Examen d'une fiche · CornerGood" };
 
@@ -42,6 +45,10 @@ export default async function ReviewPage({
   const location = listing.location;
   const pending = listing.status === "PENDING";
   const photosDecidable = pending || listing.status === "PUBLISHED";
+  const revision =
+    listing.status === "PUBLISHED" && listing.revision?.status === "PENDING"
+      ? listing.revision
+      : null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-8">
@@ -72,8 +79,36 @@ export default async function ReviewPage({
         )}
       </div>
 
+      {revision && (
+        <section className="card flex flex-col gap-3 border-2 border-warn">
+          <div>
+            <h2 className="text-lg font-semibold">Modifications proposées</h2>
+            <p className="text-sm text-muted">
+              Le professionnel a modifié{" "}
+              {changedParts(revision.proposed).join(", ")} le{" "}
+              {formatDate(revision.createdAt)}. La fiche publique reste
+              inchangée jusqu&apos;à la décision.
+            </p>
+          </div>
+          <RevisionComparison listing={listing} proposed={revision.proposed} />
+          {user.role === "ADMIN" ? (
+            <ListingDecision listingId={listing.id} kind="revision" />
+          ) : (
+            <p
+              role="status"
+              className="rounded-2xl bg-foreground/5 px-3 py-2 opacity-90"
+            >
+              La validation ou le refus des modifications revient à
+              l&apos;administrateur.
+            </p>
+          )}
+        </section>
+      )}
+
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Informations</h2>
+        <h2 className="text-lg font-semibold">
+          {revision ? "Informations publiques actuelles" : "Informations"}
+        </h2>
         {listing.description ? (
           <p className="whitespace-pre-line">{listing.description}</p>
         ) : (
@@ -165,7 +200,9 @@ export default async function ReviewPage({
           {listing.log.map((entry) => (
             <li key={entry.id} className="border-l-2 border-line pl-3 text-sm">
               <span className="font-medium">
-                {ACTION_LABELS[entry.action] ?? entry.action}
+                {(entry.revisionId
+                  ? REVISION_ACTION_LABELS[entry.action]
+                  : ACTION_LABELS[entry.action]) ?? entry.action}
               </span>{" "}
               · {formatDate(entry.at)} · {entry.actor.name}
               {entry.reason && (

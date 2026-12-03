@@ -48,6 +48,11 @@ export default async function ModerationQueuePage() {
                 className="flex flex-col gap-1 card focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span className="font-semibold">{listing.name}</span>
+                {listing.pendingRevision && (
+                  <span className="self-start rounded-full bg-warn-bg px-2 py-0.5 text-xs font-medium text-warn">
+                    Modification proposée
+                  </span>
+                )}
                 <span className="text-sm text-muted">
                   {listing.category}
                   {listing.commune && ` · ${listing.commune}`}
@@ -55,7 +60,8 @@ export default async function ModerationQueuePage() {
                     ` · ${LOCATION_LABELS[listing.locationType]}`}
                 </span>
                 <span className="text-sm text-muted">
-                  Envoyée le {formatDate(listing.submittedAt)}
+                  {listing.pendingRevision ? "Modifiée le " : "Envoyée le "}
+                  {formatDate(listing.submittedAt)}
                   {listing.pendingPhotos > 0 &&
                     ` · ${listing.pendingPhotos} photo${listing.pendingPhotos > 1 ? "s" : ""} à vérifier`}
                 </span>

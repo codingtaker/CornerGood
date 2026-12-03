@@ -133,4 +133,14 @@ export class ListingsController {
   ): Promise<{ listing: OwnListing }> {
     return { listing: await this.listings.submit(user.id, id) };
   }
+
+  /** Withdraws the change waiting for validation (ADR-008). */
+  @Post(':id/revision/cancel')
+  @HttpCode(200)
+  async cancelRevision(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string,
+  ): Promise<{ listing: OwnListing }> {
+    return { listing: await this.listings.cancelRevision(user.id, id) };
+  }
 }
