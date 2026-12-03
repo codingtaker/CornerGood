@@ -32,6 +32,10 @@ export interface OwnListingSummary {
   name: string;
   status: string;
   category: OwnCategory;
+  /** The icon beside its name: null (its category's), "photo", "art:<key>". */
+  avatar: string | null;
+  /** Its cover photo, if any, shown when avatar is "photo". */
+  coverPhotoId: string | null;
 }
 
 export interface OwnListing {
@@ -43,6 +47,9 @@ export interface OwnListing {
   entityType: EntityType;
   /** With what draws its icon (CategoryArt). */
   category: OwnCategory;
+  /** The icon beside its name: null (its category's), "photo", "art:<key>". */
+  avatar: string | null;
+  coverPhotoId: string | null;
   description: string | null;
   phone: string | null;
   whatsapp: string | null;
@@ -168,6 +175,8 @@ export interface PublicListing {
   openingHours: OpeningHours | null;
   services: ListedService[];
   verificationStatus: string;
+  /** The icon beside its name: null (its category's), "photo", "art:<key>". */
+  avatar: string | null;
   publishedAt: string | null;
   updatedAt: string;
   location: {

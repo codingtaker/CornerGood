@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CategoryArt } from "@/components/category-art";
+import { ListingIcon } from "@/components/listing-icon";
 import { Icon, type IconName } from "@/components/icon";
 import type { OwnListingSummary } from "@/lib/listings";
 import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
@@ -56,9 +56,14 @@ export default async function ProPage() {
                   href={`/pro/fiches/${listing.id}`}
                   className="card flex items-center gap-3 p-3"
                 >
-                  <CategoryArt
-                    slug={listing.category.slug}
-                    parentSlug={listing.category.parentSlug}
+                  <ListingIcon
+                    avatar={listing.avatar}
+                    category={listing.category}
+                    photoUrl={
+                      listing.coverPhotoId
+                        ? `/api/v1/pro/listings/${listing.id}/media/${listing.coverPhotoId}`
+                        : null
+                    }
                     size={44}
                   />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">

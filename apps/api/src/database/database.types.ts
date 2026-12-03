@@ -148,6 +148,8 @@ export interface EstablishmentsTable {
   whatsapp: string | null;
   email: string | null;
   opening_hours: Json | null;
+  /** NULL, 'photo' or 'art:<key>' (migration 0011). */
+  avatar: string | null;
   publication_status: Generated<PublicationStatus>;
   verification_status: Generated<VerificationStatus>;
   published_at: Timestamp | null;

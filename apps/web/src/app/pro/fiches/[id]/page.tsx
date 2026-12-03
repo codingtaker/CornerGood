@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { CategoryArt } from "@/components/category-art";
 import { Icon, type IconName } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -16,6 +15,7 @@ import {
 import { apiFetch, getCurrentUser } from "@/lib/session";
 import { OpeningHoursTable, ServicesList } from "../../../listing-extras";
 import { StatusBadge } from "../../status-badge";
+import { AvatarPicker } from "./avatar-picker";
 import { DetailsForm } from "./details-form";
 import { ServicesEditor } from "./services-editor";
 import { LocationEditor } from "./location-editor";
@@ -93,10 +93,15 @@ export default async function OwnListingPage({
       />
 
       <section className="card flex items-center gap-3">
-        <CategoryArt
-          slug={listing.category.slug}
-          parentSlug={listing.category.parentSlug}
-          size={56}
+        <AvatarPicker
+          listingId={listing.id}
+          avatar={listing.avatar}
+          category={listing.category}
+          photoUrl={
+            listing.coverPhotoId
+              ? `/api/v1/pro/listings/${listing.id}/media/${listing.coverPhotoId}`
+              : null
+          }
         />
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <h1 className="w-full truncate text-lg font-semibold">

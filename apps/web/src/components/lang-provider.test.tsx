@@ -25,6 +25,7 @@ const result: SearchResult = {
   distanceMeters: 1234,
   coverPhotoUrl: null,
   verificationStatus: "VERIFIED",
+  avatar: null,
 };
 
 describe("language of the screens", () => {

@@ -522,6 +522,63 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
         .orderBy('created_at')
         .execute();
 
+    it('lets the owner choose the icon beside the name, in any state', async () => {
+      // Complete, so that it may be published below.
+      const id = await draft(details());
+      const avatar = (body: object, as = cookie) =>
+        http()
+          .put(`/api/v1/pro/listings/${id}/avatar`)
+          .set('Cookie', as)
+          .send(body);
+      // Automatic at first: the drawing of its category.
+      const own = await http()
+        .get('/api/v1/pro/listings')
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(
+        (own.body as { listings: { id: string }[] }).listings.find(
+          (listing) => listing.id === id,
+        ),
+      ).toMatchObject({ avatar: null, coverPhotoId: null });
+
+      const chosen = await avatar({ avatar: 'art:fruit' }).expect(200);
+      expect(chosen.body).toMatchObject({ listing: { avatar: 'art:fruit' } });
+      await avatar({ avatar: 'art:unicorn' }).expect(400);
+      await avatar({ avatar: 'photo' }, otherCookie).expect(404);
+
+      // A photo first, then the photo as the icon.
+      const refused = await avatar({ avatar: 'photo' }).expect(400);
+      expect(refused.body).toMatchObject({
+        fields: { avatar: expect.any(String) },
+      });
+      const { id: photoId } = await db
+        .insertInto('media')
+        .values({
+          establishment_id: id,
+          storage_key: `test/${id}.webp`,
+          mime_type: 'image/webp',
+          size_bytes: 12,
+          is_cover: true,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      const photo = await avatar({ avatar: 'photo' }).expect(200);
+      expect(photo.body).toMatchObject({
+        listing: { avatar: 'photo', coverPhotoId: photoId },
+      });
+
+      // Still possible once published, and back to automatic.
+      await db
+        .updateTable('establishments')
+        .set({ publication_status: 'PUBLISHED', published_at: new Date() })
+        .where('id', '=', id)
+        .execute();
+      const back = await avatar({ avatar: null }).expect(200);
+      expect(back.body).toMatchObject({
+        listing: { status: 'PUBLISHED', avatar: null },
+      });
+    });
+
     it('names what is missing, then sends the completed draft, with its log line', async () => {
       const id = await draft();
       const refused = await submit(id).expect(422);

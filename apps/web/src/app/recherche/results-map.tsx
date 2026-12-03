@@ -5,7 +5,7 @@ import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import {
   ART_KEYS,
-  artFor,
+  avatarArt,
   artSvg,
   type ArtKey,
 } from "@/components/category-art";
@@ -50,7 +50,7 @@ function card(result: SearchResult, ui: UiText): HTMLElement {
   art.className =
     "mb-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-cream";
   art.innerHTML = artSvg(
-    artFor(result.category.slug, result.category.parentSlug),
+    avatarArt(result.avatar, result.category.slug, result.category.parentSlug),
     44,
   );
   const name = document.createElement("strong");

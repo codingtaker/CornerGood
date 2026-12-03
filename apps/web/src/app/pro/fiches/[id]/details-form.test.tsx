@@ -31,6 +31,8 @@ const listing: OwnListing = {
   openingHours: null,
   services: [],
   rejection: null,
+  avatar: null,
+  coverPhotoId: null,
   location: null,
 };
 

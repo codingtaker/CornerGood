@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CategoryArt } from "@/components/category-art";
+import { ArtDrawing, avatarArt, CategoryArt } from "@/components/category-art";
 import { Icon } from "@/components/icon";
 import type { SearchResult } from "@/lib/search";
 import { categoryName } from "@/lib/ui-text";
@@ -45,9 +45,12 @@ export function ResultCard({
           />
         ) : (
           <div className="flex aspect-[16/10] w-full items-center justify-center rounded-xl bg-cream">
-            <CategoryArt
-              slug={result.category.slug}
-              parentSlug={result.category.parentSlug}
+            <ArtDrawing
+              art={avatarArt(
+                result.avatar,
+                result.category.slug,
+                result.category.parentSlug,
+              )}
               size={96}
             />
           </div>

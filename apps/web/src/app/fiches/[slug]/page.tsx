@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { CategoryArt } from "@/components/category-art";
+import { ListingIcon } from "@/components/listing-icon";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { API_URL } from "@/lib/api-url";
@@ -164,7 +165,17 @@ export default async function PublicListingPage({
         )}
 
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-xl leading-snug font-semibold">{listing.name}</h1>
+          <div className="flex items-center gap-3">
+            <ListingIcon
+              avatar={listing.avatar}
+              category={{ slug: listing.category.slug, parentSlug }}
+              photoUrl={cover ? photo(cover.id) : null}
+              size={44}
+            />
+            <h1 className="min-w-0 flex-1 text-xl leading-snug font-semibold">
+              {listing.name}
+            </h1>
+          </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted">
             <span className="flex items-center gap-1.5">
               <CategoryArt

@@ -35,6 +35,8 @@ export interface PublicListing {
   openingHours: OpeningHours | null;
   services: ListedService[];
   verificationStatus: VerificationStatus;
+  /** The icon beside its name: NULL (its category's), 'photo', 'art:<key>'. */
+  avatar: string | null;
   publishedAt: Date | null;
   updatedAt: Date;
   location: {
@@ -89,6 +91,7 @@ export class PublicListingsService {
         'establishments.email',
         'establishments.opening_hours',
         'establishments.verification_status',
+        'establishments.avatar',
         'establishments.published_at',
         'establishments.updated_at',
         'categories.slug as category_slug',
@@ -153,6 +156,7 @@ export class PublicListingsService {
       openingHours: (listing.opening_hours as OpeningHours | null) ?? null,
       services: await loadServices(this.db, listing.id),
       verificationStatus: listing.verification_status,
+      avatar: listing.avatar,
       publishedAt: listing.published_at,
       updatedAt: listing.updated_at,
       location: location

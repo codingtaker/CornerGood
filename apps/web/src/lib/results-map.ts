@@ -1,4 +1,4 @@
-import { artFor } from "@/components/category-art";
+import { avatarArt } from "@/components/category-art";
 import { circle } from "./map-shapes";
 import { fr, type UiText } from "./ui-text";
 import {
@@ -77,7 +77,11 @@ export function toFeatures(results: SearchResult[]): {
     // art: the drawing of its category, the marker of a fixed place.
     const properties = {
       slug: result.slug,
-      art: artFor(result.category.slug, result.category.parentSlug),
+      art: avatarArt(
+        result.avatar,
+        result.category.slug,
+        result.category.parentSlug,
+      ),
     };
     if (result.locationType === "HOME_BASED") {
       sectors.push({

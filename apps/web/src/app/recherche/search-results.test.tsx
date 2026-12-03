@@ -17,6 +17,7 @@ function result(overrides: Partial<SearchResult> = {}): SearchResult {
     distanceMeters: 644,
     coverPhotoUrl: "/api/v1/listings/atelier-kossi/photos/p1",
     verificationStatus: "VERIFIED",
+    avatar: null,
     ...overrides,
   };
 }
@@ -49,6 +50,7 @@ describe("SearchResults", () => {
             distanceMeters: null,
             coverPhotoUrl: null,
             verificationStatus: "UNVERIFIED",
+            avatar: null,
           }),
         ],
         meta: { page: 1, limit: 20, total: 2 },

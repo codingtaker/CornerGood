@@ -24,6 +24,7 @@ import type {
   ListingDetailsInput,
   ListingServiceInput,
 } from './listing-input';
+import type { ListingAvatar } from './avatar';
 import type { OpeningHours } from './opening-hours';
 import { missingForSubmission } from './submission';
 
@@ -49,11 +50,23 @@ export interface OwnCategory {
   parentSlug: string | null;
 }
 
+/** The listing's cover photo, if any (not a refused one). */
+const coverPhoto = sql<string | null>`(
+  SELECT m.id FROM media m
+  WHERE m.establishment_id = establishments.id
+    AND m.is_cover AND m.status <> 'REJECTED'
+  LIMIT 1
+)`.as('cover_photo_id');
+
 export interface ListingSummary {
   id: string;
   name: string;
   status: PublicationStatus;
   category: OwnCategory;
+  /** The icon beside its name: NULL (its category's), 'photo', 'art:<key>'. */
+  avatar: string | null;
+  /** Its cover photo, if it has one, to show when avatar is 'photo'. */
+  coverPhotoId: string | null;
 }
 
 export interface OwnListing extends ListingSummary {
@@ -190,6 +203,8 @@ export class ListingsService {
         'establishments.id',
         'establishments.name',
         'establishments.publication_status',
+        'establishments.avatar',
+        coverPhoto,
         'categories.id as category_id',
         'categories.name as category_name',
         'categories.slug as category_slug',
@@ -208,6 +223,8 @@ export class ListingsService {
         slug: row.category_slug,
         parentSlug: row.parent_slug,
       },
+      avatar: row.avatar,
+      coverPhotoId: row.cover_photo_id,
     }));
   }
 
@@ -342,6 +359,47 @@ export class ListingsService {
    * Replaces the services of a draft, chosen in the catalogue of its
    * category; a rejected listing becomes a draft again, as for its details.
    */
+  /**
+   * Changes the icon beside the listing's name, whatever its state: a
+   * drawing changes nothing the public relies on, and a photo is shown only
+   * once a moderator approved it.
+   */
+  async setAvatar(
+    userId: string,
+    id: string,
+    avatar: ListingAvatar,
+  ): Promise<OwnListing> {
+    await this.db.transaction().execute(async (trx) => {
+      const listing = await this.lockOwn(trx, userId, id);
+      if (listing.status === 'ARCHIVED') {
+        throw new ConflictException({
+          message:
+            'Cette fiche ne peut pas être modifiée dans son état actuel.',
+        });
+      }
+      if (avatar === 'photo') {
+        const photo = await trx
+          .selectFrom('media')
+          .select('id')
+          .where('establishment_id', '=', id)
+          .where('status', '!=', 'REJECTED')
+          .executeTakeFirst();
+        if (!photo) {
+          throw badField(
+            'avatar',
+            "Ajoutez d'abord une photo pour l'utiliser comme icône.",
+          );
+        }
+      }
+      await trx
+        .updateTable('establishments')
+        .set({ avatar })
+        .where('id', '=', id)
+        .execute();
+    });
+    return this.load(id, userId);
+  }
+
   async replaceServices(
     userId: string,
     id: string,
@@ -649,6 +707,8 @@ export class ListingsService {
         'establishments.whatsapp',
         'establishments.email',
         'establishments.opening_hours',
+        'establishments.avatar',
+        coverPhoto,
         'categories.id as category_id',
         'categories.name as category_name',
         'categories.slug as category_slug',
@@ -719,6 +779,8 @@ export class ListingsService {
         slug: listing.category_slug,
         parentSlug: listing.parent_slug,
       },
+      avatar: listing.avatar,
+      coverPhotoId: listing.cover_photo_id,
       description: listing.description,
       phone: listing.phone,
       whatsapp: listing.whatsapp,
