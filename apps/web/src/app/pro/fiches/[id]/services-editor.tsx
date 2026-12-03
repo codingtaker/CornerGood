@@ -17,10 +17,13 @@ export function ServicesEditor({
   listingId,
   catalogue,
   initial,
+  published = false,
 }: {
   listingId: string;
   catalogue: CatalogueService[];
   initial: ListedService[];
+  /** A published listing: the change waits for the administrator. */
+  published?: boolean;
 }) {
   const router = useRouter();
   const [ticked, setTicked] = useState<Record<string, string>>(() =>
@@ -132,7 +135,9 @@ export function ServicesEditor({
       )}
       {saved && (
         <p role="status" className="notice-success">
-          Services enregistrés.
+          {published
+            ? "Envoyé pour validation. Le public voit vos anciens services en attendant."
+            : "Services enregistrés."}
         </p>
       )}
       <button
@@ -141,7 +146,11 @@ export function ServicesEditor({
         disabled={pending}
         className="btn-secondary"
       >
-        {pending ? "Enregistrement…" : "Enregistrer les services"}
+        {pending
+          ? "Envoi…"
+          : published
+            ? "Envoyer les services pour validation"
+            : "Enregistrer les services"}
       </button>
     </section>
   );

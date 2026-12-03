@@ -25,6 +25,7 @@ import {
   readListingLocation,
   readListingServices,
 } from './listing-input';
+import { readListingAvatar } from './avatar';
 import { ListingsService } from './listings.service';
 import type { ListingSummary, OwnListing } from './listings.service';
 
@@ -99,6 +100,17 @@ export class ListingsController {
     };
   }
 
+  /** Changes the icon beside the listing's name, in any state. */
+  @Put(':id/avatar')
+  async setAvatar(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: OwnListing }> {
+    const avatar = read(readListingAvatar, body);
+    return { listing: await this.listings.setAvatar(user.id, id, avatar) };
+  }
+
   /** Replaces the services of a draft, chosen in its category's catalogue. */
   @Put(':id/services')
   async replaceServices(
@@ -120,5 +132,15 @@ export class ListingsController {
     @Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string,
   ): Promise<{ listing: OwnListing }> {
     return { listing: await this.listings.submit(user.id, id) };
+  }
+
+  /** Withdraws the change waiting for validation (ADR-008). */
+  @Post(':id/revision/cancel')
+  @HttpCode(200)
+  async cancelRevision(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string,
+  ): Promise<{ listing: OwnListing }> {
+    return { listing: await this.listings.cancelRevision(user.id, id) };
   }
 }

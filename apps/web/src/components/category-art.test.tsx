@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   ART_KEYS,
+  ART_LABELS,
   CATEGORY_ART,
+  avatarArt,
   CategoryArt,
   artFor,
   artSvg,
@@ -26,6 +28,32 @@ const parses = (svg: string) =>
   new DOMParser()
     .parseFromString(svg, "image/svg+xml")
     .getElementsByTagName("parsererror").length === 0;
+
+/** The drawings the API lets a listing take as its icon. */
+function apiArtKeys(): string[] {
+  const file = readFileSync(
+    join(__dirname, "../../../api/src/listings/avatar.ts"),
+    "utf8",
+  );
+  const list = /ART_KEYS = \[([^\]]*)\]/.exec(file)?.[1] ?? "";
+  return [...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+}
+
+describe("the icon of a listing", () => {
+  it("offers the drawings the API accepts, each with its name", () => {
+    expect(apiArtKeys()).toEqual(ART_KEYS);
+    for (const key of ART_KEYS) expect(ART_LABELS[key], key).toBeTruthy();
+  });
+
+  it("is the chosen drawing, else the category's", () => {
+    expect(avatarArt("art:fruit", "commerce")).toBe("fruit");
+    expect(avatarArt(null, "maquis", "restauration")).toBe("restaurant");
+    // No photo to show: the category's drawing stands in.
+    expect(avatarArt("photo", "commerce")).toBe("shop");
+    // A drawing removed since: never a broken icon.
+    expect(avatarArt("art:unicorn", "reparation")).toBe("repair");
+  });
+});
 
 describe("category drawings", () => {
   it("give every first-level category its own drawing", () => {

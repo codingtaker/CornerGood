@@ -32,6 +32,18 @@ export interface OwnListingSummary {
   name: string;
   status: string;
   category: OwnCategory;
+  /** The icon beside its name: null (its category's), "photo", "art:<key>". */
+  avatar: string | null;
+  /** Its cover photo, if any, shown when avatar is "photo". */
+  coverPhotoId: string | null;
+  /** The image imported for its icon, shown when avatar is "image". */
+  iconImage: OwnIconImage | null;
+}
+
+export interface OwnIconImage {
+  id: string;
+  status: string;
+  rejectionReason: string | null;
 }
 
 export interface OwnListing {
@@ -43,6 +55,10 @@ export interface OwnListing {
   entityType: EntityType;
   /** With what draws its icon (CategoryArt). */
   category: OwnCategory;
+  /** The icon beside its name: null (its category's), "photo", "art:<key>". */
+  avatar: string | null;
+  coverPhotoId: string | null;
+  iconImage: OwnIconImage | null;
   description: string | null;
   phone: string | null;
   whatsapp: string | null;
@@ -51,21 +67,73 @@ export interface OwnListing {
   services: ListedService[];
   /** Why the listing was refused, until it is sent again. */
   rejection: { reason: string; at: string } | null;
-  location: {
-    type: LocationType;
-    visibility: "PUBLIC" | "APPROXIMATE";
-    commune: { id: string; name: string };
-    point: { lat: number; lng: number } | null;
-    accuracyM: number | null;
-    capturedAt: string | null;
-    source: "DEVICE_GPS" | "MANUAL_PIN" | "ADMIN" | null;
-    addressHint: string | null;
-    servedCommunes: { id: string; name: string }[];
-  } | null;
+  location: OwnLocation | null;
+  /** The last change proposed once published (ADR-008), unless withdrawn. */
+  revision: OwnRevision | null;
+}
+
+export interface OwnLocation {
+  type: LocationType;
+  visibility: "PUBLIC" | "APPROXIMATE";
+  commune: { id: string; name: string };
+  point: { lat: number; lng: number } | null;
+  accuracyM: number | null;
+  capturedAt: string | null;
+  source: "DEVICE_GPS" | "MANUAL_PIN" | "ADMIN" | null;
+  addressHint: string | null;
+  servedCommunes: { id: string; name: string }[];
+}
+
+/** Only the parts the professional changed are there. */
+export interface ProposedChanges {
+  details?: {
+    category: OwnCategory;
+    name: string;
+    description: string | null;
+    phone: string | null;
+    whatsapp: string | null;
+    email: string | null;
+    openingHours: OpeningHours | null;
+  };
+  location?: OwnLocation;
+  services?: ListedService[];
+}
+
+export interface OwnRevision {
+  id: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+  decidedAt: string | null;
+  rejectionReason: string | null;
+  proposed: ProposedChanges;
+}
+
+/** The listing as it will be once the proposed change is approved. */
+export function withProposed(listing: OwnListing): OwnListing {
+  const revision = listing.revision;
+  if (!revision || revision.status !== "PENDING") return listing;
+  const { details, location, services } = revision.proposed;
+  return {
+    ...listing,
+    ...(details ?? {}),
+    location: location ?? listing.location,
+    services: services ?? listing.services,
+  };
+}
+
+/** The parts of a change, in words. */
+export function changedParts(proposed: ProposedChanges): string[] {
+  return [
+    proposed.details && "les informations",
+    proposed.location && "l'emplacement",
+    proposed.services && "les services",
+  ].filter((part): part is string => Boolean(part));
 }
 
 export interface OwnPhoto {
   id: string;
+  /** For moderators: a photo of the gallery, or the image of the icon. */
+  kind?: "PHOTO" | "ICON";
   status: string;
   isCover: boolean;
   /** Why a moderator refused it. */
@@ -109,6 +177,8 @@ export interface QueuedListing {
   locationType: LocationType | null;
   submittedAt: string;
   pendingPhotos: number;
+  /** A published listing whose professional proposed a change. */
+  pendingRevision?: boolean;
 }
 
 export interface LogEntry {
@@ -118,6 +188,8 @@ export interface LogEntry {
   toStatus: string | null;
   reason: string | null;
   mediaId: string | null;
+  /** Set when the line is about a change of a published listing. */
+  revisionId?: string | null;
   actor: { name: string; role: string };
   at: string;
 }
@@ -138,6 +210,13 @@ export const ACTION_LABELS: Record<string, string> = {
   APPROVE_MEDIA: "Photo validée",
   REJECT_MEDIA: "Photo refusée",
   ARCHIVE: "Archivée",
+};
+
+/** The same actions, about a change of a published listing. */
+export const REVISION_ACTION_LABELS: Record<string, string> = {
+  SUBMIT: "Modification proposée",
+  APPROVE: "Modification validée",
+  REJECT: "Modification refusée",
 };
 
 export const SOURCE_LABELS: Record<string, string> = {
@@ -168,6 +247,8 @@ export interface PublicListing {
   openingHours: OpeningHours | null;
   services: ListedService[];
   verificationStatus: string;
+  /** The icon beside its name: null (its category's), "photo", "art:<key>". */
+  avatar: string | null;
   publishedAt: string | null;
   updatedAt: string;
   location: {
@@ -180,6 +261,8 @@ export interface PublicListing {
     servedCommunes: { slug: string; name: string }[];
   } | null;
   photos: { id: string; isCover: boolean }[];
+  /** The approved image of its icon, shown when avatar is "image". */
+  iconImageId: string | null;
 }
 
 /** Days of the opening hours, Monday first. */

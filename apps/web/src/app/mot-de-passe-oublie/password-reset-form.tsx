@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { PasswordInput } from "@/components/password-input";
 import { requestSmsCode } from "@/lib/sms-code";
 
 type Field = "phone" | "code" | "password";
@@ -169,9 +170,8 @@ export function PasswordResetForm() {
       </label>
       <label className="flex flex-col gap-1">
         <span className="font-medium">Nouveau mot de passe</span>
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           autoComplete="new-password"
           required
           aria-invalid={fieldErrors.password ? true : undefined}

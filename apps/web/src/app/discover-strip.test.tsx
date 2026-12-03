@@ -20,6 +20,7 @@ const result = {
   distanceMeters: null,
   coverPhotoUrl: null,
   verificationStatus: "UNVERIFIED",
+  avatar: null,
 };
 
 describe("to discover", () => {

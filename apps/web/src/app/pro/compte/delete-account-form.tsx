@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { PasswordInput } from "@/components/password-input";
 
 /** Asks for the password, then a clear confirmation, before deleting. */
 export function DeleteAccountForm() {
@@ -48,12 +49,10 @@ export function DeleteAccountForm() {
     >
       <label className="flex flex-col gap-1">
         <span className="font-medium">Votre mot de passe</span>
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           autoComplete="current-password"
           required
-          className="field"
         />
       </label>
       <label className="flex items-start gap-2">

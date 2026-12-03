@@ -16,6 +16,8 @@ import type {
   LocationVisibility,
   PositionSource,
   PublicationStatus,
+  MediaStatus,
+  RevisionStatus,
 } from '../database/database.types';
 import { TerritoryService } from '../territory/territory.service';
 import type {
@@ -24,6 +26,12 @@ import type {
   ListingDetailsInput,
   ListingServiceInput,
 } from './listing-input';
+import type { ListingAvatar } from './avatar';
+import {
+  readStoredChanges,
+  storedChanges,
+  type ProposedChanges,
+} from './revisions';
 import type { OpeningHours } from './opening-hours';
 import { missingForSubmission } from './submission';
 
@@ -49,11 +57,53 @@ export interface OwnCategory {
   parentSlug: string | null;
 }
 
+/** The listing's cover photo, if any (not a refused one). */
+const coverPhoto = sql<string | null>`(
+  SELECT m.id FROM media m
+  WHERE m.establishment_id = establishments.id
+    AND m.is_cover AND m.status <> 'REJECTED'
+  LIMIT 1
+)`.as('cover_photo_id');
+
+/** The image imported for its icon, if any (media of kind ICON). */
+const iconImage = (column: 'id' | 'status' | 'rejection_reason') =>
+  sql<string | null>`(
+    SELECT m.${sql.ref(column)} FROM media m
+    WHERE m.establishment_id = establishments.id AND m.kind = 'ICON'
+  )`.as(`icon_${column}`);
+
 export interface ListingSummary {
   id: string;
   name: string;
   status: PublicationStatus;
   category: OwnCategory;
+  /** The icon beside its name: NULL (its category's), 'photo', 'art:<key>'. */
+  avatar: string | null;
+  /** Its cover photo, if it has one, to show when avatar is 'photo'. */
+  coverPhotoId: string | null;
+  /** The image imported for its icon, to show when avatar is 'image'. */
+  iconImage: OwnIconImage | null;
+}
+
+export interface OwnIconImage {
+  id: string;
+  status: MediaStatus;
+  /** Why a moderator refused it. */
+  rejectionReason: string | null;
+}
+
+function ownIconImage(row: {
+  icon_id: string | null;
+  icon_status: string | null;
+  icon_rejection_reason: string | null;
+}): OwnIconImage | null {
+  return row.icon_id
+    ? {
+        id: row.icon_id,
+        status: row.icon_status as MediaStatus,
+        rejectionReason: row.icon_rejection_reason,
+      }
+    : null;
 }
 
 export interface OwnListing extends ListingSummary {
@@ -69,18 +119,47 @@ export interface OwnListing extends ListingSummary {
   services: ListedService[];
   /** Why the listing was refused, until it is sent again (UC20). */
   rejection: { reason: string; at: Date } | null;
-  location: {
-    type: LocationType;
-    visibility: LocationVisibility;
-    commune: { id: string; name: string };
-    /** Exact, for the owner only; public pages use public_locations. */
-    point: { lat: number; lng: number } | null;
-    accuracyM: number | null;
-    capturedAt: Date | null;
-    source: PositionSource | null;
-    addressHint: string | null;
-    servedCommunes: { id: string; name: string }[];
-  } | null;
+  location: OwnLocation | null;
+  /**
+   * Its last change sent while published (ADR-008): waiting, approved or
+   * refused; none once cancelled.
+   */
+  revision: OwnRevision | null;
+}
+
+export interface OwnLocation {
+  type: LocationType;
+  visibility: LocationVisibility;
+  commune: { id: string; name: string };
+  /** Exact, for the owner only; public pages use public_locations. */
+  point: { lat: number; lng: number } | null;
+  accuracyM: number | null;
+  capturedAt: Date | null;
+  source: PositionSource | null;
+  addressHint: string | null;
+  servedCommunes: { id: string; name: string }[];
+}
+
+export interface OwnRevision {
+  id: string;
+  status: RevisionStatus;
+  createdAt: Date;
+  decidedAt: Date | null;
+  rejectionReason: string | null;
+  /** The parts it changes, shown like the listing; absent parts stay. */
+  proposed: {
+    details?: {
+      category: OwnCategory;
+      name: string;
+      description: string | null;
+      phone: string | null;
+      whatsapp: string | null;
+      email: string | null;
+      openingHours: OpeningHours | null;
+    };
+    location?: OwnLocation;
+    services?: ListedService[];
+  };
 }
 
 export interface ListedService {
@@ -167,6 +246,28 @@ async function logReopening(
     .execute();
 }
 
+/** Drafts and refused listings change directly; published ones by revision. */
+function assertEditable(status: PublicationStatus): void {
+  if (status !== 'DRAFT' && status !== 'REJECTED') {
+    throw new ConflictException({
+      message: 'Cette fiche ne peut pas être modifiée dans son état actuel.',
+    });
+  }
+}
+
+/** The first-level category of a category: itself, or its parent. */
+async function rootOf(
+  trx: Transaction<Database>,
+  categoryId: string,
+): Promise<string | null> {
+  const row = await trx
+    .selectFrom('categories')
+    .select(sql<string>`coalesce(parent_id, id)`.as('root'))
+    .where('id', '=', categoryId)
+    .executeTakeFirst();
+  return row?.root ?? null;
+}
+
 function badField(field: string, message: string): BadRequestException {
   return new BadRequestException({
     message: 'Vérifiez les champs indiqués.',
@@ -190,6 +291,11 @@ export class ListingsService {
         'establishments.id',
         'establishments.name',
         'establishments.publication_status',
+        'establishments.avatar',
+        coverPhoto,
+        iconImage('id'),
+        iconImage('status'),
+        iconImage('rejection_reason'),
         'categories.id as category_id',
         'categories.name as category_name',
         'categories.slug as category_slug',
@@ -208,6 +314,9 @@ export class ListingsService {
         slug: row.category_slug,
         parentSlug: row.parent_slug,
       },
+      avatar: row.avatar,
+      coverPhotoId: row.cover_photo_id,
+      iconImage: ownIconImage(row),
     }));
   }
 
@@ -295,52 +404,230 @@ export class ListingsService {
   ): Promise<OwnListing> {
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
-      if (listing.status !== 'DRAFT' && listing.status !== 'REJECTED') {
-        throw new ConflictException({
-          message:
-            'Cette fiche ne peut pas être modifiée dans son état actuel.',
-        });
-      }
       await this.checkCategory(trx, input.categoryId, listing.entityType);
-      await trx
-        .updateTable('establishments')
-        .set({
-          category_id: input.categoryId,
-          name: input.name,
-          description: input.description,
-          phone: input.phone,
-          whatsapp: input.whatsapp,
-          email: input.email,
-          opening_hours: hoursColumn(input.openingHours),
-          publication_status: 'DRAFT',
-          // Never published yet, so no public address depends on it.
-          ...(input.name === listing.name
-            ? {}
-            : { slug: listingSlug(input.name) }),
-        })
-        .where('id', '=', id)
-        .execute();
-      if (input.categoryId !== listing.categoryId) {
-        // The catalogue depends on the category: the old ticks no longer apply.
-        await trx
-          .deleteFrom('establishment_services')
-          .where('establishment_id', '=', id)
-          .where('service_id', 'not in', (eb) =>
-            eb
-              .selectFrom('services')
-              .select('id')
-              .where('category_id', '=', rootCategory(input.categoryId)),
-          )
-          .execute();
+      if (listing.status === 'PUBLISHED') {
+        await this.propose(trx, userId, id, listing, { details: input });
+        return;
       }
+      assertEditable(listing.status);
+      await this.writeDetails(trx, id, listing, input, { draft: true });
       if (listing.status === 'REJECTED') await logReopening(trx, userId, id);
     });
     return this.getOwn(userId, id);
   }
 
   /**
+   * Writes the details. A draft keeps its address in step with its name; a
+   * published listing keeps its address, which may have been shared.
+   */
+  private async writeDetails(
+    trx: Transaction<Database>,
+    id: string,
+    current: { name: string; categoryId: string },
+    input: ListingDetailsInput,
+    { draft }: { draft: boolean },
+  ): Promise<void> {
+    await trx
+      .updateTable('establishments')
+      .set({
+        category_id: input.categoryId,
+        name: input.name,
+        description: input.description,
+        phone: input.phone,
+        whatsapp: input.whatsapp,
+        email: input.email,
+        opening_hours: hoursColumn(input.openingHours),
+        ...(draft ? { publication_status: 'DRAFT' as const } : {}),
+        ...(draft && input.name !== current.name
+          ? { slug: listingSlug(input.name) }
+          : {}),
+      })
+      .where('id', '=', id)
+      .execute();
+    if (input.categoryId !== current.categoryId) {
+      // The catalogue depends on the category: the old ticks no longer apply.
+      await trx
+        .deleteFrom('establishment_services')
+        .where('establishment_id', '=', id)
+        .where('service_id', 'not in', (eb) =>
+          eb
+            .selectFrom('services')
+            .select('id')
+            .where('category_id', '=', rootCategory(input.categoryId)),
+        )
+        .execute();
+    }
+  }
+
+  /**
+   * Adds a part to the change waiting for the administrator (ADR-008),
+   * opening one if none waits, with its line in the log. The listing stays
+   * public as it is.
+   */
+  private async propose(
+    trx: Transaction<Database>,
+    userId: string,
+    id: string,
+    listing: { categoryId: string },
+    part: ProposedChanges,
+  ): Promise<void> {
+    const pending = await trx
+      .selectFrom('establishment_revisions')
+      .select(['id', 'proposed_changes'])
+      .where('establishment_id', '=', id)
+      .where('status', '=', 'PENDING')
+      .forUpdate()
+      .executeTakeFirst();
+    const before = pending ? readStoredChanges(pending.proposed_changes) : {};
+    const changes: ProposedChanges = { ...before, ...part };
+    const category = changes.details?.categoryId ?? listing.categoryId;
+    if (part.details && before.services) {
+      // Services follow the category: those of another one are dropped.
+      const previous = before.details?.categoryId ?? listing.categoryId;
+      if ((await rootOf(trx, previous)) !== (await rootOf(trx, category))) {
+        delete changes.services;
+      }
+    }
+    if (part.services) await this.checkServices(trx, category, part.services);
+
+    if (pending) {
+      await trx
+        .updateTable('establishment_revisions')
+        .set({ proposed_changes: storedChanges(changes) })
+        .where('id', '=', pending.id)
+        .execute();
+      return;
+    }
+    const revision = await trx
+      .insertInto('establishment_revisions')
+      .values({
+        establishment_id: id,
+        submitted_by_id: userId,
+        proposed_changes: storedChanges(changes),
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .insertInto('moderation_log')
+      .values({
+        establishment_id: id,
+        revision_id: revision.id,
+        actor_id: userId,
+        action: 'SUBMIT',
+        from_status: 'PUBLISHED',
+        to_status: 'PUBLISHED',
+      })
+      .execute();
+  }
+
+  /** Withdraws the change waiting for the administrator. */
+  async cancelRevision(userId: string, id: string): Promise<OwnListing> {
+    await this.db.transaction().execute(async (trx) => {
+      await this.lockOwn(trx, userId, id);
+      const cancelled = await trx
+        .updateTable('establishment_revisions')
+        .set({ status: 'CANCELLED', decided_at: sql<Date>`now()` })
+        .where('establishment_id', '=', id)
+        .where('status', '=', 'PENDING')
+        .returning('id')
+        .executeTakeFirst();
+      if (!cancelled) {
+        throw new NotFoundException({
+          message: 'Aucune modification en attente pour cette fiche.',
+        });
+      }
+    });
+    return this.getOwn(userId, id);
+  }
+
+  /**
+   * Applies an approved change to the published listing, checked again: the
+   * catalogue or the categories may have changed while it waited. The
+   * caller holds the listing's lock (moderation).
+   */
+  async applyRevision(
+    trx: Transaction<Database>,
+    id: string,
+    changes: ProposedChanges,
+  ): Promise<void> {
+    const listing = await trx
+      .selectFrom('establishments')
+      .select([
+        'name',
+        'category_id as categoryId',
+        'entity_type as entityType',
+      ])
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+    if (changes.details) {
+      await this.checkCategory(
+        trx,
+        changes.details.categoryId,
+        listing.entityType,
+      );
+      await this.writeDetails(trx, id, listing, changes.details, {
+        draft: false,
+      });
+    }
+    if (changes.location) {
+      await this.checkLocation(changes.location);
+      await this.writeLocation(trx, id, changes.location);
+    }
+    if (changes.services) {
+      const category = changes.details?.categoryId ?? listing.categoryId;
+      await this.checkServices(trx, category, changes.services);
+      await this.writeServices(trx, id, changes.services);
+    }
+  }
+
+  /**
+   * Changes the icon beside the listing's name, whatever its state: a
+   * drawing changes nothing the public relies on, and a photo is shown only
+   * once a moderator approved it.
+   */
+  async setAvatar(
+    userId: string,
+    id: string,
+    avatar: ListingAvatar,
+  ): Promise<OwnListing> {
+    await this.db.transaction().execute(async (trx) => {
+      const listing = await this.lockOwn(trx, userId, id);
+      if (listing.status === 'ARCHIVED') {
+        throw new ConflictException({
+          message:
+            'Cette fiche ne peut pas être modifiée dans son état actuel.',
+        });
+      }
+      if (avatar === 'photo' || avatar === 'image') {
+        const media = await trx
+          .selectFrom('media')
+          .select('id')
+          .where('establishment_id', '=', id)
+          .where('kind', '=', avatar === 'photo' ? 'PHOTO' : 'ICON')
+          .where('status', '!=', 'REJECTED')
+          .executeTakeFirst();
+        if (!media) {
+          throw badField(
+            'avatar',
+            avatar === 'photo'
+              ? "Ajoutez d'abord une photo pour l'utiliser comme icône."
+              : "Importez d'abord une image pour l'utiliser comme icône.",
+          );
+        }
+      }
+      await trx
+        .updateTable('establishments')
+        .set({ avatar })
+        .where('id', '=', id)
+        .execute();
+    });
+    return this.load(id, userId);
+  }
+
+  /**
    * Replaces the services of a draft, chosen in the catalogue of its
    * category; a rejected listing becomes a draft again, as for its details.
+   * Those of a published listing wait for the administrator (ADR-008).
    */
   async replaceServices(
     userId: string,
@@ -349,45 +636,13 @@ export class ListingsService {
   ): Promise<OwnListing> {
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
-      if (listing.status !== 'DRAFT' && listing.status !== 'REJECTED') {
-        throw new ConflictException({
-          message:
-            'Cette fiche ne peut pas être modifiée dans son état actuel.',
-        });
+      if (listing.status === 'PUBLISHED') {
+        await this.propose(trx, userId, id, listing, { services });
+        return;
       }
-      const ids = services.map((service) => service.serviceId);
-      const known =
-        ids.length === 0
-          ? []
-          : await trx
-              .selectFrom('services')
-              .select('id')
-              .where('id', 'in', ids)
-              .where('category_id', '=', rootCategory(listing.categoryId))
-              .where('is_active', '=', true)
-              .execute();
-      if (known.length !== ids.length) {
-        throw badField(
-          'services',
-          "Un service choisi n'existe pas pour la catégorie de cette fiche.",
-        );
-      }
-      await trx
-        .deleteFrom('establishment_services')
-        .where('establishment_id', '=', id)
-        .execute();
-      if (services.length > 0) {
-        await trx
-          .insertInto('establishment_services')
-          .values(
-            services.map((service) => ({
-              establishment_id: id,
-              service_id: service.serviceId,
-              details: service.details,
-            })),
-          )
-          .execute();
-      }
+      assertEditable(listing.status);
+      await this.checkServices(trx, listing.categoryId, services);
+      await this.writeServices(trx, id, services);
       if (listing.status === 'REJECTED') {
         await trx
           .updateTable('establishments')
@@ -414,24 +669,12 @@ export class ListingsService {
     await this.checkLocation(location);
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
-      if (listing.status !== 'DRAFT' && listing.status !== 'REJECTED') {
-        throw new ConflictException({
-          message:
-            'Cette fiche ne peut pas être modifiée dans son état actuel.',
-        });
+      if (listing.status === 'PUBLISHED') {
+        await this.propose(trx, userId, id, listing, { location });
+        return;
       }
-      const saved = await trx
-        .updateTable('locations')
-        .set(locationColumns(location))
-        .where('establishment_id', '=', id)
-        .where('is_primary', '=', true)
-        .returning('id')
-        .executeTakeFirstOrThrow();
-      await trx
-        .deleteFrom('location_served_communes')
-        .where('location_id', '=', saved.id)
-        .execute();
-      await this.saveServedCommunes(trx, saved.id, location);
+      assertEditable(listing.status);
+      await this.writeLocation(trx, id, location);
       if (listing.status === 'REJECTED') {
         await trx
           .updateTable('establishments')
@@ -442,6 +685,71 @@ export class ListingsService {
       }
     });
     return this.getOwn(userId, id);
+  }
+
+  private async writeLocation(
+    trx: Transaction<Database>,
+    id: string,
+    location: DraftLocationInput,
+  ): Promise<void> {
+    const saved = await trx
+      .updateTable('locations')
+      .set(locationColumns(location))
+      .where('establishment_id', '=', id)
+      .where('is_primary', '=', true)
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .deleteFrom('location_served_communes')
+      .where('location_id', '=', saved.id)
+      .execute();
+    await this.saveServedCommunes(trx, saved.id, location);
+  }
+
+  /** Active services of the catalogue of the category (ADR-006, ADR-065). */
+  private async checkServices(
+    trx: Transaction<Database>,
+    categoryId: string,
+    services: ListingServiceInput[],
+  ): Promise<void> {
+    const ids = services.map((service) => service.serviceId);
+    if (ids.length === 0) return;
+    const known = await trx
+      .selectFrom('services')
+      .select('id')
+      .where('id', 'in', ids)
+      .where('category_id', '=', rootCategory(categoryId))
+      .where('is_active', '=', true)
+      .execute();
+    if (known.length !== ids.length) {
+      throw badField(
+        'services',
+        "Un service choisi n'existe pas pour la catégorie de cette fiche.",
+      );
+    }
+  }
+
+  private async writeServices(
+    trx: Transaction<Database>,
+    id: string,
+    services: ListingServiceInput[],
+  ): Promise<void> {
+    await trx
+      .deleteFrom('establishment_services')
+      .where('establishment_id', '=', id)
+      .execute();
+    if (services.length > 0) {
+      await trx
+        .insertInto('establishment_services')
+        .values(
+          services.map((service) => ({
+            establishment_id: id,
+            service_id: service.serviceId,
+            details: service.details,
+          })),
+        )
+        .execute();
+    }
   }
 
   /** Communes that exist, and a point in or near Grand Lomé. */
@@ -649,6 +957,11 @@ export class ListingsService {
         'establishments.whatsapp',
         'establishments.email',
         'establishments.opening_hours',
+        'establishments.avatar',
+        coverPhoto,
+        iconImage('id'),
+        iconImage('status'),
+        iconImage('rejection_reason'),
         'categories.id as category_id',
         'categories.name as category_name',
         'categories.slug as category_slug',
@@ -703,6 +1016,8 @@ export class ListingsService {
       .select(['action', 'reason', 'created_at'])
       .where('establishment_id', '=', id)
       .where('action', 'in', ['REJECT', 'SUBMIT'])
+      // A refused change of a published listing is told by its revision.
+      .where('revision_id', 'is', null)
       .orderBy('created_at', 'desc')
       .limit(1)
       .executeTakeFirst();
@@ -719,6 +1034,9 @@ export class ListingsService {
         slug: listing.category_slug,
         parentSlug: listing.parent_slug,
       },
+      avatar: listing.avatar,
+      coverPhotoId: listing.cover_photo_id,
+      iconImage: ownIconImage(listing),
       description: listing.description,
       phone: listing.phone,
       whatsapp: listing.whatsapp,
@@ -745,6 +1063,108 @@ export class ListingsService {
             servedCommunes: served,
           }
         : null,
+      revision: await this.loadRevision(id),
+    };
+  }
+
+  /** The last revision, with its parts shown like the listing. */
+  private async loadRevision(id: string): Promise<OwnRevision | null> {
+    const row = await this.db
+      .selectFrom('establishment_revisions')
+      .select([
+        'id',
+        'status',
+        'proposed_changes',
+        'rejection_reason',
+        'created_at',
+        'decided_at',
+      ])
+      .where('establishment_id', '=', id)
+      .orderBy('created_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    if (!row || row.status === 'CANCELLED') return null;
+    const changes = readStoredChanges(row.proposed_changes);
+    const proposed: OwnRevision['proposed'] = {};
+
+    if (changes.details) {
+      const { categoryId, ...details } = changes.details;
+      const category = await this.db
+        .selectFrom('categories')
+        .leftJoin('categories as parent', 'parent.id', 'categories.parent_id')
+        .select([
+          'categories.id',
+          'categories.name',
+          'categories.slug',
+          'parent.slug as parent_slug',
+        ])
+        .where('categories.id', '=', categoryId)
+        .executeTakeFirst();
+      proposed.details = {
+        ...details,
+        category: {
+          id: categoryId,
+          name: category?.name ?? '',
+          slug: category?.slug ?? '',
+          parentSlug: category?.parent_slug ?? null,
+        },
+      };
+    }
+
+    if (changes.location) {
+      const location = changes.location;
+      const ids = [location.communeId, ...location.servedCommuneIds];
+      const communes = await this.db
+        .selectFrom('communes')
+        .select(['id', 'name', 'slug'])
+        .where('id', 'in', ids)
+        .orderBy('slug')
+        .execute();
+      const named = (communeId: string) => ({
+        id: communeId,
+        name: communes.find((c) => c.id === communeId)?.name ?? '',
+      });
+      proposed.location = {
+        type: location.type,
+        visibility: VISIBILITY[location.type],
+        commune: named(location.communeId),
+        point: location.point,
+        accuracyM: location.point ? location.accuracyM : null,
+        capturedAt: location.point ? location.capturedAt : null,
+        source: location.point ? location.source : null,
+        addressHint: location.addressHint,
+        servedCommunes: communes
+          .filter((c) => location.servedCommuneIds.includes(c.id))
+          .map((c) => ({ id: c.id, name: c.name })),
+      };
+    }
+
+    if (changes.services) {
+      const ids = changes.services.map((service) => service.serviceId);
+      const names =
+        ids.length === 0
+          ? []
+          : await this.db
+              .selectFrom('services')
+              .select(['id', 'name'])
+              .where('id', 'in', ids)
+              .execute();
+      proposed.services = changes.services
+        .map((service) => ({
+          id: service.serviceId,
+          name: names.find((n) => n.id === service.serviceId)?.name ?? '',
+          details: service.details,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    }
+
+    return {
+      id: row.id,
+      status: row.status,
+      createdAt: row.created_at,
+      decidedAt: row.decided_at,
+      rejectionReason: row.rejection_reason,
+      proposed,
     };
   }
 }

@@ -62,6 +62,8 @@ export interface SearchResult {
   distanceMeters: number | null;
   coverPhotoUrl: string | null;
   verificationStatus: VerificationStatus;
+  /** The icon beside its name: NULL (its category's), 'photo', 'art:<key>'. */
+  avatar: string | null;
 }
 
 export interface SearchPage {
@@ -86,6 +88,7 @@ interface Row {
   distance: number | null;
   cover_id: string | null;
   verification_status: VerificationStatus;
+  avatar: string | null;
   matched_services: string[];
   total: string;
 }
@@ -244,7 +247,7 @@ export class SearchService {
     const offset = (query.page - 1) * query.limit;
     const { rows } = await sql<Row>`
       SELECT
-        e.id, e.slug, e.name, e.entity_type, e.verification_status,
+        e.id, e.slug, e.name, e.entity_type, e.verification_status, e.avatar,
         c.slug AS category_slug, c.name AS category_name,
         pc.slug AS parent_slug, ${openNow} AS open_now,
         co.slug AS commune_slug, co.name AS commune_name,
@@ -296,6 +299,7 @@ export class SearchService {
           ? `/api/v1/listings/${row.slug}/photos/${row.cover_id}`
           : null,
         verificationStatus: row.verification_status,
+        avatar: row.avatar,
       })),
       meta: {
         page: query.page,

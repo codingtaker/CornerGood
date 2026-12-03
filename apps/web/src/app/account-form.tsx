@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { PasswordInput } from "@/components/password-input";
 import { requestSmsCode } from "@/lib/sms-code";
 
 type Field = "fullName" | "phone" | "email" | "password" | "code";
@@ -108,48 +109,49 @@ export function AccountForm({ mode, next }: AccountFormProps) {
       {fields.map((field) => (
         <label key={field} className="flex flex-col gap-1">
           <span className="font-medium">{LABELS[field]}</span>
-          <input
-            name={field}
-            type={
-              field === "password"
-                ? "password"
-                : field === "phone"
+          {field === "password" ? (
+            <PasswordInput
+              name="password"
+              autoComplete={
+                mode === "register" ? "new-password" : "current-password"
+              }
+              required
+              aria-invalid={fieldErrors.password ? true : undefined}
+            />
+          ) : (
+            <input
+              name={field}
+              type={
+                field === "phone" ? "tel" : field === "email" ? "email" : "text"
+              }
+              inputMode={
+                field === "phone"
                   ? "tel"
-                  : field === "email"
-                    ? "email"
-                    : "text"
-            }
-            inputMode={
-              field === "phone"
-                ? "tel"
-                : field === "code"
-                  ? "numeric"
-                  : undefined
-            }
-            placeholder={
-              field === "phone"
-                ? "90 12 34 56"
-                : field === "code"
-                  ? "6 chiffres"
-                  : undefined
-            }
-            autoComplete={
-              field === "password"
-                ? mode === "register"
-                  ? "new-password"
-                  : "current-password"
-                : field === "fullName"
+                  : field === "code"
+                    ? "numeric"
+                    : undefined
+              }
+              placeholder={
+                field === "phone"
+                  ? "90 12 34 56"
+                  : field === "code"
+                    ? "6 chiffres"
+                    : undefined
+              }
+              autoComplete={
+                field === "fullName"
                   ? "name"
                   : field === "phone"
                     ? "tel"
                     : field === "code"
                       ? "one-time-code"
                       : "email"
-            }
-            required={field !== "email"}
-            aria-invalid={fieldErrors[field] ? true : undefined}
-            className="field"
-          />
+              }
+              required={field !== "email"}
+              aria-invalid={fieldErrors[field] ? true : undefined}
+              className="field"
+            />
+          )}
           {fieldErrors[field] && (
             <span className="text-sm text-danger">{fieldErrors[field]}</span>
           )}

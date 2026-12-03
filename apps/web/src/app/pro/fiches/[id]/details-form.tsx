@@ -15,9 +15,12 @@ const field = "field";
 export function DetailsForm({
   listing,
   categories,
+  published = false,
 }: {
   listing: OwnListing;
   categories: Category[];
+  /** A published listing: the change waits for the administrator. */
+  published?: boolean;
 }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -176,20 +179,49 @@ export function DetailsForm({
       )}
       {saved && (
         <p role="status" className="notice-success">
-          Modifications enregistrées.
+          {published
+            ? "Envoyé pour validation. Le public voit votre fiche actuelle en attendant."
+            : "Modifications enregistrées."}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending !== null}
-        className="btn-secondary"
-      >
-        {pending === "save" ? "Enregistrement…" : "Enregistrer"}
-      </button>
+      {published ? (
+        <button
+          type="submit"
+          disabled={pending !== null}
+          className="btn-primary"
+        >
+          {pending === "save" ? "Envoi…" : "Envoyer pour validation"}
+        </button>
+      ) : (
+        <>
+          <button
+            type="submit"
+            disabled={pending !== null}
+            className="btn-secondary"
+          >
+            {pending === "save" ? "Enregistrement…" : "Enregistrer"}
+          </button>
+          <DraftSend pending={pending} onSend={() => void run("send")} />
+        </>
+      )}
+    </form>
+  );
+}
+
+/** Sending a draft for its first validation. */
+function DraftSend({
+  pending,
+  onSend,
+}: {
+  pending: "save" | "send" | null;
+  onSend: () => void;
+}) {
+  return (
+    <>
       <button
         type="button"
-        onClick={() => void run("send")}
+        onClick={onSend}
         disabled={pending !== null}
         className="btn-primary"
       >
@@ -199,6 +231,6 @@ export function DetailsForm({
         Après l&apos;envoi, la fiche et ses photos ne peuvent plus être
         modifiées jusqu&apos;à la décision.
       </p>
-    </form>
+    </>
   );
 }

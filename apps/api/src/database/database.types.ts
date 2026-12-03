@@ -148,6 +148,8 @@ export interface EstablishmentsTable {
   whatsapp: string | null;
   email: string | null;
   opening_hours: Json | null;
+  /** NULL, 'photo' or 'art:<key>' (migration 0011). */
+  avatar: string | null;
   publication_status: Generated<PublicationStatus>;
   verification_status: Generated<VerificationStatus>;
   published_at: Timestamp | null;
@@ -195,6 +197,8 @@ export interface EstablishmentServicesTable {
   details: string | null;
 }
 
+export type MediaKind = 'PHOTO' | 'ICON';
+
 export interface MediaTable {
   id: Generated<string>;
   establishment_id: string;
@@ -204,6 +208,8 @@ export interface MediaTable {
   status: Generated<MediaStatus>;
   display_order: Generated<number>;
   is_cover: Generated<boolean>;
+  /** PHOTO (the gallery) or ICON (the imported icon, migration 0011). */
+  kind: Generated<MediaKind>;
   /** Required when REJECTED, NULL otherwise (migration 0008). */
   rejection_reason: string | null;
   captured_at: Timestamp | null;

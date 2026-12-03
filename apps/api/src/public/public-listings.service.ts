@@ -35,6 +35,8 @@ export interface PublicListing {
   openingHours: OpeningHours | null;
   services: ListedService[];
   verificationStatus: VerificationStatus;
+  /** The icon beside its name: NULL (its category's), 'photo', 'art:<key>'. */
+  avatar: string | null;
   publishedAt: Date | null;
   updatedAt: Date;
   location: {
@@ -51,6 +53,8 @@ export interface PublicListing {
   } | null;
   /** Approved photos only (ADR-019), the cover first. */
   photos: { id: string; isCover: boolean }[];
+  /** The approved image of its icon, shown when avatar is 'image'. */
+  iconImageId: string | null;
 }
 
 /** Slugs are made by listingSlug(): lowercase letters, digits and dashes. */
@@ -89,6 +93,7 @@ export class PublicListingsService {
         'establishments.email',
         'establishments.opening_hours',
         'establishments.verification_status',
+        'establishments.avatar',
         'establishments.published_at',
         'establishments.updated_at',
         'categories.slug as category_slug',
@@ -118,7 +123,7 @@ export class PublicListingsService {
         .executeTakeFirst(),
       this.db
         .selectFrom('media')
-        .select(['id', 'is_cover'])
+        .select(['id', 'is_cover', 'kind'])
         .where('establishment_id', '=', listing.id)
         .where('status', '=', 'APPROVED')
         .orderBy('is_cover', 'desc')
@@ -153,6 +158,7 @@ export class PublicListingsService {
       openingHours: (listing.opening_hours as OpeningHours | null) ?? null,
       services: await loadServices(this.db, listing.id),
       verificationStatus: listing.verification_status,
+      avatar: listing.avatar,
       publishedAt: listing.published_at,
       updatedAt: listing.updated_at,
       location: location
@@ -172,10 +178,10 @@ export class PublicListingsService {
           }
         : null,
       // The cover may be awaiting a decision: then the first approved one leads.
-      photos: photos.map((photo, index) => ({
-        id: photo.id,
-        isCover: index === 0,
-      })),
+      photos: photos
+        .filter((photo) => photo.kind === 'PHOTO')
+        .map((photo, index) => ({ id: photo.id, isCover: index === 0 })),
+      iconImageId: photos.find((photo) => photo.kind === 'ICON')?.id ?? null,
     };
   }
 

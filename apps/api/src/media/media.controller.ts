@@ -37,6 +37,7 @@ import { tooManyAttemptsMessage } from '../auth/throttle';
 import { ThrottleService } from '../auth/throttle.service';
 import { MediaService } from './media.service';
 import type { OwnPhoto } from './media.service';
+import type { OwnIconImage } from '../listings/listings.service';
 import { MAX_PHOTO_BYTES } from './photo-processor';
 
 const Uuid = () => new ParseUUIDPipe({ errorHttpStatusCode: 404 });
@@ -106,6 +107,26 @@ export class MediaController {
   ): Promise<{ photo: OwnPhoto }> {
     if (!file) throw new BadRequestException();
     return { photo: await this.media.add(user.id, id, file.buffer) };
+  }
+
+  /** The image of the listing's icon, which becomes its icon. */
+  @Post('icon')
+  @HttpCode(200)
+  @UseGuards(UploadThrottleGuard)
+  @UseFilters(UploadErrorFilter)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 0, parts: 1 },
+    }),
+  )
+  async setIcon(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<{ icon: OwnIconImage }> {
+    if (!file) throw new BadRequestException();
+    return { icon: await this.media.setIcon(user.id, id, file.buffer) };
   }
 
   @Get()

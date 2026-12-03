@@ -79,8 +79,11 @@ describe('sameOriginJson', () => {
     };
     const origin = 'http://localhost:3000';
 
-    it('lets the web app send a photo', () => {
+    it('lets the web app send a photo, or the image of the icon', () => {
       expect(run('POST', { ...multipart, origin }, path).status).toBe('next');
+      expect(run('POST', { ...multipart, origin }, `${path}/icon`).status).toBe(
+        'next',
+      );
     });
 
     it('requires the Origin, and refuses another site', () => {
@@ -91,12 +94,14 @@ describe('sameOriginJson', () => {
       ).toBe(403);
     });
 
-    it.each(['/api/v1/auth/login', `${path}/x`, '/api/v1/pro/listings'])(
-      'keeps %s JSON only',
-      (other) => {
-        expect(run('POST', { ...multipart, origin }, other).status).toBe(415);
-      },
-    );
+    it.each([
+      '/api/v1/auth/login',
+      `${path}/x`,
+      `${path}/icon/x`,
+      '/api/v1/pro/listings',
+    ])('keeps %s JSON only', (other) => {
+      expect(run('POST', { ...multipart, origin }, other).status).toBe(415);
+    });
   });
 
   it('leaves reads alone', () => {

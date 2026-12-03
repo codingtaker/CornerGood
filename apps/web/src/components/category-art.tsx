@@ -149,10 +149,88 @@ const ART = {
 <rect x="28" y="38" width="8" height="12" fill="${W}" ${line}/>
 <rect x="20" y="35" width="5" height="5" fill="${L}" ${stroke(2)}/>
 <rect x="39" y="35" width="5" height="5" fill="${L}" ${stroke(2)}/>`,
+  fruit: `
+<circle cx="25" cy="28" r="8" fill="${O}" ${line}/>
+<circle cx="39" cy="27" r="8" fill="${L}" ${line}/>
+<path d="M39 19c0-3 2-6 5-7" fill="none" ${line}/>
+<path d="M25 20c2-4 7-6 10-4c-2 4-6 6-10 4Z" fill="${W}" ${line}/>
+<path d="M12 34H52L47 50H17Z" fill="${B}" ${line}/>
+<path d="M16 40H48M18 45H46" stroke="${R}" stroke-width="2"/>`,
+  scissors: `
+<path d="M24 39L42 13" stroke="${B}" stroke-width="6" stroke-linecap="round"/>
+<path d="M40 39L22 13" stroke="${B}" stroke-width="6" stroke-linecap="round"/>
+<path d="M24 39L42 13M40 39L22 13" stroke="${L}" stroke-width="2" stroke-linecap="round"/>
+<circle cx="21" cy="45" r="6.5" fill="${O}" ${line}/>
+<circle cx="43" cy="45" r="6.5" fill="${O}" ${line}/>
+<circle cx="21" cy="45" r="2.5" fill="${C}"/>
+<circle cx="43" cy="45" r="2.5" fill="${C}"/>
+<circle cx="32" cy="27" r="2" fill="${C}" ${stroke(1.5)}/>`,
+  phone: `
+<rect x="21" y="11" width="22" height="42" rx="4" fill="${O}" ${line}/>
+<rect x="25" y="17" width="14" height="27" rx="1.5" fill="${W}" ${stroke(2)}/>
+<path d="M28 23H36M28 28H34M28 33H36" stroke="${L}" stroke-width="2" stroke-linecap="round"/>
+<circle cx="32" cy="48.5" r="1.8" fill="${B}"/>`,
+  car: `
+<path d="M16 38L20 26a3 3 0 0 1 3-2h18a3 3 0 0 1 3 2l4 12Z" fill="${O}" ${line}/>
+<path d="M23 28h18l2 8H21Z" fill="${W}" ${stroke(2)}/>
+<path d="M32 28v8" ${stroke(2)}/>
+<rect x="11" y="37" width="42" height="9" rx="3" fill="${O}" ${line}/>
+<circle cx="20" cy="46" r="5" fill="${W}" stroke="${B}" stroke-width="3"/>
+<circle cx="44" cy="46" r="5" fill="${W}" stroke="${B}" stroke-width="3"/>
+<path d="M14 41h3M47 41h3" stroke="${L}" stroke-width="2.5" stroke-linecap="round"/>`,
+  bread: `
+<path d="M11 41c0-11 9-17 21-17s21 6 21 17v3a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3Z" fill="${L}" ${line}/>
+<path d="M21 31l4 7M30 29l4 7M39 31l4 7" stroke="${O}" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M11 42H53" stroke="${R}" stroke-width="2"/>`,
 } as const;
 
 export type ArtKey = keyof typeof ART;
 export const ART_KEYS = Object.keys(ART) as ArtKey[];
+
+/** The name of each drawing, for the icon picker of the professionals. */
+export const ART_LABELS: Record<ArtKey, string> = {
+  shop: "Boutique",
+  restaurant: "Restaurant",
+  craft: "Artisanat",
+  repair: "Réparation",
+  briefcase: "Services",
+  moto: "Moto",
+  school: "Formation",
+  medicine: "Santé",
+  bag: "Sac",
+  schoolhouse: "École",
+  hospital: "Centre de santé",
+  market: "Marché",
+  library: "Bibliothèque",
+  football: "Sport",
+  drum: "Culture",
+  people: "Association",
+  townhall: "Service public",
+  worship: "Lieu de culte",
+  house: "Maison",
+  fruit: "Fruits et légumes",
+  scissors: "Coiffure",
+  phone: "Téléphone",
+  car: "Voiture",
+  bread: "Boulangerie",
+};
+
+export function isArtKey(value: string): value is ArtKey {
+  return Object.hasOwn(ART, value);
+}
+
+/**
+ * The drawing of a listing: the one its professional chose ('art:<key>'),
+ * else its category's (avatar NULL, or 'photo' when no photo can be shown).
+ */
+export function avatarArt(
+  avatar: string | null | undefined,
+  slug: string,
+  parentSlug?: string | null,
+): ArtKey {
+  const chosen = avatar?.startsWith("art:") ? avatar.slice(4) : null;
+  return chosen && isArtKey(chosen) ? chosen : artFor(slug, parentSlug);
+}
 
 /** The drawing of each first-level category (seed-data/categories.ts). */
 export const CATEGORY_ART: Record<string, ArtKey> = {
@@ -202,9 +280,7 @@ export function artSvg(key: ArtKey, size = 64): string {
 export function CategoryArt({
   slug,
   parentSlug,
-  size = 56,
-  label,
-  className,
+  ...rest
 }: {
   slug: string;
   parentSlug?: string | null;
@@ -212,7 +288,21 @@ export function CategoryArt({
   label?: string;
   className?: string;
 }) {
-  const key = artFor(slug, parentSlug);
+  return <ArtDrawing art={artFor(slug, parentSlug)} {...rest} />;
+}
+
+/** One drawing, by its key. */
+export function ArtDrawing({
+  art: key,
+  size = 56,
+  label,
+  className,
+}: {
+  art: ArtKey;
+  size?: number;
+  label?: string;
+  className?: string;
+}) {
   return (
     <svg
       width={size}

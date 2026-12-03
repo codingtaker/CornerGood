@@ -75,6 +75,31 @@ export class ModerationController {
     return { listing: await this.moderation.reject(user.id, id, reason) };
   }
 
+  /** The change proposed for a published listing becomes public (ADR-008). */
+  @Post('listings/:id/revision/approve')
+  @HttpCode(200)
+  @Roles('ADMIN')
+  async approveRevision(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+  ): Promise<{ listing: ModerationListing }> {
+    return { listing: await this.moderation.approveRevision(user.id, id) };
+  }
+
+  @Post('listings/:id/revision/reject')
+  @HttpCode(200)
+  @Roles('ADMIN')
+  async rejectRevision(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const reason = readReason(body);
+    return {
+      listing: await this.moderation.rejectRevision(user.id, id, reason),
+    };
+  }
+
   /** Not cached (no-store on every answer): this photo may not be public. */
   @Get('media/:id')
   @Header('Content-Disposition', 'inline')

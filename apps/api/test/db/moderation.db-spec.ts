@@ -143,7 +143,10 @@ describeWithDatabase('back-office (S4)', () => {
     return id;
   }
 
-  async function photo(listingId: string): Promise<string> {
+  async function photo(
+    listingId: string,
+    kind: 'PHOTO' | 'ICON' = 'PHOTO',
+  ): Promise<string> {
     const key = newMediaKey(listingId);
     await storage.put(key, Buffer.from('RIFF....WEBP'));
     const { id } = await db
@@ -153,6 +156,7 @@ describeWithDatabase('back-office (S4)', () => {
         storage_key: key,
         mime_type: 'image/webp',
         size_bytes: 12,
+        kind,
       })
       .returning('id')
       .executeTakeFirstOrThrow();
@@ -486,6 +490,218 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('changes to a published listing (ADR-008, ADR-023)', () => {
+    const pro_ = (method: 'patch' | 'put' | 'post', path: string) =>
+      http()
+        [method](`/api/v1/pro/listings/${path}`)
+        .set('Cookie', pro.cookie)
+        .set('Origin', origin);
+    const details = (name: string) => ({
+      categoryId,
+      name,
+      description: 'Réparation de téléphones et de tablettes.',
+      phone: '90 12 34 56',
+      whatsapp: '',
+    });
+    const place = (commune: string) => ({
+      type: 'FIXED',
+      communeId: commune,
+      point: { lat: 6.1319, lng: 1.2228 },
+      source: 'MANUAL_PIN',
+    });
+    const publicOf = async (id: string) => {
+      const { slug } = await db
+        .selectFrom('establishments')
+        .select('slug')
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+      return (await get(`listings/${slug}`, null).expect(200)).body as {
+        listing: {
+          name: string;
+          slug: string;
+          commune: { name: string } | null;
+          services: { name: string }[];
+        };
+      };
+    };
+    type Own = {
+      listing: {
+        name: string;
+        rejection: unknown;
+        revision: {
+          status: string;
+          rejectionReason: string | null;
+          proposed: {
+            details?: { name: string };
+            location?: { commune: { name: string } };
+            services?: { name: string }[];
+          };
+        } | null;
+      };
+    };
+    const own = async (id: string) =>
+      (await get(`pro/listings/${id}`, pro).expect(200)).body as Own;
+    const revisionsOf = (id: string) =>
+      db
+        .selectFrom('establishment_revisions')
+        .select(['status', 'reviewed_by_id', 'rejection_reason'])
+        .where('establishment_id', '=', id)
+        .orderBy('created_at')
+        .execute();
+    const queued = async () =>
+      (
+        (await get('admin/moderation', moderator).expect(200)).body as {
+          listings: { id: string; pendingRevision: boolean }[];
+        }
+      ).listings;
+    let golfe2: string;
+    let mechanic: string;
+
+    beforeAll(async () => {
+      golfe2 = (
+        await db
+          .selectFrom('communes')
+          .select('id')
+          .where('slug', '=', 'golfe-2')
+          .executeTakeFirstOrThrow()
+      ).id;
+      mechanic = (
+        await db
+          .selectFrom('services')
+          .select('id')
+          .where('slug', '=', 'reparation-moto')
+          .executeTakeFirstOrThrow()
+      ).id;
+    });
+
+    it('keeps the public listing as it is, gathers the parts in one change, and applies it once approved', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Afi');
+      const before = await publicOf(id);
+
+      await pro_('patch', id).send(details('Atelier Afi et fils')).expect(200);
+      await pro_('put', `${id}/location`)
+        .send({ location: place(golfe2) })
+        .expect(200);
+      await pro_('put', `${id}/services`)
+        .send({ services: [{ serviceId: mechanic }] })
+        .expect(200);
+
+      // Still public, unchanged.
+      expect(await statusOf(id)).toMatchObject({
+        publication_status: 'PUBLISHED',
+      });
+      expect((await publicOf(id)).listing).toMatchObject({
+        name: 'Atelier Afi',
+        services: [],
+      });
+      const waiting = (await own(id)).listing;
+      expect(waiting.name).toBe('Atelier Afi');
+      expect(waiting.revision).toMatchObject({
+        status: 'PENDING',
+        proposed: {
+          details: { name: 'Atelier Afi et fils' },
+          location: { commune: { name: 'Golfe 2' } },
+          services: [{ name: 'Mécanique moto' }],
+        },
+      });
+      expect(await revisionsOf(id)).toHaveLength(1);
+      expect((await queued()).find((item) => item.id === id)).toMatchObject({
+        pendingRevision: true,
+      });
+
+      await post(`listings/${id}/revision/approve`, moderator).expect(403);
+      await post(`listings/${id}/revision/approve`, admin).expect(200);
+
+      const after = (await publicOf(id)).listing;
+      expect(after).toMatchObject({
+        name: 'Atelier Afi et fils',
+        // Its address may have been shared: it stays.
+        slug: before.listing.slug,
+        services: [{ name: 'Mécanique moto' }],
+      });
+      expect(await revisionsOf(id)).toEqual([
+        {
+          status: 'APPROVED',
+          reviewed_by_id: admin.id,
+          rejection_reason: null,
+        },
+      ]);
+      const log = await db
+        .selectFrom('moderation_log')
+        .select(['action', 'from_status', 'to_status', 'revision_id'])
+        .where('establishment_id', '=', id)
+        .orderBy('created_at')
+        .execute();
+      expect(log).toEqual([
+        expect.objectContaining({
+          action: 'SUBMIT',
+          from_status: 'PUBLISHED',
+          to_status: 'PUBLISHED',
+        }),
+        expect.objectContaining({ action: 'APPROVE' }),
+      ]);
+      expect(log.every((line) => line.revision_id !== null)).toBe(true);
+      expect((await queued()).map((item) => item.id)).not.toContain(id);
+      expect((await own(id)).listing.revision).toMatchObject({
+        status: 'APPROVED',
+      });
+      // Decided once.
+      await post(`listings/${id}/revision/approve`, admin).expect(409);
+    });
+
+    it('refuses with a reason the professional reads, the listing unchanged', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Koffi');
+      await pro_('patch', id).send(details('Autre chose')).expect(200);
+
+      await post(`listings/${id}/revision/reject`, admin, {}).expect(422);
+      await post(`listings/${id}/revision/reject`, admin, {
+        reason: 'Le nom ne correspond pas à l’enseigne.',
+      }).expect(200);
+
+      expect((await publicOf(id)).listing.name).toBe('Atelier Koffi');
+      const seen = (await own(id)).listing;
+      expect(seen.revision).toMatchObject({
+        status: 'REJECTED',
+        rejectionReason: 'Le nom ne correspond pas à l’enseigne.',
+      });
+      // A refused change is not a refused listing.
+      expect(seen.rejection).toBeNull();
+
+      // A new change opens a new revision.
+      await pro_('patch', id).send(details('Atelier Koffi')).expect(200);
+      expect((await revisionsOf(id)).map((r) => r.status)).toEqual([
+        'REJECTED',
+        'PENDING',
+      ]);
+    });
+
+    it('lets the professional withdraw the change before the decision', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Yawa');
+      await pro_('post', `${id}/revision/cancel`).expect(404);
+      await pro_('patch', id).send(details('Atelier Yawa 2')).expect(200);
+      await http()
+        .post(`/api/v1/pro/listings/${id}/revision/cancel`)
+        .set('Origin', origin)
+        .expect(401);
+
+      await pro_('post', `${id}/revision/cancel`).expect(200);
+      expect((await own(id)).listing.revision).toBeNull();
+      expect((await queued()).map((item) => item.id)).not.toContain(id);
+      await post(`listings/${id}/revision/approve`, admin).expect(409);
+      expect((await revisionsOf(id)).map((r) => r.status)).toEqual([
+        'CANCELLED',
+      ]);
+    });
+
+    it('checks the services again when they are proposed', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Edem');
+      await pro_('put', `${id}/services`)
+        .send({ services: [{ serviceId: randomUUID() }] })
+        .expect(400);
+      expect(await revisionsOf(id)).toEqual([]);
+    });
+  });
+
   describe('photo decisions (ADR-019, ADR-039)', () => {
     const photoOf = (id: string) =>
       db
@@ -493,6 +709,58 @@ describeWithDatabase('back-office (S4)', () => {
         .select(['status', 'rejection_reason'])
         .where('id', '=', id)
         .executeTakeFirstOrThrow();
+
+    it("brings the image of a published listing's icon to the queue, public once approved", async () => {
+      const listingId = await listing('PUBLISHED', 'Avec une icône');
+      const quiet = await listing('PUBLISHED', 'Sans rien à voir');
+      await db
+        .updateTable('establishments')
+        .set({ avatar: 'image' })
+        .where('id', '=', listingId)
+        .execute();
+      const id = await photo(listingId, 'ICON');
+
+      const queue = (
+        (await get('admin/moderation', moderator).expect(200)).body as {
+          listings: { id: string; pendingPhotos: number }[];
+        }
+      ).listings;
+      expect(queue.find((item) => item.id === listingId)).toMatchObject({
+        pendingPhotos: 1,
+      });
+      expect(queue.map((item) => item.id)).not.toContain(quiet);
+      const page = (
+        await get(`admin/listings/${listingId}`, moderator).expect(200)
+      ).body as { listing: { photos: { id: string; kind: string }[] } };
+      expect(page.listing.photos).toEqual([
+        expect.objectContaining({ id, kind: 'ICON' }),
+      ]);
+
+      const { slug } = await db
+        .selectFrom('establishments')
+        .select('slug')
+        .where('id', '=', listingId)
+        .executeTakeFirstOrThrow();
+      const before = (await get(`listings/${slug}`, null).expect(200)).body as {
+        listing: { iconImageId: string | null; photos: unknown[] };
+      };
+      expect(before.listing.iconImageId).toBeNull();
+
+      await post(`media/${id}/approve`, moderator).expect(200);
+      const after = (await get(`listings/${slug}`, null).expect(200)).body as {
+        listing: { avatar: string; iconImageId: string; photos: unknown[] };
+      };
+      // Its icon, never one of the photos of its gallery.
+      expect(after.listing).toMatchObject({ avatar: 'image', iconImageId: id });
+      expect(after.listing.photos).toEqual([]);
+      await get(`listings/${slug}/photos/${id}`, null).expect(200);
+      const queued = (
+        (await get('admin/moderation', moderator).expect(200)).body as {
+          listings: { id: string }[];
+        }
+      ).listings;
+      expect(queued.map((item) => item.id)).not.toContain(listingId);
+    });
 
     it('lets a moderator approve a photo, once, with its log line', async () => {
       const listingId = await listing();

@@ -16,6 +16,8 @@ export interface SearchResult {
   distanceMeters: number | null;
   coverPhotoUrl: string | null;
   verificationStatus: "UNVERIFIED" | "VERIFIED" | "VERIFICATION_PENDING";
+  /** The icon beside its name: null (its category's), "photo", "art:<key>". */
+  avatar: string | null;
 }
 
 export interface SearchPage {

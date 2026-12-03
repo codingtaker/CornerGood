@@ -18,6 +18,7 @@ function result(overrides: Partial<SearchResult>): SearchResult {
     distanceMeters: null,
     coverPhotoUrl: null,
     verificationStatus: "UNVERIFIED",
+    avatar: null,
     ...overrides,
   };
 }

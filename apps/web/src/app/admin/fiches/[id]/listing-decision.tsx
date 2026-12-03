@@ -5,26 +5,49 @@ import { useState } from "react";
 import { postAction } from "@/lib/admin-actions";
 import { MAX_REASON_LENGTH } from "@/lib/listings";
 
+const WORDING = {
+  listing: {
+    title: "Décision",
+    approve: "Publier",
+    approving: "Publication…",
+    confirm: "Publier cette fiche ? Elle sera visible de tous.",
+    reject: "Rejeter avec motif",
+  },
+  revision: {
+    title: "Décision sur les modifications",
+    approve: "Valider les modifications",
+    approving: "Validation…",
+    confirm:
+      "Valider ces modifications ? Elles remplaceront la fiche publique.",
+    reject: "Refuser les modifications",
+  },
+};
+
 /**
- * "Publier" or "Rejeter avec motif" for a listing under review. Only the
- * administrator decides (ADR-010); the API checks it again.
+ * "Publier" or "Rejeter avec motif" for a listing under review, or for the
+ * change proposed for a published one (ADR-008). Only the administrator
+ * decides (ADR-010); the API checks it again.
  */
-export function ListingDecision({ listingId }: { listingId: string }) {
+export function ListingDecision({
+  listingId,
+  kind = "listing",
+}: {
+  listingId: string;
+  kind?: "listing" | "revision";
+}) {
+  const words = WORDING[kind];
   const router = useRouter();
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState<"approve" | "reject" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const url = `/api/v1/admin/listings/${listingId}`;
+  const url = `/api/v1/admin/listings/${listingId}${kind === "revision" ? "/revision" : ""}`;
 
   async function decide(action: "approve" | "reject") {
     if (action === "reject" && reason.trim() === "") {
       setError("Écrivez le motif du refus : le professionnel le lira.");
       return;
     }
-    if (
-      action === "approve" &&
-      !window.confirm("Publier cette fiche ? Elle sera visible de tous.")
-    ) {
+    if (action === "approve" && !window.confirm(words.confirm)) {
       return;
     }
     setPending(action);
@@ -41,14 +64,14 @@ export function ListingDecision({ listingId }: { listingId: string }) {
 
   return (
     <section className="card flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Décision</h2>
+      <h2 className="text-lg font-semibold">{words.title}</h2>
       <button
         type="button"
         onClick={() => void decide("approve")}
         disabled={pending !== null}
         className="btn-primary"
       >
-        {pending === "approve" ? "Publication…" : "Publier"}
+        {pending === "approve" ? words.approving : words.approve}
       </button>
       <label className="flex flex-col gap-1">
         <span className="font-medium">Motif du refus</span>
@@ -67,7 +90,7 @@ export function ListingDecision({ listingId }: { listingId: string }) {
         disabled={pending !== null}
         className="rounded-2xl border border-danger px-4 py-3 font-semibold text-danger disabled:opacity-60"
       >
-        {pending === "reject" ? "Refus…" : "Rejeter avec motif"}
+        {pending === "reject" ? "Refus…" : words.reject}
       </button>
       {error && (
         <p role="alert" className="notice-error">

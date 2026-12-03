@@ -40,10 +40,13 @@ export function LocationEditor({
   listingId,
   location,
   communes,
+  published = false,
 }: {
   listingId: string;
   location: Location;
   communes: Commune[];
+  /** A published listing: the change waits for the administrator. */
+  published?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -166,6 +169,12 @@ export function LocationEditor({
       noValidate
     >
       <h2 className="text-lg font-semibold">Modifier le lieu</h2>
+      {published && (
+        <p className="text-sm text-muted">
+          Le nouveau lieu sera vérifié par l&apos;équipe CornerGood avant
+          d&apos;être public.
+        </p>
+      )}
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium">Type de lieu</legend>
         {TYPES.map((choice) => (
@@ -269,7 +278,11 @@ export function LocationEditor({
         </p>
       )}
       <button type="submit" disabled={pending} className="btn-primary">
-        {pending ? "Enregistrement…" : "Enregistrer le lieu"}
+        {pending
+          ? "Envoi…"
+          : published
+            ? "Envoyer le lieu pour validation"
+            : "Enregistrer le lieu"}
       </button>
       <button
         type="button"
