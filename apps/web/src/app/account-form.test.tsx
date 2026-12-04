@@ -113,3 +113,66 @@ describe("AccountForm, sign-in", () => {
     ).toBeNull();
   });
 });
+
+describe("AccountForm, sign-up", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    replace.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const sentBody = () =>
+    JSON.parse(
+      (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string,
+    ) as Record<string, unknown>;
+
+  it("sends the consent as true once the box is ticked, with links to read", async () => {
+    fetchMock.mockReturnValue(answer(201, { user: {} }));
+    render(<AccountForm mode="register" next="/pro" />);
+    expect(
+      screen
+        .getByRole("link", { name: "Lire les conditions" })
+        .getAttribute("href"),
+    ).toBe("/conditions");
+    expect(
+      screen
+        .getByRole("link", { name: "Lire la politique de confidentialité" })
+        .getAttribute("href"),
+    ).toBe("/confidentialite");
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /J'accepte/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/pro"));
+    expect(sentBody().acceptTerms).toBe(true);
+  });
+
+  it("sends false when the box is left empty, and shows the API's reason", async () => {
+    fetchMock.mockReturnValue(
+      answer(400, {
+        message: "Vérifiez les champs indiqués.",
+        fields: { acceptTerms: "Acceptez les conditions." },
+      }),
+    );
+    render(<AccountForm mode="register" next="/pro" />);
+    fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
+
+    expect(await screen.findByText("Acceptez les conditions.")).toBeTruthy();
+    expect(sentBody().acceptTerms).toBe(false);
+    expect(
+      screen
+        .getByRole("checkbox", { name: /J'accepte/ })
+        .getAttribute("aria-invalid"),
+    ).toBe("true");
+  });
+
+  it("asks no consent to sign in", () => {
+    render(<AccountForm mode="login" next="/pro" />);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});

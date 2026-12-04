@@ -57,7 +57,12 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
     const response = await http()
       .post('/api/v1/auth/register')
       .set('X-Forwarded-For', ip)
-      .send({ fullName: 'Pro Terrain', phone, password: 'sur le terrain' })
+      .send({
+        acceptTerms: true,
+        fullName: 'Pro Terrain',
+        phone,
+        password: 'sur le terrain',
+      })
       .expect(201);
     const header = response.headers['set-cookie'] as unknown as string[];
     return header[0].split(';')[0];

@@ -21,11 +21,14 @@ export function siteUrl(value: string | undefined = process.env.SITE_URL) {
 const PUBLIC_PAGES: {
   path: string;
   priority: number;
-  changeFrequency: "daily" | "weekly" | "monthly";
+  changeFrequency: "daily" | "weekly" | "monthly" | "yearly";
 }[] = [
   { path: "/", priority: 1, changeFrequency: "daily" },
   { path: "/recherche", priority: 0.8, changeFrequency: "daily" },
   { path: "/inscription", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/mentions-legales", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/confidentialite", priority: 0.2, changeFrequency: "yearly" },
+  { path: "/conditions", priority: 0.2, changeFrequency: "yearly" },
 ];
 
 /**

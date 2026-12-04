@@ -2,7 +2,7 @@ import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { KYSELY } from '../database/database.module';
 import { Database } from '../database/database.types';
-import { SignInInput, SignUpInput } from './account-input';
+import { SignInInput, SignUpInput, TERMS_VERSION } from './account-input';
 import { AuthenticatedUser, checkCredentials } from './credentials';
 import { hashPassword } from './password-hasher';
 
@@ -37,6 +37,8 @@ export class AuthService {
           email: input.email,
           password_hash: passwordHash,
           role: 'PROFESSIONAL',
+          terms_accepted_at: sql<Date>`now()`,
+          terms_version: TERMS_VERSION,
         })
         .returning(['id', 'role', 'full_name'])
         .executeTakeFirstOrThrow();

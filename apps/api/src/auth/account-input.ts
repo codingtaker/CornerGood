@@ -36,6 +36,13 @@ export interface SignUpInput {
   password: string;
 }
 
+/**
+ * Date of the conditions of use and privacy policy in force. Change it, with
+ * LEGAL_VERSION in apps/web/src/lib/legal.ts, whenever their text changes in
+ * substance: each account keeps the version it accepted.
+ */
+export const TERMS_VERSION = '2026-12-04';
+
 export function readSignUp(body: unknown): SignUpInput {
   const raw = asRecord(body);
   const problems: Record<string, string> = {};
@@ -66,6 +73,12 @@ export function readSignUp(body: unknown): SignUpInput {
     problems.password = `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`;
   } else if (password.length > MAX_PASSWORD_LENGTH) {
     problems.password = `Le mot de passe doit contenir au plus ${MAX_PASSWORD_LENGTH} caractères.`;
+  }
+
+  // Consent (ADR-031): an explicit true, never implied by a missing field.
+  if (raw.acceptTerms !== true) {
+    problems.acceptTerms =
+      "Acceptez les conditions d'utilisation et la politique de confidentialité pour créer un compte.";
   }
 
   if (Object.keys(problems).length > 0) throw new InvalidInputError(problems);

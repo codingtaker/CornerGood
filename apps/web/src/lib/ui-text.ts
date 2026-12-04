@@ -256,6 +256,14 @@ export const fr = {
       : `${Math.round(km)} km`;
   },
   /** First-level categories by slug; the API gives the French names. */
+  legal: {
+    nav: "Informations légales",
+    notice: "Mentions légales",
+    privacy: "Confidentialité",
+    terms: "Conditions d'utilisation",
+    updated: "Mise à jour le",
+    frenchOnly: "",
+  },
   categories: {} as Record<string, string>,
   onboarding: {
     label: "Bienvenue sur CornerGood",
@@ -508,6 +516,15 @@ export const en: UiText = {
     if (metres < 1000) return `${Math.max(10, Math.round(metres / 10) * 10)} m`;
     const km = metres / 1000;
     return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+  },
+  legal: {
+    nav: "Legal information",
+    notice: "Legal notice",
+    privacy: "Privacy",
+    terms: "Terms of use",
+    updated: "Updated on",
+    frenchOnly:
+      "This page is in French, the official language of Togo, which is the version that applies.",
   },
   categories: {
     commerce: "Shops",

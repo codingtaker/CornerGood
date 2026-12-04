@@ -6,7 +6,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { PasswordInput } from "@/components/password-input";
 import { requestSmsCode } from "@/lib/sms-code";
 
-type Field = "fullName" | "phone" | "email" | "password" | "code";
+type Field =
+  "fullName" | "phone" | "email" | "password" | "code" | "acceptTerms";
 
 interface AccountFormProps {
   mode: "register" | "login";
@@ -14,7 +15,7 @@ interface AccountFormProps {
   next: string;
 }
 
-const LABELS: Record<Field, string> = {
+const LABELS: Record<Exclude<Field, "acceptTerms">, string> = {
   fullName: "Nom complet",
   phone: "Numéro de téléphone",
   email: "E-mail (facultatif)",
@@ -39,7 +40,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
   /** "offer": blocked, a code may be sent; "code": a code was sent. */
   const [unlock, setUnlock] = useState<"none" | "offer" | "code">("none");
 
-  const fields: Field[] =
+  const fields: Exclude<Field, "acceptTerms">[] =
     mode === "register"
       ? ["fullName", "phone", "email", "password"]
       : unlock === "code"
@@ -53,7 +54,11 @@ export function AccountForm({ mode, next }: AccountFormProps) {
     setInfo(null);
     setFieldErrors({});
 
-    const data = Object.fromEntries(new FormData(event.currentTarget));
+    const data: Record<string, unknown> = Object.fromEntries(
+      new FormData(event.currentTarget),
+    );
+    // A ticked box sends "on"; the API wants an explicit true (ADR-031).
+    if (mode === "register") data.acceptTerms = data.acceptTerms === "on";
     try {
       const response = await fetch(`/api/v1/auth/${mode}`, {
         method: "POST",
@@ -160,6 +165,48 @@ export function AccountForm({ mode, next }: AccountFormProps) {
           )}
         </label>
       ))}
+
+      {mode === "register" && (
+        <div className="flex flex-col gap-1">
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              name="acceptTerms"
+              required
+              aria-invalid={fieldErrors.acceptTerms ? true : undefined}
+              aria-describedby="terms-links"
+              className="mt-0.5 h-6 w-6 shrink-0 accent-accent"
+            />
+            <span>
+              J&apos;accepte les conditions d&apos;utilisation et la politique
+              de confidentialité de CornerGood.
+            </span>
+          </label>
+          {/* A new tab: the form keeps what was typed. */}
+          <p id="terms-links" className="pl-9 text-sm">
+            <Link
+              href="/conditions"
+              target="_blank"
+              className="text-accent underline"
+            >
+              Lire les conditions
+            </Link>
+            {" · "}
+            <Link
+              href="/confidentialite"
+              target="_blank"
+              className="text-accent underline"
+            >
+              Lire la politique de confidentialité
+            </Link>
+          </p>
+          {fieldErrors.acceptTerms && (
+            <span className="pl-9 text-sm text-danger">
+              {fieldErrors.acceptTerms}
+            </span>
+          )}
+        </div>
+      )}
 
       {message && (
         <p role="alert" className="notice-error">

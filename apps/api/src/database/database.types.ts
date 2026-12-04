@@ -86,6 +86,10 @@ export interface UsersTable {
   updated_at: UpdatedAt;
   last_login_at: Timestamp | null;
   deleted_at: Timestamp | null;
+  /** Consent at sign-up (migration 0012); NULL for staff and older accounts. */
+  terms_accepted_at: Timestamp | null;
+  /** The date of the conditions accepted, "YYYY-MM-DD". */
+  terms_version: string | null;
 }
 
 export interface SessionsTable {
