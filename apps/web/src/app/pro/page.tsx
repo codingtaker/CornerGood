@@ -82,15 +82,22 @@ export default async function ProPage({
                     }
                     size={44}
                   />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="truncate font-medium text-brown">
                       {listing.name}
                     </span>
-                    <span className="truncate text-sm text-muted">
-                      {listing.category.name}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <StatusBadge status={listing.status} />
+                      <span className="truncate text-sm text-muted">
+                        {listing.category.name}
+                      </span>
                     </span>
                   </span>
-                  <StatusBadge status={listing.status} />
+                  <Icon
+                    name="arrowRight"
+                    size={18}
+                    className="shrink-0 text-muted"
+                  />
                 </Link>
               </li>
             ))}
