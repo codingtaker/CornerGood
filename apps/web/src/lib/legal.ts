@@ -12,9 +12,12 @@
  */
 export const LEGAL_VERSION = "2026-12-04";
 
-/** "4 décembre 2026". */
-export function legalVersionLabel(version: string = LEGAL_VERSION): string {
-  return new Intl.DateTimeFormat("fr-FR", {
+/** "4 décembre 2026", or "4 December 2026" in English. */
+export function legalVersionLabel(
+  version: string = LEGAL_VERSION,
+  lang: "fr" | "en" = "fr",
+): string {
+  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "fr-FR", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -35,6 +38,9 @@ export interface Publisher {
 
 export const DEFAULT_PUBLISHER_NAME =
   "CornerGood, projet de mémoire de fin d'études";
+/** The same default, for an English visitor. */
+export const DEFAULT_PUBLISHER_NAME_EN =
+  "CornerGood, a final-year dissertation project";
 
 type Env = Record<string, string | undefined>;
 

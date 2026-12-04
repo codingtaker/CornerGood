@@ -4,11 +4,12 @@ import { useId, useState, type ReactNode } from "react";
 import { CategoryArt } from "@/components/category-art";
 import { CategorySheet } from "@/components/category-sheet";
 import { Icon } from "@/components/icon";
+import { useT, useUi } from "@/components/lang-provider";
 import type { Category } from "@/lib/listings";
+import { categoryName } from "@/lib/ui-text";
 
 /*
- * The category of a listing, in the professionals' forms (in French, like
- * the rest of their space, ADR-067): a large button showing the choice with
+ * The category of a listing, in the professionals' forms: a large button showing the choice with
  * its drawing, which opens the two-step panel (CategorySheet). The chosen id
  * goes with the form in a hidden field named \`name\`.
  */
@@ -26,6 +27,8 @@ export function CategoryField({
   error?: ReactNode;
 }) {
   const labelId = useId();
+  const ui = useUi();
+  const t = useT();
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   // A category of the other kind of listing (the kind changed) is no choice.
@@ -37,7 +40,7 @@ export function CategoryField({
   return (
     <div className="flex flex-col gap-1">
       <span id={labelId} className="font-medium">
-        Catégorie
+        {t("Catégorie", "Category")}
       </span>
       <button
         type="button"
@@ -62,20 +65,22 @@ export function CategoryField({
           {selected ? (
             <>
               <span className="truncate font-medium text-brown">
-                {selected.name}
+                {categoryName(ui, selected)}
               </span>
               {parent && (
                 <span className="truncate text-sm text-muted">
-                  {parent.name}
+                  {categoryName(ui, parent)}
                 </span>
               )}
             </>
           ) : (
-            <span className="text-muted">Choisissez une catégorie</span>
+            <span className="text-muted">
+              {t("Choisissez une catégorie", "Choose a category")}
+            </span>
           )}
         </span>
         <span className="shrink-0 text-sm font-medium text-accent">
-          {selected ? "Changer" : "Choisir"}
+          {selected ? t("Changer", "Change") : t("Choisir", "Choose")}
         </span>
       </button>
       <input type="hidden" name={name} value={selected ? value : ""} />
@@ -86,12 +91,18 @@ export function CategoryField({
           value={selected ? value : ""}
           keyOf="id"
           wholeFirst={false}
+          nameOf={(category) => categoryName(ui, category)}
           text={{
-            title: "Choisir une catégorie",
-            back: "Retour aux catégories",
-            close: "Fermer",
-            whole: (category) => `${category} (autre)`,
-            choices: (count) => `${count} choix`,
+            title: t("Choisir une catégorie", "Choose a category"),
+            back: t("Retour aux catégories", "Back to the categories"),
+            close: t("Fermer", "Close"),
+            whole: (category) =>
+              t(`${category} (autre)`, `${category} (other)`),
+            choices: (count) =>
+              t(
+                `${count} choix`,
+                `${count} ${count === 1 ? "choice" : "choices"}`,
+              ),
           }}
           onChoose={(id) => {
             setValue(id);

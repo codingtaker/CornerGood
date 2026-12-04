@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icon";
+import { useT } from "@/components/lang-provider";
 
 /**
  * "Supprimer cette fiche", with a plain confirmation first. A draft or a
@@ -20,6 +21,7 @@ export function DeleteListing({
   hasPendingChange?: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const [asking, setAsking] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,9 +48,20 @@ export function DeleteListing({
       const body = (await response.json().catch(() => ({}))) as {
         message?: string;
       };
-      setError(body.message ?? "Une erreur est survenue. Réessayez.");
+      setError(
+        body.message ??
+          t(
+            "Une erreur est survenue. Réessayez.",
+            "Something went wrong. Try again.",
+          ),
+      );
     } catch {
-      setError("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setError(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
@@ -61,7 +74,7 @@ export function DeleteListing({
         className="flex items-center justify-center gap-2 self-center py-2 text-sm font-medium text-danger underline"
       >
         <Icon name="trash" size={16} />
-        Supprimer cette fiche
+        {t("Supprimer cette fiche", "Delete this listing")}
       </button>
     );
   }
@@ -72,26 +85,37 @@ export function DeleteListing({
       className="flex flex-col gap-3 rounded-xl border-2 border-danger bg-danger-bg p-3 text-sm text-danger"
     >
       <h2 id="delete-listing-title" className="font-semibold">
-        Supprimer cette fiche ?
+        {t("Supprimer cette fiche ?", "Delete this listing?")}
       </h2>
       {published ? (
         <>
           <p>
-            L&apos;équipe CornerGood va vérifier votre demande. En attendant,
-            votre fiche reste visible par le public.
+            {t(
+              "L'équipe CornerGood va vérifier votre demande. En attendant, votre fiche reste visible par le public.",
+              "The CornerGood team will check your request. Meanwhile, your listing stays visible to the public.",
+            )}
           </p>
           <p>
-            Une fois la suppression validée, la fiche et ses photos
-            disparaissent définitivement.
+            {t(
+              "Une fois la suppression validée, la fiche et ses photos disparaissent définitivement.",
+              "Once the deletion is approved, the listing and its photos disappear for good.",
+            )}
           </p>
           {hasPendingChange && (
-            <p>Vos modifications en attente seront annulées.</p>
+            <p>
+              {t(
+                "Vos modifications en attente seront annulées.",
+                "Your pending changes will be cancelled.",
+              )}
+            </p>
           )}
         </>
       ) : (
         <p>
-          La fiche et ses photos seront supprimées définitivement. Personne ne
-          l&apos;a encore vue.
+          {t(
+            "La fiche et ses photos seront supprimées définitivement. Personne ne l'a encore vue.",
+            "The listing and its photos will be deleted for good. Nobody has seen it yet.",
+          )}
         </p>
       )}
       {error && (
@@ -106,10 +130,10 @@ export function DeleteListing({
         className="min-h-11 rounded-xl bg-danger px-4 py-2 font-semibold text-on-danger disabled:opacity-60"
       >
         {pending
-          ? "Patientez…"
+          ? t("Patientez…", "Please wait…")
           : published
-            ? "Oui, demander la suppression"
-            : "Oui, supprimer"}
+            ? t("Oui, demander la suppression", "Yes, ask for deletion")
+            : t("Oui, supprimer", "Yes, delete")}
       </button>
       <button
         type="button"
@@ -117,7 +141,7 @@ export function DeleteListing({
         disabled={pending}
         className="btn-secondary"
       >
-        Non, garder ma fiche
+        {t("Non, garder ma fiche", "No, keep my listing")}
       </button>
     </section>
   );

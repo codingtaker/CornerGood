@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
+import { getUi } from "@/lib/lang";
 import { formatDate } from "@/lib/listings";
+import { translator } from "@/lib/ui-text";
 import {
   REASON_LABELS,
+  REASON_LABELS_EN,
   REPORT_STATUS_LABELS,
+  REPORT_STATUS_LABELS_EN,
   type ReportSummary,
 } from "@/lib/reports";
 import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
@@ -21,16 +25,19 @@ import {
   Unavailable,
 } from "../admin-ui";
 
-export const metadata: Metadata = { title: "Signalements · CornerGood" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = translator((await getUi()).lang);
+  return { title: t("Signalements · CornerGood", "Reports · CornerGood") };
+}
 
 const PAGE_SIZE = 10;
 
-const FILTERS = [
-  { status: "", label: "Tous" },
-  { status: "OPEN", label: "À traiter" },
-  { status: "IN_REVIEW", label: "Pris en charge" },
-  { status: "RESOLVED", label: "Résolus" },
-  { status: "DISMISSED", label: "Classés" },
+const FILTERS: { status: string; label: [string, string] }[] = [
+  { status: "", label: ["Tous", "All"] },
+  { status: "OPEN", label: ["À traiter", "To handle"] },
+  { status: "IN_REVIEW", label: ["Pris en charge", "Being handled"] },
+  { status: "RESOLVED", label: ["Résolus", "Resolved"] },
+  { status: "DISMISSED", label: ["Classés", "Dismissed"] },
 ];
 
 /** The address of a filter and a page; page 1 and "Tous" stay implicit. */
@@ -55,6 +62,10 @@ export default async function ReportsPage({
   const user = await getCurrentUser();
   if (!user) redirect("/connexion?suivant=/admin/signalements");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
+  const { lang } = await getUi();
+  const t = translator(lang);
+  const reasons = t(REASON_LABELS, REASON_LABELS_EN);
+  const states = t(REPORT_STATUS_LABELS, REPORT_STATUS_LABELS_EN);
 
   const { statut = "", page = "1" } = await searchParams;
   const filter = FILTERS.find((f) => f.status === statut) ?? FILTERS[0];
@@ -73,12 +84,15 @@ export default async function ReportsPage({
   return (
     <AdminPage>
       <PageHeading
-        title="Signalements"
-        subtitle="Les erreurs signalées par les visiteurs sur les fiches publiées."
+        title={t("Signalements", "Reports")}
+        subtitle={t(
+          "Les erreurs signalées par les visiteurs sur les fiches publiées.",
+          "The mistakes reported by visitors on published listings.",
+        )}
       />
 
       <nav
-        aria-label="Filtrer par état"
+        aria-label={t("Filtrer par état", "Filter by state")}
         className="no-scrollbar -mx-4 overflow-x-auto px-4"
       >
         <ul className="flex gap-2">
@@ -95,7 +109,7 @@ export default async function ReportsPage({
                       : "border-line bg-surface text-brown hover:border-accent"
                   }`}
                 >
-                  {f.label}
+                  {t(...f.label)}
                   {reports && (
                     <span
                       className={`rounded-full px-1.5 text-xs ${
@@ -114,14 +128,23 @@ export default async function ReportsPage({
 
       {reports === null && (
         <Unavailable>
-          Les signalements sont indisponibles pour le moment.
+          {t(
+            "Les signalements sont indisponibles pour le moment.",
+            "The reports are unavailable for now.",
+          )}
         </Unavailable>
       )}
       {reports && view.total === 0 && (
-        <EmptyState title="Aucun signalement ici.">
+        <EmptyState title={t("Aucun signalement ici.", "No report here.")}>
           {filter.status === "OPEN"
-            ? "Tout est traité : rien n'attend l'équipe."
-            : "Changez de filtre pour voir les autres."}
+            ? t(
+                "Tout est traité : rien n'attend l'équipe.",
+                "Everything is handled: nothing awaits the team.",
+              )
+            : t(
+                "Changez de filtre pour voir les autres.",
+                "Change the filter to see the others.",
+              )}
         </EmptyState>
       )}
 
@@ -131,24 +154,25 @@ export default async function ReportsPage({
           <div className="card hidden overflow-hidden p-0 md:block">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">
-                Signalements, {filter.label.toLowerCase()}
+                {t("Signalements", "Reports")},{" "}
+                {t(...filter.label).toLowerCase()}
               </caption>
               <thead className="border-b border-line bg-foreground/[0.03] text-xs tracking-wide text-muted uppercase">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Reçu le
+                    {t("Reçu le", "Received on")}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Fiche
+                    {t("Fiche", "Listing")}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Motif
+                    {t("Motif", "Reason")}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    État
+                    {t("État", "State")}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Suivi par
+                    {t("Suivi par", "Handled by")}
                   </th>
                   <th scope="col" className="px-4 py-3">
                     <span className="sr-only">Action</span>
@@ -159,17 +183,17 @@ export default async function ReportsPage({
                 {view.items.map((report) => (
                   <tr key={report.id} className="hover:bg-foreground/[0.03]">
                     <td className="px-4 py-3 whitespace-nowrap text-muted">
-                      {formatDate(report.createdAt)}
+                      {formatDate(report.createdAt, lang)}
                     </td>
                     <td className="px-4 py-3 font-medium text-brown">
                       {report.listing.name}
                     </td>
                     <td className="max-w-xs px-4 py-3">
-                      {REASON_LABELS[report.reason] ?? report.reason}
+                      {reasons[report.reason] ?? report.reason}
                     </td>
                     <td className="px-4 py-3">
                       <Badge tone={REPORT_STATUS_TONES[report.status]}>
-                        {REPORT_STATUS_LABELS[report.status] ?? report.status}
+                        {states[report.status] ?? report.status}
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-muted">
@@ -178,10 +202,13 @@ export default async function ReportsPage({
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/admin/signalements/${report.id}`}
-                        aria-label={`Ouvrir le signalement sur ${report.listing.name}`}
+                        aria-label={t(
+                          `Ouvrir le signalement sur ${report.listing.name}`,
+                          `Open the report on ${report.listing.name}`,
+                        )}
                         className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 font-medium text-accent hover:bg-cream"
                       >
-                        Ouvrir
+                        {t("Ouvrir", "Open")}
                         <Icon name="arrowRight" size={16} />
                       </Link>
                     </td>
@@ -201,21 +228,21 @@ export default async function ReportsPage({
                 >
                   <span className="flex items-center justify-between gap-2">
                     <Badge tone={REPORT_STATUS_TONES[report.status]}>
-                      {REPORT_STATUS_LABELS[report.status] ?? report.status}
+                      {states[report.status] ?? report.status}
                     </Badge>
                     <span className="text-xs text-muted">
-                      {formatDate(report.createdAt)}
+                      {formatDate(report.createdAt, lang)}
                     </span>
                   </span>
                   <span className="font-semibold text-brown">
                     {report.listing.name}
                   </span>
                   <span className="text-sm">
-                    {REASON_LABELS[report.reason] ?? report.reason}
+                    {reasons[report.reason] ?? report.reason}
                   </span>
                   {report.handledBy && (
                     <span className="text-sm text-muted">
-                      Suivi par {report.handledBy}
+                      {t("Suivi par", "Handled by")} {report.handledBy}
                     </span>
                   )}
                 </Link>
@@ -226,6 +253,7 @@ export default async function ReportsPage({
           <Pagination
             {...view}
             hrefFor={(next) => hrefOf(filter.status, next)}
+            lang={lang}
           />
         </>
       )}

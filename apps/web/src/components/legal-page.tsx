@@ -2,12 +2,20 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page-header";
 import { getUi } from "@/lib/lang";
-import { LEGAL_PAGES, legalVersionLabel, type Publisher } from "@/lib/legal";
+import { translator, type Translate } from "@/lib/ui-text";
+import {
+  DEFAULT_PUBLISHER_NAME,
+  DEFAULT_PUBLISHER_NAME_EN,
+  LEGAL_PAGES,
+  legalVersionLabel,
+  type Publisher,
+} from "@/lib/legal";
 
 /**
  * The frame of a legal page: short sections, plain words, the date of the
- * version, and links to the two other pages. The text is in French, the
- * version that applies; an English visitor is told so.
+ * version, and links to the two other pages. The text comes in the visitor's
+ * language; in English a line says the French version is the one that
+ * applies (ADR-070).
  */
 export async function LegalPage({
   title,
@@ -27,20 +35,14 @@ export async function LegalPage({
       <div className="flex flex-col gap-2">
         <h1 className="text-xl font-semibold text-brown">{title}</h1>
         <p className="text-sm text-muted">
-          {ui.legal.updated} {legalVersionLabel()}
+          {ui.legal.updated} {legalVersionLabel(undefined, ui.lang)}
         </p>
         {ui.legal.frenchOnly && (
-          <p lang="en" className="text-sm text-muted">
-            {ui.legal.frenchOnly}
-          </p>
+          <p className="text-sm text-muted">{ui.legal.frenchOnly}</p>
         )}
-        <div lang="fr" className="text-base">
-          {intro}
-        </div>
+        <div className="text-base">{intro}</div>
       </div>
-      <div lang="fr" className="flex flex-col gap-5">
-        {children}
-      </div>
+      <div className="flex flex-col gap-5">{children}</div>
       <LegalLinks current={current} />
     </main>
   );
@@ -89,13 +91,38 @@ export async function LegalLinks({
   );
 }
 
+/** The publisher's name; the default one is translated. */
+export function PublisherName({
+  publisher,
+  t = translator("fr"),
+}: {
+  publisher: Publisher;
+  t?: Translate;
+}) {
+  return (
+    <p>
+      {publisher.name === DEFAULT_PUBLISHER_NAME
+        ? t(DEFAULT_PUBLISHER_NAME, DEFAULT_PUBLISHER_NAME_EN)
+        : publisher.name}
+    </p>
+  );
+}
+
 /** How to reach the publisher, or a plain note while it is not set. */
-export function PublisherContact({ publisher }: { publisher: Publisher }) {
+export function PublisherContact({
+  publisher,
+  t = translator("fr"),
+}: {
+  publisher: Publisher;
+  t?: Translate;
+}) {
   if (!publisher.email && !publisher.phone) {
     return (
       <p>
-        Les coordonnées de contact seront indiquées ici à la mise en ligne du
-        service.
+        {t(
+          "Les coordonnées de contact seront indiquées ici à la mise en ligne du service.",
+          "Contact details will be given here when the service goes live.",
+        )}
       </p>
     );
   }
@@ -103,7 +130,7 @@ export function PublisherContact({ publisher }: { publisher: Publisher }) {
     <ul>
       {publisher.email && (
         <li>
-          E-mail :{" "}
+          {t("E-mail :", "Email:")}{" "}
           <a
             href={`mailto:${publisher.email}`}
             className="text-accent underline"
@@ -114,7 +141,7 @@ export function PublisherContact({ publisher }: { publisher: Publisher }) {
       )}
       {publisher.phone && (
         <li>
-          Téléphone ou WhatsApp :{" "}
+          {t("Téléphone ou WhatsApp :", "Phone or WhatsApp:")}{" "}
           <a
             href={`tel:${publisher.phone.replace(/[^\d+]/g, "")}`}
             className="text-accent underline"

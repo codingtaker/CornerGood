@@ -3,25 +3,30 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
+import { getT } from "@/lib/lang";
 import { getCurrentUser } from "@/lib/session";
 import { DeleteAccountForm } from "./delete-account-form";
 
-export const metadata: Metadata = { title: "Mon compte · CornerGood" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Mon compte · CornerGood", "My account · CornerGood") };
+}
 
 export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion?suivant=/pro/compte");
+  const t = await getT();
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-6">
       <PageHeader
         title=""
         backHref="/pro"
-        backLabel="Retour à mon espace pro"
+        backLabel={t("Retour à mon espace pro", "Back to my pro space")}
       />
 
       <h1 className="text-xl font-semibold text-brown">
-        Mon compte et mes données
+        {t("Mon compte et mes données", "My account and my data")}
       </h1>
 
       <Link
@@ -33,10 +38,13 @@ export default async function AccountPage() {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-medium text-brown">
-            Politique de confidentialité
+            {t("Politique de confidentialité", "Privacy policy")}
           </span>
           <span className="text-sm text-muted">
-            Ce que CornerGood garde sur vous, et combien de temps.
+            {t(
+              "Ce que CornerGood garde sur vous, et combien de temps.",
+              "What CornerGood keeps about you, and for how long.",
+            )}
           </span>
         </span>
         <Icon name="arrowRight" size={18} className="shrink-0 text-accent" />
@@ -52,17 +60,33 @@ export default async function AccountPage() {
           className="flex items-center gap-2 text-lg font-semibold text-danger"
         >
           <Icon name="trash" size={20} />
-          Supprimer mon compte
+          {t("Supprimer mon compte", "Delete my account")}
         </h2>
-        <p>La suppression est définitive. CornerGood efface :</p>
+        <p>
+          {t(
+            "La suppression est définitive. CornerGood efface :",
+            "Deletion is final. CornerGood erases:",
+          )}
+        </p>
         <ul className="list-disc pl-5">
-          <li>votre nom, votre numéro de téléphone et votre e-mail ;</li>
-          <li>votre mot de passe et toutes vos connexions ouvertes.</li>
+          <li>
+            {t(
+              "votre nom, votre numéro de téléphone et votre e-mail ;",
+              "your name, your phone number and your email;",
+            )}
+          </li>
+          <li>
+            {t(
+              "votre mot de passe et toutes vos connexions ouvertes.",
+              "your password and all your open sessions.",
+            )}
+          </li>
         </ul>
         <p className="text-sm text-muted">
-          Vos fiches sont retirées du site. Les décisions de modération qui les
-          concernent sont conservées, sans votre nom, comme trace du contrôle
-          exercé. Votre numéro pourra ensuite servir à créer un nouveau compte.
+          {t(
+            "Vos fiches sont retirées du site. Les décisions de modération qui les concernent sont conservées, sans votre nom, comme trace du contrôle exercé. Votre numéro pourra ensuite servir à créer un nouveau compte.",
+            "Your listings are removed from the site. The moderation decisions about them are kept, without your name, as a record of the checks made. Your number can then be used to create a new account.",
+          )}
         </p>
         <DeleteAccountForm />
       </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useT, useUi } from "@/components/lang-provider";
 import { formatDate } from "@/lib/listings";
 
 interface Issued {
@@ -17,6 +18,8 @@ const inputClass = "field";
  * code to them; it is shown once.
  */
 export function ResetCodeForm() {
+  const t = useT();
+  const { lang } = useUi();
   const [phone, setPhone] = useState("");
   const [issued, setIssued] = useState<Issued | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -46,21 +49,33 @@ export function ResetCodeForm() {
         setMessage(
           body.fields?.phone ??
             body.message ??
-            "Une erreur est survenue. Réessayez.",
+            t(
+              "Une erreur est survenue. Réessayez.",
+              "Something went wrong. Try again.",
+            ),
         );
       }
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
 
   return (
     <section className="card flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Mot de passe oublié sans SMS</h2>
+      <h2 className="text-lg font-semibold">
+        {t("Mot de passe oublié sans SMS", "Forgotten password without SMS")}
+      </h2>
       <p className="text-sm text-muted">
-        Vérifiez d&apos;abord qui vous appelle (nom, activité, fiche). Le code
-        remplace tout code précédent et vaut une heure.
+        {t(
+          "Vérifiez d'abord qui vous appelle (nom, activité, fiche). Le code remplace tout code précédent et vaut une heure.",
+          "First check who is calling you (name, activity, listing). The code replaces any earlier code and is valid for one hour.",
+        )}
       </p>
       <form
         method="post"
@@ -69,7 +84,9 @@ export function ResetCodeForm() {
         noValidate
       >
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Numéro du professionnel</span>
+          <span className="font-medium">
+            {t("Numéro du professionnel", "The professional's number")}
+          </span>
           <input
             type="tel"
             inputMode="tel"
@@ -80,7 +97,9 @@ export function ResetCodeForm() {
           />
         </label>
         <button type="submit" disabled={pending} className="btn-secondary">
-          {pending ? "Patientez…" : "Créer un code"}
+          {pending
+            ? t("Patientez…", "Please wait…")
+            : t("Créer un code", "Create a code")}
         </button>
       </form>
       {message && (
@@ -90,14 +109,20 @@ export function ResetCodeForm() {
       )}
       {issued && (
         <div role="status" className="flex flex-col gap-1 notice-success">
-          <p>Code pour {issued.fullName} :</p>
+          <p>
+            {t(
+              `Code pour ${issued.fullName} :`,
+              `Code for ${issued.fullName}:`,
+            )}
+          </p>
           <p className="font-mono text-2xl font-semibold tracking-widest">
             {issued.code}
           </p>
           <p className="text-sm">
-            Valable jusqu&apos;au {formatDate(issued.expiresAt)}. Lisez-le à la
-            personne : il ne sera plus affiché. Elle le saisit sur « Mot de
-            passe oublié ».
+            {t(
+              `Valable jusqu'au ${formatDate(issued.expiresAt, lang)}. Lisez-le à la personne : il ne sera plus affiché. Elle le saisit sur « Mot de passe oublié ».`,
+              `Valid until ${formatDate(issued.expiresAt, lang)}. Read it to the person: it will not be shown again. They enter it on “Forgotten password”.`,
+            )}
           </p>
         </div>
       )}

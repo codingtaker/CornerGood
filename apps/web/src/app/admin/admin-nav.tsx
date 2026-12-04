@@ -3,11 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icon";
+import { useT } from "@/components/lang-provider";
 
-const LINKS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/admin", label: "Tableau de bord", icon: "home" },
-  { href: "/admin/moderation", label: "Fiches à examiner", icon: "store" },
-  { href: "/admin/signalements", label: "Signalements", icon: "flag" },
+const LINKS: { href: string; label: [string, string]; icon: IconName }[] = [
+  { href: "/admin", label: ["Tableau de bord", "Dashboard"], icon: "home" },
+  {
+    href: "/admin/moderation",
+    label: ["Fiches à examiner", "Listings to review"],
+    icon: "store",
+  },
+  {
+    href: "/admin/signalements",
+    label: ["Signalements", "Reports"],
+    icon: "flag",
+  },
 ];
 
 /** The section a back-office address belongs to. */
@@ -21,6 +30,7 @@ export function adminSection(pathname: string): string {
 /** The back-office menu; the current section is marked. */
 export function AdminNav() {
   const current = adminSection(usePathname());
+  const t = useT();
   return (
     <nav aria-label="Back-office" className="no-scrollbar overflow-x-auto">
       <ul className="flex gap-1">
@@ -38,7 +48,7 @@ export function AdminNav() {
                 }`}
               >
                 <Icon name={link.icon} size={18} />
-                {link.label}
+                {t(...link.label)}
               </Link>
             </li>
           );

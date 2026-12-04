@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useT } from "@/components/lang-provider";
 import {
   LOCATION_LABELS,
+  LOCATION_LABELS_EN,
   type Commune,
   type LocationType,
   type OwnListing,
@@ -49,6 +51,7 @@ export function LocationEditor({
   published?: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<LocationType>(location.type);
   const [position, setPosition] = useState(() => savedPosition(location));
@@ -94,10 +97,12 @@ export function LocationEditor({
     // Choosing "mobile" already cleared the point.
     const point = position;
     if (point && !point.confirmed) {
-      setMessage("Vérifiez les champs indiqués.");
+      setMessage(t("Vérifiez les champs indiqués.", "Check the fields shown."));
       setErrors({
-        "location.point":
+        "location.point": t(
           "Vérifiez l'épingle sur la carte, puis touchez « Oui, c'est ici ».",
+          "Check the pin on the map, then tap “Yes, it's here”.",
+        ),
       });
       return;
     }
@@ -132,11 +137,22 @@ export function LocationEditor({
           message?: string;
           fields?: Record<string, string>;
         };
-        setMessage(body.message ?? "Une erreur est survenue. Réessayez.");
+        setMessage(
+          body.message ??
+            t(
+              "Une erreur est survenue. Réessayez.",
+              "Something went wrong. Try again.",
+            ),
+        );
         setErrors(body.fields ?? {});
       }
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
@@ -151,7 +167,7 @@ export function LocationEditor({
         }}
         className="self-start text-accent underline"
       >
-        Modifier le lieu
+        {t("Modifier le lieu", "Change the place")}
       </button>
     );
   }
@@ -168,15 +184,21 @@ export function LocationEditor({
       className="flex flex-col gap-4 card"
       noValidate
     >
-      <h2 className="text-lg font-semibold">Modifier le lieu</h2>
+      <h2 className="text-lg font-semibold">
+        {t("Modifier le lieu", "Change the place")}
+      </h2>
       {published && (
         <p className="text-sm text-muted">
-          Le nouveau lieu sera vérifié par l&apos;équipe CornerGood avant
-          d&apos;être public.
+          {t(
+            "Le nouveau lieu sera vérifié par l'équipe CornerGood avant d'être public.",
+            "The new place will be checked by the CornerGood team before it is public.",
+          )}
         </p>
       )}
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">Type de lieu</legend>
+        <legend className="font-medium">
+          {t("Type de lieu", "Kind of place")}
+        </legend>
         {TYPES.map((choice) => (
           <label key={choice} className="flex items-center gap-2">
             <input
@@ -185,7 +207,7 @@ export function LocationEditor({
               checked={type === choice}
               onChange={() => chooseType(choice)}
             />
-            {LOCATION_LABELS[choice]}
+            {t(LOCATION_LABELS, LOCATION_LABELS_EN)[choice]}
           </label>
         ))}
         {error("location.type")}
@@ -195,8 +217,10 @@ export function LocationEditor({
         <section className="flex flex-col gap-2">
           {type === "HOME_BASED" && (
             <p className="text-sm text-muted">
-              Facultatif. Le public ne verra qu&apos;un secteur d&apos;environ
-              500 m.
+              {t(
+                "Facultatif. Le public ne verra qu'un secteur d'environ 500 m.",
+                "Optional. The public will only see an area of about 500 m.",
+              )}
             </p>
           )}
           <PositionCapture
@@ -206,8 +230,11 @@ export function LocationEditor({
             communes={communes}
             buttonLabel={
               type === "FIXED"
-                ? "Relever ma position ici"
-                : "Relever la position de mon domicile"
+                ? t("Relever ma position ici", "Take my position here")
+                : t(
+                    "Relever la position de mon domicile",
+                    "Take the position of my home",
+                  )
             }
           />
           {error("location.point")}
@@ -216,14 +243,16 @@ export function LocationEditor({
 
       <label className="flex flex-col gap-1">
         <span className="font-medium">
-          {type === "MOBILE" ? "Commune où vous êtes basé" : "Commune"}
+          {type === "MOBILE"
+            ? t("Commune où vous êtes basé", "Commune where you are based")
+            : t("Commune", "Commune")}
         </span>
         <select
           value={communeId}
           onChange={(event) => setCommuneId(event.target.value)}
           className={field}
         >
-          <option value="">Choisissez…</option>
+          <option value="">{t("Choisissez…", "Choose…")}</option>
           {communes.map((commune) => (
             <option key={commune.id} value={commune.id}>
               {commune.name}
@@ -235,7 +264,9 @@ export function LocationEditor({
 
       {type === "MOBILE" && (
         <fieldset className="flex flex-col gap-1">
-          <legend className="font-medium">Communes où vous intervenez</legend>
+          <legend className="font-medium">
+            {t("Communes où vous intervenez", "Communes where you work")}
+          </legend>
           <div className="grid grid-cols-2 gap-1">
             {communes.map((commune) => (
               <label key={commune.id} className="flex items-center gap-2">
@@ -260,11 +291,16 @@ export function LocationEditor({
 
       {type === "FIXED" && (
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Repère (facultatif)</span>
+          <span className="font-medium">
+            {t("Repère (facultatif)", "Landmark (optional)")}
+          </span>
           <input
             value={addressHint}
             onChange={(event) => setAddressHint(event.target.value)}
-            placeholder="Ex. : en face de la pharmacie, portail bleu"
+            placeholder={t(
+              "Ex. : en face de la pharmacie, portail bleu",
+              "E.g. opposite the pharmacy, blue gate",
+            )}
             maxLength={200}
             className={field}
           />
@@ -279,10 +315,13 @@ export function LocationEditor({
       )}
       <button type="submit" disabled={pending} className="btn-primary">
         {pending
-          ? "Envoi…"
+          ? t("Envoi…", "Sending…")
           : published
-            ? "Envoyer le lieu pour validation"
-            : "Enregistrer le lieu"}
+            ? t(
+                "Envoyer le lieu pour validation",
+                "Send the place for approval",
+              )
+            : t("Enregistrer le lieu", "Save the place")}
       </button>
       <button
         type="button"
@@ -290,7 +329,7 @@ export function LocationEditor({
         disabled={pending}
         className="text-accent underline"
       >
-        Annuler
+        {t("Annuler", "Cancel")}
       </button>
     </form>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icon";
+import { translator, type Lang } from "@/lib/ui-text";
 
 /*
  * Pieces shared by the back-office pages, so they all read the same way:
@@ -203,6 +204,7 @@ export function Pagination({
   last,
   total,
   hrefFor,
+  lang = "fr",
 }: {
   page: number;
   pages: number;
@@ -210,8 +212,10 @@ export function Pagination({
   last: number;
   total: number;
   hrefFor: (page: number) => string;
+  lang?: Lang;
 }) {
   if (total === 0) return null;
+  const t = translator(lang);
   const link =
     "inline-flex min-h-10 items-center gap-1 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-brown";
   const off = `${link} pointer-events-none opacity-40`;
@@ -221,31 +225,31 @@ export function Pagination({
       className="flex flex-wrap items-center justify-between gap-3"
     >
       <p className="text-sm text-muted">
-        {first}–{last} sur {total}
+        {first}–{last} {t("sur", "of")} {total}
       </p>
       <div className="flex items-center gap-2">
         {page > 1 ? (
           <Link href={hrefFor(page - 1)} className={link} rel="prev">
             <Icon name="arrowLeft" size={16} />
-            Précédent
+            {t("Précédent", "Previous")}
           </Link>
         ) : (
           <span aria-hidden="true" className={off}>
             <Icon name="arrowLeft" size={16} />
-            Précédent
+            {t("Précédent", "Previous")}
           </span>
         )}
         <span className="px-1 text-sm text-muted">
-          Page {page} sur {pages}
+          {t(`Page ${page} sur ${pages}`, `Page ${page} of ${pages}`)}
         </span>
         {page < pages ? (
           <Link href={hrefFor(page + 1)} className={link} rel="next">
-            Suivant
+            {t("Suivant", "Next")}
             <Icon name="arrowRight" size={16} />
           </Link>
         ) : (
           <span aria-hidden="true" className={off}>
-            Suivant
+            {t("Suivant", "Next")}
             <Icon name="arrowRight" size={16} />
           </span>
         )}

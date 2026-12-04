@@ -2,6 +2,7 @@
 
 import { useState, type InputHTMLAttributes } from "react";
 import { Icon } from "./icon";
+import { useT } from "./lang-provider";
 
 /**
  * A password field with an eye beside it: one tap shows what was typed, to
@@ -12,6 +13,7 @@ export function PasswordInput({
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   const [visible, setVisible] = useState(false);
+  const t = useT();
   return (
     <span className="relative block">
       <input
@@ -23,7 +25,9 @@ export function PasswordInput({
         type="button"
         onClick={() => setVisible((shown) => !shown)}
         aria-label={
-          visible ? "Masquer le mot de passe" : "Afficher le mot de passe"
+          visible
+            ? t("Masquer le mot de passe", "Hide the password")
+            : t("Afficher le mot de passe", "Show the password")
         }
         className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
       >

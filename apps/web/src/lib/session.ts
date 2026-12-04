@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { API_URL } from "./api-url";
 import { SESSION_COOKIE } from "./session-cookie";
+import { LANG_COOKIE, isLang } from "./ui-text";
 
 export type Role = "PROFESSIONAL" | "MODERATOR" | "ADMIN";
 
@@ -19,9 +20,16 @@ export const ADMIN_ROLES: Role[] = ["MODERATOR", "ADMIN"];
  * Server components only: the cookie is HttpOnly, page scripts cannot read it.
  */
 export async function apiFetch(path: string): Promise<Response> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  // The language too, so the API answers in it (its messages, ADR-070).
+  const lang = jar.get(LANG_COOKIE)?.value;
+  const sent = [
+    token && `${SESSION_COOKIE}=${token}`,
+    lang && isLang(lang) && `${LANG_COOKIE}=${lang}`,
+  ].filter(Boolean);
   return fetch(`${API_URL}${path}`, {
-    headers: token ? { Cookie: `${SESSION_COOKIE}=${token}` } : {},
+    headers: sent.length > 0 ? { Cookie: sent.join("; ") } : {},
     cache: "no-store",
   });
 }

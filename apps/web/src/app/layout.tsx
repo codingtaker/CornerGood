@@ -4,6 +4,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { LangProvider } from "@/components/lang-provider";
 import {
   APP_DESCRIPTION,
+  APP_DESCRIPTION_EN,
   APP_NAME,
   DARK_BACKGROUND,
   THEME_COLOR,
@@ -15,13 +16,16 @@ import "./globals.css";
 
 // favicon.ico, icon.svg and apple-icon.png in this folder, and manifest.ts,
 // are linked by Next.js itself.
-export const metadata: Metadata = {
-  title: APP_NAME,
-  description: APP_DESCRIPTION,
-  applicationName: APP_NAME,
-  // iPhone: "Sur l'écran d'accueil" opens the site full screen, under this name.
-  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const lang = await getLang();
+  return {
+    title: APP_NAME,
+    description: lang === "en" ? APP_DESCRIPTION_EN : APP_DESCRIPTION,
+    applicationName: APP_NAME,
+    // iPhone: "Sur l'écran d'accueil" opens the site full screen, under this name.
+    appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

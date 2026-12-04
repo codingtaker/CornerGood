@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
+import { getT } from "@/lib/lang";
 import type { Category, Commune } from "@/lib/listings";
 import { apiFetch, getCurrentUser } from "@/lib/session";
 import { ListingForm } from "./listing-form";
 
-export const metadata: Metadata = { title: "Nouvelle fiche · CornerGood" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t("Nouvelle fiche · CornerGood", "New listing · CornerGood"),
+  };
+}
 
 export default async function NewListingPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion?suivant=/pro/fiches/nouvelle");
+  const t = await getT();
 
   const [communesResponse, categoriesResponse] = await Promise.all([
     apiFetch("/communes"),
@@ -25,13 +32,16 @@ export default async function NewListingPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-4">
       <PageHeader
-        title="Nouvelle fiche"
+        title={t("Nouvelle fiche", "New listing")}
         backHref="/pro"
-        backLabel="Retour à mon espace pro"
+        backLabel={t("Retour à mon espace pro", "Back to my pro space")}
       />
       {communes.length === 0 ? (
         <p role="alert">
-          Les communes sont indisponibles pour le moment. Réessayez plus tard.
+          {t(
+            "Les communes sont indisponibles pour le moment. Réessayez plus tard.",
+            "The communes are unavailable for now. Try again later.",
+          )}
         </p>
       ) : (
         <ListingForm communes={communes} categories={categories} />

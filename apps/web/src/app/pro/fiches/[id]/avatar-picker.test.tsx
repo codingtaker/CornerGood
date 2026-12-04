@@ -134,7 +134,7 @@ describe("the icon of one's listing", () => {
       target: { files: [file] },
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(preparePhoto).toHaveBeenCalledWith(file);
+    expect(preparePhoto).toHaveBeenCalledWith(file, expect.any(Function));
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/v1/pro/listings/l1/media/icon");
     expect(init.method).toBe("POST");

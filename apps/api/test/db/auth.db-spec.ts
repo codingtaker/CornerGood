@@ -228,6 +228,33 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         .expect((response) => expect(response.body).toMatchObject(failed));
     });
 
+    it('answers in English to a visitor who chose it (ADR-070)', async () => {
+      await http()
+        .post('/api/v1/auth/login')
+        .set('Cookie', 'cornergood-lang=en')
+        .send({ phone: professional.phone, password: 'pas le bon' })
+        .expect(401)
+        .expect((response) =>
+          expect(response.body).toMatchObject({
+            message: 'Wrong number or password.',
+          }),
+        );
+      await http()
+        .post('/api/v1/auth/register')
+        .set('Cookie', 'cornergood-lang=en')
+        .send({ fullName: 'Ama', phone: 'abc', password: 'court' })
+        .expect(400)
+        .expect((response) =>
+          expect(response.body).toMatchObject({
+            message: 'Check the fields shown.',
+            fields: {
+              phone: 'Invalid number. Example: 90 12 34 56.',
+              password: 'The password must have at least 8 characters.',
+            },
+          }),
+        );
+    });
+
     it('refuses a deactivated account and closes its open sessions', async () => {
       const response = await http()
         .post('/api/v1/auth/login')

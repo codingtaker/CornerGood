@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "@/components/lang-provider";
 import type { CatalogueService, ListedService } from "@/lib/listings";
 
 /** Same limit as the API. */
@@ -26,6 +27,7 @@ export function ServicesEditor({
   published?: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const [ticked, setTicked] = useState<Record<string, string>>(() =>
     Object.fromEntries(initial.map((s) => [s.id, s.details ?? ""])),
   );
@@ -64,11 +66,19 @@ export function ServicesEditor({
         setMessage(
           Object.values(body.fields ?? {})[0] ??
             body.message ??
-            "Une erreur est survenue. Réessayez.",
+            t(
+              "Une erreur est survenue. Réessayez.",
+              "Something went wrong. Try again.",
+            ),
         );
       }
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
@@ -76,14 +86,18 @@ export function ServicesEditor({
   if (catalogue.length === 0) {
     return (
       <p className="text-sm text-muted">
-        Pas encore de services proposés pour cette catégorie : décrivez-les dans
-        la description.
+        {t(
+          "Pas encore de services proposés pour cette catégorie : décrivez-les dans la description.",
+          "No services offered yet for this category: describe them in the description.",
+        )}
       </p>
     );
   }
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Services proposés</h2>
+      <h2 className="text-lg font-semibold">
+        {t("Services proposés", "Services offered")}
+      </h2>
       <ul className="flex flex-col gap-2">
         {catalogue.map((service) => {
           const on = service.id in ticked;
@@ -116,8 +130,14 @@ export function ServicesEditor({
                     }));
                   }}
                   maxLength={MAX_DETAILS}
-                  placeholder="Précision (facultatif)"
-                  aria-label={`${service.name} : précision`}
+                  placeholder={t(
+                    "Précision (facultatif)",
+                    "Details (optional)",
+                  )}
+                  aria-label={t(
+                    `${service.name} : précision`,
+                    `${service.name}: details`,
+                  )}
                   className="ml-6 field"
                 />
               )}
@@ -126,7 +146,10 @@ export function ServicesEditor({
         })}
       </ul>
       <p className="text-sm text-muted">
-        Un service manque ? Décrivez-le dans la description de la fiche.
+        {t(
+          "Un service manque ? Décrivez-le dans la description de la fiche.",
+          "A service is missing? Describe it in the listing's description.",
+        )}
       </p>
       {message && (
         <p role="alert" className="notice-error">
@@ -136,8 +159,11 @@ export function ServicesEditor({
       {saved && (
         <p role="status" className="notice-success">
           {published
-            ? "Envoyé pour validation. Le public voit vos anciens services en attendant."
-            : "Services enregistrés."}
+            ? t(
+                "Envoyé pour validation. Le public voit vos anciens services en attendant.",
+                "Sent for approval. Meanwhile the public sees your former services.",
+              )
+            : t("Services enregistrés.", "Services saved.")}
         </p>
       )}
       <button
@@ -147,10 +173,13 @@ export function ServicesEditor({
         className="btn-secondary"
       >
         {pending
-          ? "Envoi…"
+          ? t("Envoi…", "Sending…")
           : published
-            ? "Envoyer les services pour validation"
-            : "Enregistrer les services"}
+            ? t(
+                "Envoyer les services pour validation",
+                "Send the services for approval",
+              )
+            : t("Enregistrer les services", "Save the services")}
       </button>
     </section>
   );

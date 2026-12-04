@@ -4,9 +4,12 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
-import { LINK_FIELDS, presentLinks, shortLink } from "@/lib/links";
+import { getUi } from "@/lib/lang";
+import { LINK_FIELDS, linkLabel, presentLinks, shortLink } from "@/lib/links";
+import { categoryName, translator, type Translate } from "@/lib/ui-text";
 import {
   LOCATION_LABELS,
+  LOCATION_LABELS_EN,
   type CatalogueService,
   type Category,
   type Commune,
@@ -33,16 +36,32 @@ import { PhotoSection } from "./photo-section";
 import { RevisionNotice } from "./revision-notice";
 import { DeleteListing } from "./delete-listing";
 
-export const metadata: Metadata = { title: "Ma fiche · CornerGood" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUi();
+  return {
+    title: translator(ui.lang)(
+      "Ma fiche · CornerGood",
+      "My listing · CornerGood",
+    ),
+  };
+}
 
 /** How the position was taken, in words rather than coordinates. */
-function positionText(location: NonNullable<OwnListing["location"]>) {
+function positionText(
+  location: NonNullable<OwnListing["location"]>,
+  t: Translate,
+) {
   if (!location.point) return null;
-  if (location.source === "MANUAL_PIN") return "Placée à la main sur la carte";
-  if (location.source === "ADMIN") return "Placée par l'équipe CornerGood";
+  if (location.source === "MANUAL_PIN")
+    return t("Placée à la main sur la carte", "Placed by hand on the map");
+  if (location.source === "ADMIN")
+    return t("Placée par l'équipe CornerGood", "Placed by the CornerGood team");
   return location.accuracyM !== null
-    ? `Relevée sur place, à ${location.accuracyM} m près`
-    : "Relevée sur place";
+    ? t(
+        `Relevée sur place, à ${location.accuracyM} m près`,
+        `Taken on the spot, to within ${location.accuracyM} m`,
+      )
+    : t("Relevée sur place", "Taken on the spot");
 }
 
 export default async function OwnListingPage({
@@ -56,13 +75,20 @@ export default async function OwnListingPage({
   const { modifier } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect(`/connexion?suivant=/pro/fiches/${id}`);
+  const ui = await getUi();
+  const t = translator(ui.lang);
 
   const response = await apiFetch(`/pro/listings/${encodeURIComponent(id)}`);
   if (response.status === 404) notFound();
   if (!response.ok) {
     return (
       <main className="mx-auto max-w-md px-4 py-8">
-        <p role="alert">La fiche est indisponible pour le moment.</p>
+        <p role="alert">
+          {t(
+            "La fiche est indisponible pour le moment.",
+            "The listing is unavailable for now.",
+          )}
+        </p>
       </main>
     );
   }
@@ -106,14 +132,14 @@ export default async function OwnListingPage({
   const { services: catalogue } = servicesResponse?.ok
     ? ((await servicesResponse.json()) as { services: CatalogueService[] })
     : { services: [] };
-  const position = location ? positionText(location) : null;
+  const position = location ? positionText(location, t) : null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-4">
       <PageHeader
-        title="Ma fiche"
+        title={t("Ma fiche", "My listing")}
         backHref="/pro"
-        backLabel="Retour à mon espace pro"
+        backLabel={t("Retour à mon espace pro", "Back to my pro space")}
       />
 
       <section className="card flex items-center gap-3">
@@ -138,23 +164,25 @@ export default async function OwnListingPage({
             {listing.name}
           </h1>
           <p className="w-full truncate text-sm text-muted">
-            {listing.category.name}
+            {categoryName(ui, listing.category)}
           </p>
-          <StatusBadge status={listing.status} />
+          <StatusBadge status={listing.status} lang={ui.lang} />
           {listing.avatar === "image" &&
             listing.iconImage?.status === "PENDING" && (
               <p className="text-xs text-muted">
-                Icône en attente de validation : le public voit le dessin de
-                votre catégorie en attendant.
+                {t(
+                  "Icône en attente de validation : le public voit le dessin de votre catégorie en attendant.",
+                  "Icon awaiting approval: meanwhile the public sees your category's drawing.",
+                )}
               </p>
             )}
           {listing.avatar === "image" &&
             listing.iconImage?.status === "REJECTED" && (
               <p className="text-xs text-danger">
-                Icône refusée
+                {t("Icône refusée", "Icon refused")}
                 {listing.iconImage.rejectionReason &&
-                  ` : ${listing.iconImage.rejectionReason}`}
-                . Choisissez-en une autre.
+                  t(" : ", ": ") + listing.iconImage.rejectionReason}
+                {t(". Choisissez-en une autre.", ". Choose another one.")}
               </p>
             )}
         </div>
@@ -173,12 +201,12 @@ export default async function OwnListingPage({
           {!deletionPending && (
             <Link href={`${editHref}?modifier=1`} className="btn-primary">
               <Icon name="pencil" size={18} />
-              Modifier ma fiche
+              {t("Modifier ma fiche", "Edit my listing")}
             </Link>
           )}
           <Link href={`/fiches/${listing.slug}`} className="btn-secondary">
             <Icon name="share" size={18} />
-            Voir la page publique
+            {t("Voir la page publique", "See the public page")}
           </Link>
         </div>
       )}
@@ -186,24 +214,26 @@ export default async function OwnListingPage({
       {editing && (
         <div className="flex flex-col gap-2 rounded-xl bg-cream px-3 py-2 text-sm text-brown">
           <p>
-            Modifiez ce qui doit changer, puis envoyez. L&apos;équipe CornerGood
-            vérifie avant que ce soit public ; en attendant, votre fiche reste
-            visible telle qu&apos;elle est. Les photos s&apos;ajoutent et se
-            retirent directement, dans la partie Photos.
+            {t(
+              "Modifiez ce qui doit changer, puis envoyez. L'équipe CornerGood vérifie avant que ce soit public ; en attendant, votre fiche reste visible telle qu'elle est. Les photos s'ajoutent et se retirent directement, dans la partie Photos.",
+              "Change what needs changing, then send. The CornerGood team checks before it is public; meanwhile, your listing stays visible as it is. Photos are added and removed directly, in the Photos part.",
+            )}
           </p>
           <Link
             href={editHref}
             className="self-start font-medium text-accent underline"
           >
-            Terminer
+            {t("Terminer", "Done")}
           </Link>
         </div>
       )}
 
       {listing.status === "PENDING" && (
         <p role="status" className="notice-success">
-          Votre fiche est envoyée. Elle sera publiée une fois vérifiée ; vous
-          verrez la décision ici.
+          {t(
+            "Votre fiche est envoyée. Elle sera publiée une fois vérifiée ; vous verrez la décision ici.",
+            "Your listing is sent. It will be published once checked; you will see the decision here.",
+          )}
         </p>
       )}
 
@@ -214,13 +244,22 @@ export default async function OwnListingPage({
         >
           <p className="font-semibold">
             {listing.status === "REJECTED"
-              ? "Votre fiche n'a pas été publiée. Motif :"
-              : "Motif du refus, à corriger avant de renvoyer :"}
+              ? t(
+                  "Votre fiche n'a pas été publiée. Motif :",
+                  "Your listing was not published. Reason:",
+                )
+              : t(
+                  "Motif du refus, à corriger avant de renvoyer :",
+                  "Reason for the refusal, to correct before sending again:",
+                )}
           </p>
           <p className="whitespace-pre-line">{listing.rejection.reason}</p>
           {listing.status === "REJECTED" && (
             <p>
-              Corrigez la fiche ci-dessous, puis renvoyez-la pour validation.
+              {t(
+                "Corrigez la fiche ci-dessous, puis renvoyez-la pour validation.",
+                "Correct the listing below, then send it again for approval.",
+              )}
             </p>
           )}
         </div>
@@ -238,37 +277,42 @@ export default async function OwnListingPage({
         </div>
       ) : (
         <p role="alert" className="notice-error">
-          Les photos sont indisponibles pour le moment.
+          {t(
+            "Les photos sont indisponibles pour le moment.",
+            "The photos are unavailable for now.",
+          )}
         </p>
       )}
 
       {location && (
         <section className="card flex flex-col">
-          <h2 className="mb-1 font-semibold">Emplacement</h2>
-          <InfoRow icon="store" label="Lieu">
-            {LOCATION_LABELS[location.type]}
+          <h2 className="mb-1 font-semibold">{t("Emplacement", "Location")}</h2>
+          <InfoRow icon="store" label={t("Lieu", "Place")}>
+            {t(LOCATION_LABELS, LOCATION_LABELS_EN)[location.type]}
           </InfoRow>
-          <InfoRow icon="pin" label="Commune">
+          <InfoRow icon="pin" label={t("Commune", "Commune")}>
             {location.commune.name}
           </InfoRow>
           {position && (
-            <InfoRow icon="locate" label="Position">
+            <InfoRow icon="locate" label={t("Position", "Position")}>
               {position}
               {location.visibility === "APPROXIMATE" && (
                 <span className="block text-xs text-muted">
-                  Visible par vous seul : le public voit un secteur
-                  d&apos;environ 500 m.
+                  {t(
+                    "Visible par vous seul : le public voit un secteur d'environ 500 m.",
+                    "Visible to you only: the public sees an area of about 500 m.",
+                  )}
                 </span>
               )}
             </InfoRow>
           )}
           {location.addressHint && (
-            <InfoRow icon="flag" label="Repère">
+            <InfoRow icon="flag" label={t("Repère", "Landmark")}>
               {location.addressHint}
             </InfoRow>
           )}
           {location.servedCommunes.length > 0 && (
-            <InfoRow icon="route" label="Intervient à">
+            <InfoRow icon="route" label={t("Intervient à", "Works in")}>
               {location.servedCommunes.map((c) => c.name).join(", ")}
             </InfoRow>
           )}
@@ -306,14 +350,16 @@ export default async function OwnListingPage({
       ) : (
         <>
           <section className="card flex flex-col">
-            <h2 className="mb-1 font-semibold">Informations</h2>
+            <h2 className="mb-1 font-semibold">
+              {t("Informations", "Details")}
+            </h2>
             {listing.description && (
               <p className="mb-1 whitespace-pre-line text-sm">
                 {listing.description}
               </p>
             )}
             {listing.phone && (
-              <InfoRow icon="phone" label="Téléphone">
+              <InfoRow icon="phone" label={t("Téléphone", "Phone")}>
                 {listing.phone}
               </InfoRow>
             )}
@@ -323,7 +369,7 @@ export default async function OwnListingPage({
               </InfoRow>
             )}
             {listing.email && (
-              <InfoRow icon="mail" label="E-mail">
+              <InfoRow icon="mail" label={t("E-mail", "Email")}>
                 {listing.email}
               </InfoRow>
             )}
@@ -331,7 +377,7 @@ export default async function OwnListingPage({
               <InfoRow
                 key={kind}
                 icon={LINK_FIELDS[kind].icon}
-                label={LINK_FIELDS[kind].label}
+                label={linkLabel(kind, ui.lang)}
               >
                 <a
                   href={url}
@@ -339,7 +385,7 @@ export default async function OwnListingPage({
                   rel="noopener noreferrer"
                   className="text-accent underline"
                 >
-                  {shortLink(kind, url)}
+                  {shortLink(kind, url, ui.lang)}
                 </a>
               </InfoRow>
             ))}
@@ -351,7 +397,13 @@ export default async function OwnListingPage({
           )}
           {listing.openingHours && (
             <section className="card">
-              <OpeningHoursTable hours={listing.openingHours} />
+              <OpeningHoursTable
+                hours={listing.openingHours}
+                days={ui.days}
+                closed={ui.closedDay}
+                caption={ui.hoursCaption}
+                time={ui.time}
+              />
             </section>
           )}
         </>

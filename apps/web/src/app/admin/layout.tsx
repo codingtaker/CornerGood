@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { getT } from "@/lib/lang";
 import { ADMIN_ROLES, getCurrentUser } from "@/lib/session";
 import { SignOutButton } from "../sign-out-button";
 import { AdminNav } from "./admin-nav";
 
-const ROLE_LABELS: Record<string, string> = {
-  ADMIN: "Administrateur",
-  MODERATOR: "Modérateur",
+const ROLE_LABELS: Record<string, [string, string]> = {
+  ADMIN: ["Administrateur", "Administrator"],
+  MODERATOR: ["Modérateur", "Moderator"],
 };
 
 /**
@@ -20,6 +21,7 @@ export default async function AdminLayout({
   children: ReactNode;
 }) {
   const user = await getCurrentUser();
+  const t = await getT();
   const staff = user && ADMIN_ROLES.includes(user.role) ? user : null;
   return (
     <div className="min-h-dvh">
@@ -48,7 +50,9 @@ export default async function AdminLayout({
                   {staff.fullName}
                 </span>
                 <span className="block text-xs text-muted">
-                  {ROLE_LABELS[staff.role] ?? staff.role}
+                  {ROLE_LABELS[staff.role]
+                    ? t(...ROLE_LABELS[staff.role])
+                    : staff.role}
                 </span>
               </span>
               <SignOutButton />

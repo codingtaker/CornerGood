@@ -3,9 +3,10 @@
  * English, the same shape for both (UiText): the components never hold a
  * sentence, they ask this file. Ewe will be one more object of this shape.
  * Short words on purpose: each sits next to an icon that already says most
- * of it. The professionals' space and the back-office stay in French, by
- * decision (ADR-067): their users are the professionals and the team in
- * Lomé. The API messages are French too (ADR-056).
+ * of it. The professionals' space and the back-office are bilingual too
+ * (ADR-070): their sentences sit where they are used, as t("…", "…") pairs
+ * (translator below). The API writes its messages in French (ADR-056) and
+ * translates them when the language cookie asks for English.
  */
 
 import type { Day } from "./listings";
@@ -547,7 +548,7 @@ export const en: UiText = {
     terms: "Terms of use",
     updated: "Updated on",
     frenchOnly:
-      "This page is in French, the official language of Togo, which is the version that applies.",
+      "This English version is given for information: the French version is the one that applies.",
   },
   categories: {
     commerce: "Shops",
@@ -596,6 +597,16 @@ const DICTIONARIES: Record<Lang, UiText> = { fr, en };
 
 export function uiFor(lang: Lang): UiText {
   return DICTIONARIES[lang];
+}
+
+/**
+ * A text in the language, French and English side by side where it is used:
+ * `t("Enregistrer", "Save")`. Also for pieces of a page (ADR-070).
+ */
+export type Translate = <T>(fr: T, en: T) => T;
+
+export function translator(lang: Lang): Translate {
+  return (fr, en) => (lang === "en" ? en : fr);
 }
 
 /**

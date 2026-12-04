@@ -128,11 +128,15 @@ export function withProposed(listing: OwnListing): OwnListing {
 }
 
 /** The parts of a change, in words. */
-export function changedParts(proposed: ProposedChanges): string[] {
+export function changedParts(
+  proposed: ProposedChanges,
+  lang: "fr" | "en" = "fr",
+): string[] {
+  const en = lang === "en";
   return [
-    proposed.details && "les informations",
-    proposed.location && "l'emplacement",
-    proposed.services && "les services",
+    proposed.details && (en ? "the details" : "les informations"),
+    proposed.location && (en ? "the location" : "l'emplacement"),
+    proposed.services && (en ? "the services" : "les services"),
   ].filter((part): part is string => Boolean(part));
 }
 
@@ -154,11 +158,21 @@ export const PHOTO_STATUS_LABELS: Record<string, string> = {
   APPROVED: "Validée",
   REJECTED: "Refusée",
 };
+export const PHOTO_STATUS_LABELS_EN: Record<string, string> = {
+  PENDING: "Awaiting approval",
+  APPROVED: "Approved",
+  REJECTED: "Refused",
+};
 
 export const LOCATION_LABELS: Record<LocationType, string> = {
   FIXED: "Lieu fixe (boutique, atelier, kiosque…)",
   HOME_BASED: "À domicile",
   MOBILE: "Activité mobile (je me déplace)",
+};
+export const LOCATION_LABELS_EN: Record<LocationType, string> = {
+  FIXED: "Fixed place (shop, workshop, kiosk…)",
+  HOME_BASED: "From home",
+  MOBILE: "Mobile activity (I travel)",
 };
 
 export const STATUS_LABELS: Record<string, string> = {
@@ -168,6 +182,14 @@ export const STATUS_LABELS: Record<string, string> = {
   REJECTED: "Refusée",
   SUSPENDED: "Suspendue",
   ARCHIVED: "Archivée",
+};
+export const STATUS_LABELS_EN: Record<string, string> = {
+  DRAFT: "Draft",
+  PENDING: "Awaiting approval",
+  PUBLISHED: "Published",
+  REJECTED: "Refused",
+  SUSPENDED: "Suspended",
+  ARCHIVED: "Archived",
 };
 
 /** Longest reason of a refusal, as in the API. */
@@ -221,12 +243,26 @@ export const ACTION_LABELS: Record<string, string> = {
   REJECT_MEDIA: "Photo refusée",
   ARCHIVE: "Archivée",
 };
+export const ACTION_LABELS_EN: Record<string, string> = {
+  SUBMIT: "Sent for approval",
+  EDIT: "Edited",
+  APPROVE: "Published",
+  REJECT: "Refused",
+  APPROVE_MEDIA: "Photo approved",
+  REJECT_MEDIA: "Photo refused",
+  ARCHIVE: "Archived",
+};
 
 /** The same actions, about a change of a published listing. */
 export const REVISION_ACTION_LABELS: Record<string, string> = {
   SUBMIT: "Modification proposée",
   APPROVE: "Modification validée",
   REJECT: "Modification refusée",
+};
+export const REVISION_ACTION_LABELS_EN: Record<string, string> = {
+  SUBMIT: "Change proposed",
+  APPROVE: "Change approved",
+  REJECT: "Change refused",
 };
 
 /** The same actions, about a request to delete a published listing. */
@@ -235,15 +271,27 @@ export const DELETION_ACTION_LABELS: Record<string, string> = {
   APPROVE: "Suppression validée",
   REJECT: "Suppression refusée",
 };
+export const DELETION_ACTION_LABELS_EN: Record<string, string> = {
+  SUBMIT: "Deletion requested",
+  APPROVE: "Deletion approved",
+  REJECT: "Deletion refused",
+};
 
 export const SOURCE_LABELS: Record<string, string> = {
   DEVICE_GPS: "GPS du téléphone",
   MANUAL_PIN: "Placée à la main sur la carte",
   ADMIN: "Saisie par l'administration",
 };
+export const SOURCE_LABELS_EN: Record<string, string> = {
+  DEVICE_GPS: "Phone GPS",
+  MANUAL_PIN: "Placed by hand on the map",
+  ADMIN: "Entered by the administration",
+};
 
-/** "26/11/2026 14:05", in Lomé time. */
+/** "26/11/2026 14:05", in Lomé time; "en" gives the British form. */
 export function formatDate(iso: string, locale = "fr-FR"): string {
+  if (locale === "en") locale = "en-GB";
+  if (locale === "fr") locale = "fr-FR";
   return new Date(iso).toLocaleString(locale, {
     timeZone: "Africa/Lome",
     dateStyle: "short",

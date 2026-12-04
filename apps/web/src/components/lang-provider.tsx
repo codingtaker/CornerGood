@@ -1,7 +1,14 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { fr, uiFor, type Lang, type UiText } from "@/lib/ui-text";
+import {
+  fr,
+  translator,
+  uiFor,
+  type Lang,
+  type Translate,
+  type UiText,
+} from "@/lib/ui-text";
 
 /*
  * The visitor's language for the components drawn in the browser. The
@@ -21,6 +28,11 @@ export function LangProvider({
   return (
     <LangContext.Provider value={uiFor(lang)}>{children}</LangContext.Provider>
   );
+}
+
+/** A text in the visitor's language: `t("Enregistrer", "Save")`. */
+export function useT(): Translate {
+  return translator(useContext(LangContext).lang);
 }
 
 /** The words in the visitor's language. */

@@ -3,9 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState, type KeyboardEvent } from "react";
 import { Icon } from "@/components/icon";
+import { useT } from "@/components/lang-provider";
+import type { Translate } from "@/lib/ui-text";
 import {
   MAX_REASON_LENGTH,
   PHOTO_STATUS_LABELS,
+  PHOTO_STATUS_LABELS_EN,
   type OwnPhoto,
 } from "@/lib/listings";
 import { postAction } from "@/lib/admin-actions";
@@ -22,10 +25,10 @@ const DOTS: Record<string, string> = {
   REJECTED: "bg-danger",
 };
 
-function label(photo: OwnPhoto, index: number): string {
+function label(photo: OwnPhoto, index: number, t: Translate): string {
   return photo.kind === "ICON"
-    ? "Image de l'icône de la fiche"
-    : `Photo ${index + 1} de la fiche`;
+    ? t("Image de l'icône de la fiche", "Image of the listing's icon")
+    : t(`Photo ${index + 1} de la fiche`, `Photo ${index + 1} of the listing`);
 }
 
 /**
@@ -43,6 +46,7 @@ export function PhotoReview({
   decidable: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const firstPending = photos.findIndex((photo) => photo.status === "PENDING");
   const [index, setIndex] = useState(Math.max(0, firstPending));
   const [reasons, setReasons] = useState<Record<string, string>>({});
@@ -50,7 +54,7 @@ export function PhotoReview({
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   if (photos.length === 0) {
-    return <p className="text-muted">Aucune photo.</p>;
+    return <p className="text-muted">{t("Aucune photo.", "No photo.")}</p>;
   }
   // A refresh may remove a photo: stay in range.
   const at = Math.min(index, photos.length - 1);
@@ -61,7 +65,12 @@ export function PhotoReview({
   async function decide(action: "approve" | "reject") {
     const reason = reasons[photo.id] ?? "";
     if (action === "reject" && reason.trim() === "") {
-      setErrors({ [photo.id]: "Écrivez pourquoi la photo est refusée." });
+      setErrors({
+        [photo.id]: t(
+          "Écrivez pourquoi la photo est refusée.",
+          "Write why the photo is refused.",
+        ),
+      });
       return;
     }
     setPending(photo.id);
@@ -69,6 +78,7 @@ export function PhotoReview({
     const refused = await postAction(
       `/api/v1/admin/media/${photo.id}/${action}`,
       action === "reject" ? { reason } : {},
+      t,
     );
     setPending(null);
     if (refused) setErrors({ [photo.id]: refused });
@@ -90,14 +100,20 @@ export function PhotoReview({
     <div className="flex flex-col gap-3">
       {(counts.PENDING ?? 0) > 0 && (
         <p className="text-sm text-warn">
-          {counts.PENDING} photo{counts.PENDING > 1 ? "s" : ""} à vérifier
+          {t(
+            `${counts.PENDING} photo${counts.PENDING > 1 ? "s" : ""} à vérifier`,
+            `${counts.PENDING} photo${counts.PENDING > 1 ? "s" : ""} to check`,
+          )}
         </p>
       )}
 
       <div
         role="group"
-        aria-roledescription="carrousel"
-        aria-label={`Photos de la fiche, ${at + 1} sur ${photos.length}`}
+        aria-roledescription={t("carrousel", "carousel")}
+        aria-label={t(
+          `Photos de la fiche, ${at + 1} sur ${photos.length}`,
+          `Photos of the listing, ${at + 1} of ${photos.length}`,
+        )}
         tabIndex={many ? 0 : undefined}
         onKeyDown={onKey}
         className="relative overflow-hidden rounded-xl bg-[#1f1a17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -107,13 +123,14 @@ export function PhotoReview({
         <img
           key={photo.id}
           src={`/api/v1/admin/media/${photo.id}`}
-          alt={label(photo, at)}
+          alt={label(photo, at, t)}
           className="mx-auto h-64 w-full object-contain sm:h-80"
         />
         <span
           className={`absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[photo.status] ?? "bg-surface text-brown"}`}
         >
-          {PHOTO_STATUS_LABELS[photo.status] ?? photo.status}
+          {t(PHOTO_STATUS_LABELS, PHOTO_STATUS_LABELS_EN)[photo.status] ??
+            photo.status}
         </span>
         <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-medium text-white">
           {at + 1} / {photos.length}
@@ -123,7 +140,7 @@ export function PhotoReview({
             <button
               type="button"
               onClick={() => go(at - 1)}
-              aria-label="Photo précédente"
+              aria-label={t("Photo précédente", "Previous photo")}
               className="absolute top-1/2 left-2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brown shadow-soft"
             >
               <Icon name="arrowLeft" size={20} />
@@ -131,7 +148,7 @@ export function PhotoReview({
             <button
               type="button"
               onClick={() => go(at + 1)}
-              aria-label="Photo suivante"
+              aria-label={t("Photo suivante", "Next photo")}
               className="absolute top-1/2 right-2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brown shadow-soft"
             >
               <Icon name="arrowRight" size={20} />
@@ -147,7 +164,7 @@ export function PhotoReview({
               <button
                 type="button"
                 onClick={() => setIndex(i)}
-                aria-label={`Voir la photo ${i + 1}`}
+                aria-label={t(`Voir la photo ${i + 1}`, `See photo ${i + 1}`)}
                 aria-current={i === at ? "true" : undefined}
                 className={`relative block h-16 w-16 overflow-hidden rounded-lg border-2 ${
                   i === at ? "border-accent" : "border-transparent opacity-75"
@@ -171,13 +188,18 @@ export function PhotoReview({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span className="font-medium text-brown">
-          {photo.kind === "ICON" ? "Icône de la fiche" : `Photo ${at + 1}`}
+          {photo.kind === "ICON"
+            ? t("Icône de la fiche", "Listing icon")
+            : `Photo ${at + 1}`}
         </span>
-        {photo.isCover && <span className="text-muted">Couverture</span>}
+        {photo.isCover && (
+          <span className="text-muted">{t("Couverture", "Cover")}</span>
+        )}
       </div>
       {photo.rejectionReason && (
         <p className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">
-          Refusée : {photo.rejectionReason}
+          {t("Refusée : ", "Refused: ")}
+          {photo.rejectionReason}
         </p>
       )}
 
@@ -192,8 +214,11 @@ export function PhotoReview({
               }))
             }
             maxLength={MAX_REASON_LENGTH}
-            placeholder="Motif, si vous refusez"
-            aria-label={`Motif du refus de la photo ${at + 1}`}
+            placeholder={t("Motif, si vous refusez", "Reason, if you refuse")}
+            aria-label={t(
+              `Motif du refus de la photo ${at + 1}`,
+              `Reason for refusing photo ${at + 1}`,
+            )}
             className="field sm:flex-1"
           />
           <div className="grid grid-cols-2 gap-2 sm:flex">
@@ -201,21 +226,27 @@ export function PhotoReview({
               type="button"
               onClick={() => void decide("approve")}
               disabled={pending !== null}
-              aria-label={`Valider la photo ${at + 1}`}
+              aria-label={t(
+                `Valider la photo ${at + 1}`,
+                `Approve photo ${at + 1}`,
+              )}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-ok px-4 text-sm font-medium text-ok-bg disabled:opacity-60"
             >
               <Icon name="check" size={18} />
-              Valider
+              {t("Valider", "Approve")}
             </button>
             <button
               type="button"
               onClick={() => void decide("reject")}
               disabled={pending !== null}
-              aria-label={`Refuser la photo ${at + 1}`}
+              aria-label={t(
+                `Refuser la photo ${at + 1}`,
+                `Refuse photo ${at + 1}`,
+              )}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-danger px-4 text-sm font-medium text-danger disabled:opacity-60"
             >
               <Icon name="close" size={18} />
-              Refuser
+              {t("Refuser", "Refuse")}
             </button>
           </div>
         </div>
