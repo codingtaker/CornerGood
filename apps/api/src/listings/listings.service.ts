@@ -33,6 +33,7 @@ import {
   storedChanges,
   type ProposedChanges,
 } from './revisions';
+import type { ListingLinks } from './links';
 import type { OpeningHours } from './opening-hours';
 import { missingForSubmission } from './submission';
 
@@ -115,6 +116,7 @@ export interface OwnListing extends ListingSummary {
   phone: string | null;
   whatsapp: string | null;
   email: string | null;
+  links: ListingLinks | null;
   openingHours: OpeningHours | null;
   /** Ticked in the catalogue of the listing's category (ADR-006). */
   services: ListedService[];
@@ -156,6 +158,7 @@ export interface OwnRevision {
       phone: string | null;
       whatsapp: string | null;
       email: string | null;
+      links: ListingLinks | null;
       openingHours: OpeningHours | null;
     };
     location?: OwnLocation;
@@ -186,6 +189,11 @@ export async function loadServices(
 }
 
 /** Stored as jsonb; read back as the object it was. */
+/** The links as a JSON column; absent in an older stored change. */
+function linksColumn(links: ListingLinks | null | undefined): string | null {
+  return links ? JSON.stringify(links) : null;
+}
+
 function hoursColumn(hours: OpeningHours | null): string | null {
   return hours ? JSON.stringify(hours) : null;
 }
@@ -366,6 +374,7 @@ export class ListingsService {
           phone: input.phone,
           whatsapp: input.whatsapp,
           email: input.email,
+          links: linksColumn(input.links),
           opening_hours: hoursColumn(input.openingHours),
         })
         .returning('id')
@@ -442,6 +451,7 @@ export class ListingsService {
         phone: input.phone,
         whatsapp: input.whatsapp,
         email: input.email,
+        links: linksColumn(input.links),
         opening_hours: hoursColumn(input.openingHours),
         ...(draft ? { publication_status: 'DRAFT' as const } : {}),
         ...(draft && input.name !== current.name
@@ -1080,6 +1090,7 @@ export class ListingsService {
         'establishments.phone',
         'establishments.whatsapp',
         'establishments.email',
+        'establishments.links',
         'establishments.opening_hours',
         'establishments.avatar',
         coverPhoto,
@@ -1165,6 +1176,7 @@ export class ListingsService {
       phone: listing.phone,
       whatsapp: listing.whatsapp,
       email: listing.email,
+      links: (listing.links as ListingLinks | null) ?? null,
       openingHours: (listing.opening_hours as OpeningHours | null) ?? null,
       services: await loadServices(this.db, id),
       rejection:
@@ -1226,6 +1238,8 @@ export class ListingsService {
         .executeTakeFirst();
       proposed.details = {
         ...details,
+        // A change sent before links existed has none.
+        links: details.links ?? null,
         category: {
           id: categoryId,
           name: category?.name ?? '',

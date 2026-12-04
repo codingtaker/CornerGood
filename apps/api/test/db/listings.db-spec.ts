@@ -1201,6 +1201,59 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
         ]);
       });
 
+      it('keeps the optional links, rewritten, and refuses a wrong one', async () => {
+        const id = await own();
+        await patch(
+          id,
+          {
+            ...details(),
+            links: { website: 'www.atelier-afi.tg', facebook: '' },
+          },
+          account,
+        ).expect(200);
+        const response = await patch(
+          id,
+          { ...details(), links: { instagram: 'pas une adresse !' } },
+          account,
+        ).expect(400);
+        expect(JSON.stringify(response.body)).toContain('Compte Instagram');
+
+        const row = await db
+          .selectFrom('establishments')
+          .select('links')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow();
+        expect(row.links).toEqual({ website: 'https://www.atelier-afi.tg/' });
+
+        // Erased when the fields are emptied.
+        await patch(
+          id,
+          { ...details(), links: { website: '' } },
+          account,
+        ).expect(200);
+        const emptied = await db
+          .selectFrom('establishments')
+          .select('links')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow();
+        expect(emptied.links).toBeNull();
+      });
+
+      it('lets the database refuse links of an unknown shape', async () => {
+        const id = await own();
+        for (const links of [
+          { youtube: 'https://youtube.com/x' },
+          { website: 'javascript:alert(1)' },
+          { website: 42 },
+          ['https://site.tg'],
+        ]) {
+          await expect(
+            sql`UPDATE establishments SET links = ${JSON.stringify(links)}::jsonb
+              WHERE id = ${id}`.execute(db),
+          ).rejects.toThrow(/establishment_links_shape/);
+        }
+      });
+
       it('shows them on the public page once published', async () => {
         const id = await own();
         await patch(

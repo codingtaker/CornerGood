@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { OpeningHoursTable } from "../../../listing-extras";
+import { LINK_FIELDS, LINK_KINDS } from "@/lib/links";
 import {
   LOCATION_LABELS,
   type OpeningHours,
@@ -52,6 +53,14 @@ export function comparisonRows(
     add("Téléphone", text(listing.phone), text(details.phone));
     add("WhatsApp", text(listing.whatsapp), text(details.whatsapp));
     add("E-mail", text(listing.email), text(details.email));
+    // The whole address: the moderator checks where the link leads.
+    for (const kind of LINK_KINDS) {
+      add(
+        LINK_FIELDS[kind].label,
+        text(listing.links?.[kind]),
+        text(details.links?.[kind]),
+      );
+    }
     add(
       "Horaires",
       JSON.stringify(listing.openingHours),

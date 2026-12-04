@@ -12,6 +12,7 @@ import {
   displayPhone,
   whatsappLink,
 } from "@/lib/contact-links";
+import { LINK_FIELDS, presentLinks, shortLink } from "@/lib/links";
 import { formatDate, type PublicListing } from "@/lib/listings";
 import { loadCategories } from "@/lib/reference-data";
 import { getUi } from "@/lib/lang";
@@ -85,6 +86,7 @@ export default async function PublicListingPage({
   const photo = (id: string) =>
     `/api/v1/listings/${encodeURIComponent(listing.slug)}/photos/${id}`;
   const [cover] = listing.photos;
+  const links = presentLinks(listing.links);
 
   // One button per thing the listing allows, call first. Hours and photos
   // follow just below, without a button of their own.
@@ -200,7 +202,11 @@ export default async function PublicListingPage({
 
         {listing.description && <ReadMore text={listing.description} />}
 
-        {(location || listing.phone || listing.whatsapp || listing.email) && (
+        {(location ||
+          listing.phone ||
+          listing.whatsapp ||
+          listing.email ||
+          links.length > 0) && (
           <ul className="card flex flex-col divide-y divide-line py-1 text-sm">
             {location && (
               // Without a map (a mobile activity), "Où ?" leads here.
@@ -255,6 +261,37 @@ export default async function PublicListingPage({
                 </a>
               </li>
             )}
+            {links.map(({ kind, url }) => (
+              <li key={kind} className="flex items-center gap-3 py-2.5">
+                <Icon
+                  name={LINK_FIELDS[kind].icon}
+                  size={18}
+                  className="shrink-0 text-accent"
+                />
+                {/* Written by the professional, checked by the API and a moderator. */}
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  className="flex min-w-0 flex-1 items-center gap-2"
+                  aria-label={ui.listing.openLink(
+                    kind === "website"
+                      ? ui.listing.website
+                      : LINK_FIELDS[kind].label,
+                    shortLink(kind, url),
+                  )}
+                >
+                  <span className="shrink-0 text-muted">
+                    {kind === "website"
+                      ? ui.listing.website
+                      : LINK_FIELDS[kind].label}
+                  </span>
+                  <span className="truncate text-accent underline">
+                    {shortLink(kind, url)}
+                  </span>
+                </a>
+              </li>
+            ))}
           </ul>
         )}
 

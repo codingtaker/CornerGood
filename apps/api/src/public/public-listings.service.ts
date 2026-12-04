@@ -9,6 +9,7 @@ import type {
 } from '../database/database.types';
 import { loadServices } from '../listings/listings.service';
 import type { ListedService } from '../listings/listings.service';
+import type { ListingLinks } from '../listings/links';
 import type { OpeningHours } from '../listings/opening-hours';
 import { MEDIA_STORAGE } from '../media/media-storage';
 import type { MediaStorage } from '../media/media-storage';
@@ -32,6 +33,7 @@ export interface PublicListing {
   phone: string | null;
   whatsapp: string | null;
   email: string | null;
+  links: ListingLinks | null;
   openingHours: OpeningHours | null;
   services: ListedService[];
   verificationStatus: VerificationStatus;
@@ -91,6 +93,7 @@ export class PublicListingsService {
         'establishments.phone',
         'establishments.whatsapp',
         'establishments.email',
+        'establishments.links',
         'establishments.opening_hours',
         'establishments.verification_status',
         'establishments.avatar',
@@ -155,6 +158,7 @@ export class PublicListingsService {
       phone: listing.phone,
       whatsapp: listing.whatsapp,
       email: listing.email,
+      links: (listing.links as ListingLinks | null) ?? null,
       openingHours: (listing.opening_hours as OpeningHours | null) ?? null,
       services: await loadServices(this.db, listing.id),
       verificationStatus: listing.verification_status,

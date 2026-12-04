@@ -42,6 +42,7 @@ describe("RevisionComparison", () => {
         phone: "+22890000001",
         whatsapp: null,
         email: null,
+        links: null,
         openingHours: null,
       },
       location: {
@@ -52,6 +53,24 @@ describe("RevisionComparison", () => {
     expect(rows.map((row) => [row.label, row.before, row.after])).toEqual([
       ["Nom", "Atelier Afi", "Atelier Afi et fils"],
       ["Commune", "Golfe 1", "Golfe 2"],
+    ]);
+  });
+
+  it("shows a new link whole, for the moderator to check", () => {
+    const rows = comparisonRows(listing, {
+      details: {
+        category: listing.category,
+        name: listing.name,
+        description: listing.description,
+        phone: listing.phone,
+        whatsapp: listing.whatsapp,
+        email: listing.email,
+        links: { facebook: "https://www.facebook.com/atelier.afi" },
+        openingHours: listing.openingHours,
+      },
+    });
+    expect(rows.map((row) => [row.label, row.before, row.after])).toEqual([
+      ["Facebook", "—", "https://www.facebook.com/atelier.afi"],
     ]);
   });
 

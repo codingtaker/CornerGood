@@ -179,6 +179,9 @@ export const fr = {
     showPhoto: (n: number) => `Voir la photo ${n}`,
     photoOf: (n: number, total: number) => `photo ${n} sur ${total}`,
     closePhotos: "Fermer les photos",
+    website: "Site web",
+    openLink: (where: string, what: string) =>
+      `${where} : ${what} (s'ouvre dans un nouvel onglet)`,
     updated: (date: string) => `Mise à jour le ${date}`,
     notFoundTitle: "Fiche introuvable · CornerGood",
     metaDescription: (category: string, where: string) =>
@@ -456,6 +459,9 @@ export const en: UiText = {
     showPhoto: (n: number) => `Show photo ${n}`,
     photoOf: (n: number, total: number) => `photo ${n} of ${total}`,
     closePhotos: "Close photos",
+    website: "Website",
+    openLink: (where: string, what: string) =>
+      `${where}: ${what} (opens in a new tab)`,
     updated: (date: string) => `Updated on ${date}`,
     notFoundTitle: "Listing not found · CornerGood",
     metaDescription: (category: string, where: string) =>

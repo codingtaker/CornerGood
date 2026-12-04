@@ -676,6 +676,35 @@ describeWithDatabase('back-office (S4)', () => {
       ]);
     });
 
+    it('checks new links before they are public, as the other details', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Sena');
+      const links = { website: 'atelier-sena.tg', tiktok: '@atelier.sena' };
+      await pro_('patch', id)
+        .send({ ...details('Atelier Sena'), links })
+        .expect(200);
+
+      const linksOf = async () =>
+        ((await publicOf(id)).listing as unknown as { links: unknown }).links;
+      expect(await linksOf()).toBeNull();
+      expect((await own(id)).listing.revision).toMatchObject({
+        status: 'PENDING',
+        proposed: {
+          details: {
+            links: {
+              website: 'https://atelier-sena.tg/',
+              tiktok: 'https://www.tiktok.com/@atelier.sena',
+            },
+          },
+        },
+      });
+
+      await post(`listings/${id}/revision/approve`, admin).expect(200);
+      expect(await linksOf()).toEqual({
+        website: 'https://atelier-sena.tg/',
+        tiktok: 'https://www.tiktok.com/@atelier.sena',
+      });
+    });
+
     it('lets the professional withdraw the change before the decision', async () => {
       const id = await listing('PUBLISHED', 'Atelier Yawa');
       await pro_('post', `${id}/revision/cancel`).expect(404);

@@ -28,6 +28,7 @@ const listing: OwnListing = {
   phone: null,
   whatsapp: null,
   email: null,
+  links: null,
   openingHours: null,
   services: [],
   rejection: null,
@@ -102,6 +103,35 @@ describe("DetailsForm", () => {
     expect(JSON.parse(init.body as string)).toMatchObject({
       email: "atelier@exemple.tg",
       openingHours: { sat: [] },
+    });
+  });
+
+  it("sends the optional links, and shows a wrong one beside its field", async () => {
+    fetchMock.mockReturnValue(
+      answer(400, {
+        message: "Vérifiez les champs signalés.",
+        fields: { "links.tiktok": "Compte TikTok invalide." },
+      }),
+    );
+    const folded = screen
+      .getByText("Site web et réseaux sociaux")
+      .closest("details") as HTMLDetailsElement;
+    expect(folded.open).toBe(false);
+    fireEvent.change(screen.getByLabelText("Instagram"), {
+      target: { value: "@atelier_afi" },
+    });
+    fireEvent.change(screen.getByLabelText("TikTok"), {
+      target: { value: "pas un compte" },
+    });
+    click("Enregistrer");
+    expect(await screen.findByText("Compte TikTok invalide.")).toBeTruthy();
+    expect(folded.open).toBe(true);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string).links).toEqual({
+      website: "",
+      facebook: "",
+      instagram: "@atelier_afi",
+      tiktok: "pas un compte",
     });
   });
 
