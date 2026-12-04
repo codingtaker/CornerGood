@@ -1,9 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { Category, OwnListing } from "@/lib/listings";
+import {
+  LINK_FIELDS,
+  LINK_KINDS,
+  presentLinks,
+  type ListingLinks,
+} from "@/lib/links";
 import { CategoryField } from "@/components/category-field";
+import { Icon } from "@/components/icon";
 import { HoursEditor, hoursState, openingHours } from "./hours-editor";
 
 const field = "field";
@@ -64,6 +71,9 @@ export function DetailsForm({
             phone: text("phone"),
             whatsapp: text("whatsapp"),
             email: text("email"),
+            links: Object.fromEntries(
+              LINK_KINDS.map((kind) => [kind, text(`links.${kind}`)]),
+            ),
             openingHours: openingHours(hours),
           }),
         })) &&
@@ -160,6 +170,7 @@ export function DetailsForm({
         />
         {error("email")}
       </label>
+      <LinksFields links={listing.links} error={error} />
       <div>
         <HoursEditor
           value={hours}
@@ -206,6 +217,71 @@ export function DetailsForm({
         </>
       )}
     </form>
+  );
+}
+
+/**
+ * The website and social networks, all optional: folded away until opened,
+ * open when one is already filled in or wrong.
+ */
+function LinksFields({
+  links,
+  error,
+}: {
+  links: ListingLinks | null;
+  error: (name: string) => ReactNode;
+}) {
+  const filled = presentLinks(links).length;
+  const wrong = LINK_KINDS.some((kind) => error(`links.${kind}`) !== null);
+  return (
+    <details
+      open={filled > 0 || wrong || undefined}
+      className="group rounded-xl border border-line"
+    >
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 [&::-webkit-details-marker]:hidden">
+        <Icon name="globe" size={20} className="shrink-0 text-accent" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-medium">Site web et réseaux sociaux</span>
+          <span className="text-sm text-muted">
+            {filled > 0
+              ? `${filled} lien${filled > 1 ? "s" : ""} · facultatif`
+              : "Facultatif · Facebook, Instagram, TikTok…"}
+          </span>
+        </span>
+        <Icon
+          name="chevronDown"
+          size={20}
+          className="shrink-0 text-muted transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div className="flex flex-col gap-3 border-t border-line p-3">
+        <p className="text-sm text-muted">
+          Collez l&apos;adresse de la page, ou seulement le nom du compte.
+          Laissez vide ce que vous n&apos;avez pas.
+        </p>
+        {LINK_KINDS.map((kind) => (
+          <label key={kind} className="flex flex-col gap-1">
+            <span className="flex items-center gap-2 font-medium">
+              <Icon name={LINK_FIELDS[kind].icon} size={18} />
+              {LINK_FIELDS[kind].label}
+            </span>
+            <input
+              name={`links.${kind}`}
+              type="text"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              defaultValue={links?.[kind] ?? ""}
+              placeholder={LINK_FIELDS[kind].placeholder}
+              maxLength={300}
+              className={field}
+            />
+            {error(`links.${kind}`)}
+          </label>
+        ))}
+      </div>
+    </details>
   );
 }
 

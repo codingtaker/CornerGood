@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
+import { LINK_FIELDS, presentLinks, shortLink } from "@/lib/links";
 import {
   LOCATION_LABELS,
   type CatalogueService,
@@ -326,6 +327,22 @@ export default async function OwnListingPage({
                 {listing.email}
               </InfoRow>
             )}
+            {presentLinks(listing.links).map(({ kind, url }) => (
+              <InfoRow
+                key={kind}
+                icon={LINK_FIELDS[kind].icon}
+                label={LINK_FIELDS[kind].label}
+              >
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-accent underline"
+                >
+                  {shortLink(kind, url)}
+                </a>
+              </InfoRow>
+            ))}
           </section>
           {listing.services.length > 0 && (
             <section className="card">

@@ -5,6 +5,7 @@ import type {
   PositionSource,
 } from '../database/database.types';
 import type { Point } from '../territory/territory.service';
+import { readLinks, type ListingLinks } from './links';
 import { readOpeningHours } from './opening-hours';
 import type { OpeningHours } from './opening-hours';
 
@@ -64,6 +65,8 @@ export interface ListingDetailsInput {
   phone: string | null;
   whatsapp: string | null;
   email: string | null;
+  /** Website and social networks, all optional (migration 0013). */
+  links: ListingLinks | null;
   openingHours: OpeningHours | null;
 }
 
@@ -119,6 +122,8 @@ function readDetails(
     problems.email = 'Adresse e-mail invalide. Exemple : nom@exemple.tg.';
   }
 
+  const links = readLinks(raw.links, problems);
+
   let openingHours: OpeningHours | null = null;
   try {
     openingHours = readOpeningHours(raw.openingHours);
@@ -133,6 +138,7 @@ function readDetails(
     phone,
     whatsapp,
     email,
+    links,
     openingHours,
   };
 }

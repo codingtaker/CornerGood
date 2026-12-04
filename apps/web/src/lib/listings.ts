@@ -1,4 +1,5 @@
 /** Shapes shared by the listing pages and the API answers (S3). */
+import type { ListingLinks } from "./links";
 
 export type LocationType = "FIXED" | "MOBILE" | "HOME_BASED";
 export type EntityType = "BUSINESS" | "COMMUNITY";
@@ -63,6 +64,8 @@ export interface OwnListing {
   phone: string | null;
   whatsapp: string | null;
   email: string | null;
+  /** Website and social networks, all optional. */
+  links: ListingLinks | null;
   openingHours: OpeningHours | null;
   services: ListedService[];
   /** Why the listing was refused, until it is sent again. */
@@ -93,6 +96,7 @@ export interface ProposedChanges {
     phone: string | null;
     whatsapp: string | null;
     email: string | null;
+    links: ListingLinks | null;
     openingHours: OpeningHours | null;
   };
   location?: OwnLocation;
@@ -257,6 +261,8 @@ export interface PublicListing {
   phone: string | null;
   whatsapp: string | null;
   email: string | null;
+  /** Website and social networks, all optional. */
+  links: ListingLinks | null;
   openingHours: OpeningHours | null;
   services: ListedService[];
   verificationStatus: string;

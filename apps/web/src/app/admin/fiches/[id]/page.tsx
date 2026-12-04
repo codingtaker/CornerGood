@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
+import { LINK_FIELDS, presentLinks } from "@/lib/links";
 import {
   ACTION_LABELS,
   changedParts,
@@ -222,6 +223,19 @@ export default async function ReviewPage({
                 ...(listing.email
                   ? [{ label: "E-mail", value: listing.email }]
                   : []),
+                ...presentLinks(listing.links).map(({ kind, url }) => ({
+                  label: LINK_FIELDS[kind].label,
+                  value: (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="break-all text-accent underline"
+                    >
+                      {url}
+                    </a>
+                  ),
+                })),
                 {
                   label: "Compte",
                   value: listing.owner ? (

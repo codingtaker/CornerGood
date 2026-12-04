@@ -151,6 +151,8 @@ export interface EstablishmentsTable {
   phone: string | null;
   whatsapp: string | null;
   email: string | null;
+  /** Website and social networks (migration 0013), https addresses. */
+  links: Json | null;
   opening_hours: Json | null;
   /** NULL, 'photo' or 'art:<key>' (migration 0011). */
   avatar: string | null;
