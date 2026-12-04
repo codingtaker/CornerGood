@@ -5,6 +5,14 @@ import {
 } from './password-hasher';
 import { medianMs } from '../../test/timing';
 
+/*
+ * These tests run the real scrypt parameters, slow on purpose (about 32 MiB
+ * and a tenth of a second each). Alone, the file takes a second; with the
+ * whole suite compiling in the other workers, one test can need more than
+ * Jest's default 5 s. Weakening the parameters would test something else.
+ */
+jest.setTimeout(30_000);
+
 describe('password hasher', () => {
   it('verifies the right password and rejects a wrong one', async () => {
     const stored = await hashPassword('correct horse battery');
