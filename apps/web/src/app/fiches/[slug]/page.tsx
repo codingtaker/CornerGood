@@ -23,6 +23,7 @@ import {
   ServicesHighlights,
   type ListingAction,
 } from "./listing-actions";
+import { PhotoGallery } from "./photo-gallery";
 import { PlaceMapLoader } from "./place-map-loader";
 import { ReportForm } from "./report-form";
 import { WeekHours } from "./week-hours";
@@ -83,7 +84,7 @@ export default async function PublicListingPage({
   const { location } = listing;
   const photo = (id: string) =>
     `/api/v1/listings/${encodeURIComponent(listing.slug)}/photos/${id}`;
-  const [cover, ...others] = listing.photos;
+  const [cover] = listing.photos;
 
   // One button per thing the listing allows, call first. Hours and photos
   // follow just below, without a button of their own.
@@ -145,13 +146,10 @@ export default async function PublicListingPage({
         />
 
         {cover ? (
-          // Approved photos only; cached briefly, no next/image optimisation.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            id="photos"
-            src={photo(cover.id)}
-            alt={ui.listing.photo(listing.name)}
-            className="aspect-[16/10] w-full scroll-mt-4 rounded-2xl bg-line object-cover"
+          // Approved photos only, the cover first.
+          <PhotoGallery
+            name={listing.name}
+            photos={listing.photos.map((p) => ({ id: p.id, src: photo(p.id) }))}
           />
         ) : (
           // No photo: the drawing of its category, light on a slow network.
@@ -294,27 +292,6 @@ export default async function PublicListingPage({
             <div className="card px-2 py-1">
               <WeekHours hours={listing.openingHours} />
             </div>
-          </section>
-        )}
-
-        {others.length > 0 && (
-          <section className="flex flex-col gap-3">
-            <h2 className="text-base font-semibold">
-              {ui.listing.photosTitle}
-            </h2>
-            <ul className="-mx-4 flex snap-x snap-mandatory gap-2 no-scrollbar overflow-x-auto px-4 pb-2">
-              {others.map((other, index) => (
-                <li key={other.id} className="w-[80%] shrink-0 snap-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={photo(other.id)}
-                    alt={ui.listing.photoN(index + 2, listing.name)}
-                    loading="lazy"
-                    className="aspect-[4/3] w-full rounded-xl bg-line object-cover"
-                  />
-                </li>
-              ))}
-            </ul>
           </section>
         )}
 

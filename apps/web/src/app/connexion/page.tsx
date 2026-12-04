@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AUTH_MAIN, AuthHeading } from "@/components/auth-heading";
 import { safeNextPath } from "@/lib/safe-next";
 import { AccountForm } from "../account-form";
 
@@ -12,18 +13,12 @@ export default async function SignInPage({
 }) {
   const next = safeNextPath((await searchParams).suivant);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-8">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand/logo.webp"
-        alt=""
-        width={480}
-        height={346}
-        className="logo-plate mx-auto h-auto w-32"
-      />
-      <h1 className="text-xl font-semibold">Connexion</h1>
+    <main className={AUTH_MAIN}>
+      <AuthHeading title="Connexion">
+        Accédez à votre espace CornerGood.
+      </AuthHeading>
       <AccountForm mode="login" next={next} />
-      <p>
+      <p className="text-center">
         Pas encore de compte ?{" "}
         <Link
           href={`/inscription?suivant=${encodeURIComponent(next)}`}

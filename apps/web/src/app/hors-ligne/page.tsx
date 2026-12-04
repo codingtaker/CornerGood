@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Icon } from "@/components/icon";
 
 export const metadata: Metadata = {
   title: "Pas de connexion · No connection · CornerGood",
@@ -14,6 +15,12 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4">
+      <span
+        aria-hidden="true"
+        className="flex h-16 w-16 items-center justify-center rounded-full bg-cream text-accent"
+      >
+        <Icon name="globe" size={30} />
+      </span>
       <section lang="fr" className="flex flex-col gap-3">
         <h1 className="text-xl font-semibold">Pas de connexion</h1>
         <p>
@@ -25,7 +32,10 @@ export default function OfflinePage() {
           L&apos;espace pro et le back-office demandent toujours le réseau.
         </p>
       </section>
-      <section lang="en" className="flex flex-col gap-3">
+      <section
+        lang="en"
+        className="flex flex-col gap-3 border-t border-line pt-6"
+      >
         <h2 className="text-lg font-semibold">No connection</h2>
         <p>
           This page is not saved on your phone. Pages already seen (home,

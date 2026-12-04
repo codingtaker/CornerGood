@@ -89,7 +89,12 @@ describe("PhotoSection", () => {
   it("offers no change under review, nor a seventh photo", () => {
     show([photo("p1", true)], false);
     expect(screen.queryByLabelText("Ajouter une photo")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Supprimer/ })).toBeNull();
+    // Looking at a photo whole stays possible.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Agrandir la photo 1" }),
+    );
+    expect(screen.getByRole("dialog")).toBeTruthy();
     cleanup();
     show(["1", "2", "3", "4", "5", "6"].map((id) => photo(id)));
     expect(screen.queryByLabelText("Ajouter une photo")).toBeNull();

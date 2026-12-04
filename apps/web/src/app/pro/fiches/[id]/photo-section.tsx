@@ -4,6 +4,7 @@ import { useState, type ChangeEvent } from "react";
 import { MAX_PHOTOS, type LocationType, type OwnPhoto } from "@/lib/listings";
 import { preparePhoto } from "@/lib/photo";
 import { Icon } from "@/components/icon";
+import { PhotoViewer } from "@/app/fiches/[slug]/photo-gallery";
 
 /** Short enough to sit on a thumbnail. */
 const SHORT_STATUS: Record<string, string> = {
@@ -38,6 +39,7 @@ export function PhotoSection({
   const [photos, setPhotos] = useState(initialPhotos);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
   const url = `/api/v1/pro/listings/${listingId}/media`;
   const canAdd = editable && photos.length < MAX_PHOTOS;
 
@@ -124,13 +126,20 @@ export function PhotoSection({
               key={photo.id}
               className={`relative ${index === 0 ? "col-span-2 row-span-2" : ""}`}
             >
-              {/* Private and never cached: nothing for next/image to optimise. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`${url}/${photo.id}`}
-                alt={`Photo ${index + 1} de la fiche`}
-                className="aspect-square h-full w-full rounded-xl bg-foreground/5 object-cover"
-              />
+              <button
+                type="button"
+                onClick={() => setViewing(index)}
+                aria-label={`Agrandir la photo ${index + 1}`}
+                className="block h-full w-full cursor-zoom-in rounded-xl focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {/* Private and never cached: nothing for next/image to optimise. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`${url}/${photo.id}`}
+                  alt={`Photo ${index + 1} de la fiche`}
+                  className="aspect-square h-full w-full rounded-xl bg-foreground/5 object-cover"
+                />
+              </button>
               {(photo.status !== "APPROVED" || photo.isCover) && (
                 <span
                   className={`absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[photo.status] ?? "bg-surface/90 text-brown"}`}
@@ -174,10 +183,26 @@ export function PhotoSection({
       )}
 
       {refused.map(({ photo, index }) => (
-        <p key={photo.id} className="text-sm text-danger">
+        <p
+          key={photo.id}
+          className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger"
+        >
           Photo {index + 1} refusée : <span>{photo.rejectionReason}</span>
         </p>
       ))}
+
+      {viewing !== null && photos[viewing] && (
+        <PhotoViewer
+          name="Ma fiche"
+          start={viewing}
+          photos={photos.map((photo) => ({
+            id: photo.id,
+            src: `${url}/${photo.id}`,
+          }))}
+          altOf={(index) => `Photo ${index + 1} de la fiche`}
+          onClose={() => setViewing(null)}
+        />
+      )}
 
       {editable && published && (
         <p className="text-xs text-muted">

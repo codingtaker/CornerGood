@@ -73,12 +73,12 @@ export async function LegalLinks({
   const ui = await getUi();
   return (
     <nav aria-label={ui.legal.nav}>
-      <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+      <ul className="flex flex-wrap justify-center gap-x-3 text-xs">
         {LEGAL_PAGES.filter((page) => page.key !== current).map((page) => (
           <li key={page.key}>
             <Link
               href={page.href}
-              className="inline-flex min-h-10 items-center text-muted underline"
+              className="inline-flex min-h-10 items-center text-muted underline underline-offset-2 hover:text-brown"
             >
               {ui.legal[page.key]}
             </Link>
