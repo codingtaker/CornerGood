@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "@/components/icon";
+
+const LINKS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/admin", label: "Tableau de bord", icon: "home" },
+  { href: "/admin/moderation", label: "Fiches à examiner", icon: "store" },
+  { href: "/admin/signalements", label: "Signalements", icon: "flag" },
+];
+
+/** The section a back-office address belongs to. */
+export function adminSection(pathname: string): string {
+  if (pathname.startsWith("/admin/fiches")) return "/admin/moderation";
+  if (pathname.startsWith("/admin/moderation")) return "/admin/moderation";
+  if (pathname.startsWith("/admin/signalements")) return "/admin/signalements";
+  return "/admin";
+}
+
+/** The back-office menu; the current section is marked. */
+export function AdminNav() {
+  const current = adminSection(usePathname());
+  return (
+    <nav aria-label="Back-office" className="no-scrollbar overflow-x-auto">
+      <ul className="flex gap-1">
+        {LINKS.map((link) => {
+          const active = link.href === current;
+          return (
+            <li key={link.href}>
+              <Link
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap ${
+                  active
+                    ? "bg-cream text-accent"
+                    : "text-muted hover:bg-foreground/5 hover:text-brown"
+                }`}
+              >
+                <Icon name={link.icon} size={18} />
+                {link.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
