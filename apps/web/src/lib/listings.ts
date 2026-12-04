@@ -97,6 +97,8 @@ export interface ProposedChanges {
   };
   location?: OwnLocation;
   services?: ListedService[];
+  /** The professional asks for the listing to be deleted; alone. */
+  deletion?: true;
 }
 
 export interface OwnRevision {
@@ -179,6 +181,8 @@ export interface QueuedListing {
   pendingPhotos: number;
   /** A published listing whose professional proposed a change. */
   pendingRevision?: boolean;
+  /** That change is a request to delete the listing. */
+  pendingDeletion?: boolean;
 }
 
 export interface LogEntry {
@@ -190,6 +194,8 @@ export interface LogEntry {
   mediaId: string | null;
   /** Set when the line is about a change of a published listing. */
   revisionId?: string | null;
+  /** That change was a request to delete the listing. */
+  deletion?: boolean;
   actor: { name: string; role: string };
   at: string;
 }
@@ -217,6 +223,13 @@ export const REVISION_ACTION_LABELS: Record<string, string> = {
   SUBMIT: "Modification proposée",
   APPROVE: "Modification validée",
   REJECT: "Modification refusée",
+};
+
+/** The same actions, about a request to delete a published listing. */
+export const DELETION_ACTION_LABELS: Record<string, string> = {
+  SUBMIT: "Suppression demandée",
+  APPROVE: "Suppression validée",
+  REJECT: "Suppression refusée",
 };
 
 export const SOURCE_LABELS: Record<string, string> = {

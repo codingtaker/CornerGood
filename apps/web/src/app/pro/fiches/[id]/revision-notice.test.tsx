@@ -83,4 +83,42 @@ describe("RevisionNotice", () => {
     );
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  it("tells that a deletion waits, and withdraws the request", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    render(
+      <RevisionNotice
+        listingId="l1"
+        revision={revision({ proposed: { deletion: true } })}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toMatch(
+      /Demande de suppression en attente/,
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Annuler ma demande, garder ma fiche",
+      }),
+    );
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/v1/pro/listings/l1/revision/cancel",
+    );
+  });
+
+  it("gives the reason a deletion was refused", () => {
+    render(
+      <RevisionNotice
+        listingId="l1"
+        revision={revision({
+          status: "REJECTED",
+          rejectionReason: "Des clients vous cherchent encore.",
+          proposed: { deletion: true },
+        })}
+      />,
+    );
+    const text = screen.getByRole("status").textContent;
+    expect(text).toMatch(/demande de suppression n.a pas été acceptée/);
+    expect(text).toMatch(/Des clients vous cherchent encore./);
+  });
 });

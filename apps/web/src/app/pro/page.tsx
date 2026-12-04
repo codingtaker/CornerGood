@@ -10,7 +10,12 @@ import { StatusBadge } from "./status-badge";
 
 export const metadata: Metadata = { title: "Espace pro · CornerGood" };
 
-export default async function ProPage() {
+export default async function ProPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ supprimee?: string }>;
+}) {
+  const { supprimee } = await searchParams;
   const user = await getCurrentUser();
   // A cookie that no longer opens a session (expired, signed out elsewhere).
   if (!user) redirect("/connexion?suivant=/pro");
@@ -35,6 +40,12 @@ export default async function ProPage() {
         </div>
         <SignOutButton />
       </header>
+
+      {supprimee !== undefined && (
+        <p role="status" className="notice-success">
+          Votre fiche est supprimée.
+        </p>
+      )}
 
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">

@@ -30,6 +30,7 @@ import { ServicesEditor } from "./services-editor";
 import { LocationEditor } from "./location-editor";
 import { PhotoSection } from "./photo-section";
 import { RevisionNotice } from "./revision-notice";
+import { DeleteListing } from "./delete-listing";
 
 export const metadata: Metadata = { title: "Ma fiche · CornerGood" };
 
@@ -74,7 +75,11 @@ export default async function OwnListingPage({
   const published = listing.status === "PUBLISHED";
   // A published listing is changed on demand; the change waits for the
   // administrator (ADR-008), and the editors show it while it waits.
-  const editing = published && modifier !== undefined;
+  // A request to delete it waits: nothing else can change meanwhile.
+  const deletionPending =
+    listing.revision?.status === "PENDING" &&
+    listing.revision.proposed.deletion === true;
+  const editing = published && !deletionPending && modifier !== undefined;
   const editors = editable || editing;
   const shown = editing ? withProposed(listing) : listing;
   const editHref = `/pro/fiches/${listing.id}`;
@@ -164,10 +169,12 @@ export default async function OwnListingPage({
 
       {published && !editing && (
         <div className="flex flex-col gap-2">
-          <Link href={`${editHref}?modifier=1`} className="btn-primary">
-            <Icon name="pencil" size={18} />
-            Modifier ma fiche
-          </Link>
+          {!deletionPending && (
+            <Link href={`${editHref}?modifier=1`} className="btn-primary">
+              <Icon name="pencil" size={18} />
+              Modifier ma fiche
+            </Link>
+          )}
           <Link href={`/fiches/${listing.slug}`} className="btn-secondary">
             <Icon name="share" size={18} />
             Voir la page publique
@@ -331,6 +338,14 @@ export default async function OwnListingPage({
             </section>
           )}
         </>
+      )}
+
+      {(editable || published) && !deletionPending && (
+        <DeleteListing
+          listingId={listing.id}
+          published={published}
+          hasPendingChange={listing.revision?.status === "PENDING"}
+        />
       )}
     </main>
   );

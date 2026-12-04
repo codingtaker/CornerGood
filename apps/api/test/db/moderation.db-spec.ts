@@ -702,6 +702,194 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('deleting a listing (ADR-010)', () => {
+    const ask = (id: string, as: Account | null = pro) =>
+      http()
+        .post(`/api/v1/pro/listings/${id}/deletion`)
+        .set('Cookie', as?.cookie ?? '')
+        .set('Origin', origin);
+    const slugOf = async (id: string) =>
+      (
+        await db
+          .selectFrom('establishments')
+          .select('slug')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow()
+      ).slug;
+    const revisionsOf = (id: string) =>
+      db
+        .selectFrom('establishment_revisions')
+        .select(['status', 'proposed_changes'])
+        .where('establishment_id', '=', id)
+        .orderBy('created_at')
+        .execute();
+    const queuedItem = async (id: string) =>
+      (
+        (await get('admin/moderation', moderator).expect(200)).body as {
+          listings: { id: string; pendingDeletion: boolean }[];
+        }
+      ).listings.find((item) => item.id === id);
+    const ownList = async () =>
+      (
+        (await get('pro/listings', pro).expect(200)).body as {
+          listings: { id: string }[];
+        }
+      ).listings.map((item) => item.id);
+
+    it('deletes a published listing only once the administrator agrees', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Sena');
+      const slug = await slugOf(id);
+      const photoId = await photo(id);
+      const { storage_key } = await db
+        .selectFrom('media')
+        .select('storage_key')
+        .where('id', '=', photoId)
+        .executeTakeFirstOrThrow();
+
+      await ask(id, null).expect(401);
+      const asked = (await ask(id).expect(200)).body as {
+        listing: { status: string; revision: { proposed: object } };
+      };
+      expect(asked.listing).toMatchObject({
+        status: 'PUBLISHED',
+        revision: { status: 'PENDING', proposed: { deletion: true } },
+      });
+      // Asked twice: still one request.
+      await ask(id).expect(200);
+      expect(await revisionsOf(id)).toHaveLength(1);
+      // Still public meanwhile, and nothing else can change.
+      await get(`listings/${slug}`, null).expect(200);
+      await http()
+        .patch(`/api/v1/pro/listings/${id}`)
+        .set('Cookie', pro.cookie)
+        .set('Origin', origin)
+        .send({
+          categoryId,
+          name: 'Autre nom',
+          description: 'Réparation de téléphones.',
+          phone: '90 12 34 56',
+        })
+        .expect(409);
+      expect(await queuedItem(id)).toMatchObject({ pendingDeletion: true });
+
+      await post(`listings/${id}/revision/approve`, moderator).expect(403);
+      const decided = (
+        await post(`listings/${id}/revision/approve`, admin).expect(200)
+      ).body as { listing: { status: string; log: object[] } };
+      expect(decided.listing.status).toBe('ARCHIVED');
+      expect(decided.listing.log[0]).toMatchObject({
+        action: 'APPROVE',
+        toStatus: 'ARCHIVED',
+        deletion: true,
+      });
+
+      // Gone for the public and for its professional; its photos too.
+      await get(`listings/${slug}`, null).expect(404);
+      await get(`pro/listings/${id}`, pro).expect(404);
+      expect(await ownList()).not.toContain(id);
+      expect(await queuedItem(id)).toBeUndefined();
+      expect(
+        await db
+          .selectFrom('media')
+          .select('id')
+          .where('establishment_id', '=', id)
+          .execute(),
+      ).toEqual([]);
+      expect(await storage.get(storage_key)).toBeNull();
+      // The log keeps the request and the decision.
+      const log = await db
+        .selectFrom('moderation_log')
+        .select(['action', 'to_status'])
+        .where('establishment_id', '=', id)
+        .orderBy('created_at')
+        .execute();
+      expect(log).toEqual([
+        { action: 'SUBMIT', to_status: 'PUBLISHED' },
+        { action: 'APPROVE', to_status: 'ARCHIVED' },
+      ]);
+    });
+
+    it('takes the place of a waiting change; refused or withdrawn, the listing stays', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Mawuli');
+      const slug = await slugOf(id);
+      await http()
+        .patch(`/api/v1/pro/listings/${id}`)
+        .set('Cookie', pro.cookie)
+        .set('Origin', origin)
+        .send({
+          categoryId,
+          name: 'Atelier Mawuli 2',
+          description: 'Réparation de téléphones.',
+          phone: '90 12 34 56',
+        })
+        .expect(200);
+      await ask(id).expect(200);
+      expect((await revisionsOf(id)).map((r) => r.status)).toEqual([
+        'CANCELLED',
+        'PENDING',
+      ]);
+
+      await post(`listings/${id}/revision/reject`, admin, {
+        reason: 'Des clients vous cherchent encore : appelez-nous.',
+      }).expect(200);
+      await get(`listings/${slug}`, null).expect(200);
+      const seen = (await get(`pro/listings/${id}`, pro).expect(200)).body as {
+        listing: { status: string; revision: object };
+      };
+      expect(seen.listing).toMatchObject({
+        status: 'PUBLISHED',
+        revision: {
+          status: 'REJECTED',
+          rejectionReason: 'Des clients vous cherchent encore : appelez-nous.',
+          proposed: { deletion: true },
+        },
+      });
+
+      // Asked again, then withdrawn.
+      await ask(id).expect(200);
+      await http()
+        .post(`/api/v1/pro/listings/${id}/revision/cancel`)
+        .set('Cookie', pro.cookie)
+        .set('Origin', origin)
+        .expect(200);
+      expect(await statusOf(id)).toMatchObject({
+        publication_status: 'PUBLISHED',
+      });
+      await post(`listings/${id}/revision/approve`, admin).expect(409);
+    });
+
+    it('deletes a draft at once, but not a listing under review', async () => {
+      const draft = await listing('DRAFT', 'Brouillon Ama');
+      const photoId = await photo(draft);
+      const { storage_key } = await db
+        .selectFrom('media')
+        .select('storage_key')
+        .where('id', '=', photoId)
+        .executeTakeFirstOrThrow();
+      expect((await ask(draft).expect(200)).body).toEqual({ listing: null });
+      expect(await statusOf(draft)).toMatchObject({
+        publication_status: 'ARCHIVED',
+      });
+      expect(await storage.get(storage_key)).toBeNull();
+      expect(await decisionsOf(draft)).toEqual([
+        expect.objectContaining({
+          action: 'ARCHIVE',
+          from_status: 'DRAFT',
+          to_status: 'ARCHIVED',
+          actor_id: pro.id,
+        }),
+      ]);
+      expect(await ownList()).not.toContain(draft);
+      await ask(draft).expect(404);
+
+      const pending = await listing('PENDING', 'En attente Kodjo');
+      await ask(pending).expect(409);
+      expect(await statusOf(pending)).toMatchObject({
+        publication_status: 'PENDING',
+      });
+    });
+  });
+
   describe('photo decisions (ADR-019, ADR-039)', () => {
     const photoOf = (id: string) =>
       db
