@@ -9,5 +9,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // The longest tests walk a whole screen (about 1 s, the first of a file
+    // also loading its components). With the dev server compiling at the
+    // same time they took 7 s and went past the default 5 s. 15 s leaves
+    // room for a busy machine and still stops a test that hangs.
+    testTimeout: 15_000,
   },
 });
