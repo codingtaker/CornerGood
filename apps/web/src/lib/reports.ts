@@ -18,12 +18,26 @@ export const REASON_LABELS: Record<ReportReason, string> = {
   INAPPROPRIATE: "Le contenu est inapproprié",
   OTHER: "Autre chose",
 };
+export const REASON_LABELS_EN: Record<ReportReason, string> = {
+  WRONG_INFO: "Some information is wrong (phone, description…)",
+  CLOSED: "The activity has closed",
+  WRONG_LOCATION: "The place is in the wrong spot",
+  DUPLICATE: "This activity already has another listing",
+  INAPPROPRIATE: "The content is inappropriate",
+  OTHER: "Something else",
+};
 
 export const REPORT_STATUS_LABELS: Record<string, string> = {
   OPEN: "À traiter",
   IN_REVIEW: "Pris en charge",
   RESOLVED: "Résolu",
   DISMISSED: "Classé",
+};
+export const REPORT_STATUS_LABELS_EN: Record<string, string> = {
+  OPEN: "To handle",
+  IN_REVIEW: "Being handled",
+  RESOLVED: "Resolved",
+  DISMISSED: "Dismissed",
 };
 
 /** Same limits as the API. */

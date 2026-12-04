@@ -1,6 +1,7 @@
 "use client";
 
-import { DAY_LABELS, DAYS, type Day, type OpeningHours } from "@/lib/listings";
+import { useT, useUi } from "@/components/lang-provider";
+import { DAYS, type Day, type OpeningHours } from "@/lib/listings";
 
 type Mode = "unknown" | "closed" | "open";
 export interface DayState {
@@ -53,6 +54,8 @@ export function HoursEditor({
   value: HoursState;
   onChange: (value: HoursState) => void;
 }) {
+  const t = useT();
+  const dayLabels = useUi().days;
   const set = (day: Day, state: DayState) =>
     onChange({ ...value, [day]: state });
   const setTime = (day: Day, index: number, end: 0 | 1, text: string) => {
@@ -69,24 +72,29 @@ export function HoursEditor({
 
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="font-medium">Horaires d&apos;ouverture</legend>
+      <legend className="font-medium">
+        {t("Horaires d'ouverture", "Opening hours")}
+      </legend>
       {DAYS.map((day) => {
         const state = value[day];
         return (
           <div key={day} className="flex flex-col gap-1">
             <label className="flex items-center justify-between gap-2">
-              <span className="w-24">{DAY_LABELS[day]}</span>
+              <span className="w-24">{dayLabels[day]}</span>
               <select
                 value={state.mode}
                 onChange={(event) =>
                   set(day, { ...state, mode: event.target.value as Mode })
                 }
-                aria-label={`${DAY_LABELS[day]} : ouverture`}
+                aria-label={t(
+                  `${dayLabels[day]} : ouverture`,
+                  `${dayLabels[day]}: opening`,
+                )}
                 className="flex-1 rounded-2xl border border-line px-2 py-1 text-base"
               >
-                <option value="unknown">Non précisé</option>
-                <option value="closed">Fermé</option>
-                <option value="open">Ouvert</option>
+                <option value="unknown">{t("Non précisé", "Not given")}</option>
+                <option value="closed">{t("Fermé", "Closed")}</option>
+                <option value="open">{t("Ouvert", "Open")}</option>
               </select>
             </label>
             {state.mode === "open" && (
@@ -99,7 +107,10 @@ export function HoursEditor({
                       onChange={(event) =>
                         setTime(day, index, 0, event.target.value)
                       }
-                      aria-label={`${DAY_LABELS[day]} : ouvre à`}
+                      aria-label={t(
+                        `${dayLabels[day]} : ouvre à`,
+                        `${dayLabels[day]}: opens at`,
+                      )}
                       className={time}
                     />
                     <span aria-hidden>–</span>
@@ -109,7 +120,10 @@ export function HoursEditor({
                       onChange={(event) =>
                         setTime(day, index, 1, event.target.value)
                       }
-                      aria-label={`${DAY_LABELS[day]} : ferme à`}
+                      aria-label={t(
+                        `${dayLabels[day]} : ferme à`,
+                        `${dayLabels[day]}: closes at`,
+                      )}
                       className={time}
                     />
                   </div>
@@ -128,7 +142,7 @@ export function HoursEditor({
                     }
                     className="self-start text-sm text-accent underline"
                   >
-                    Ajouter une pause
+                    {t("Ajouter une pause", "Add a break")}
                   </button>
                 ) : (
                   <button
@@ -141,7 +155,7 @@ export function HoursEditor({
                     }
                     className="self-start text-sm text-accent underline"
                   >
-                    Sans pause
+                    {t("Sans pause", "No break")}
                   </button>
                 )}
               </div>
@@ -164,7 +178,10 @@ export function HoursEditor({
         }
         className="self-start text-sm text-accent underline"
       >
-        Mêmes horaires que le lundi, du mardi au samedi
+        {t(
+          "Mêmes horaires que le lundi, du mardi au samedi",
+          "Same hours as Monday, Tuesday to Saturday",
+        )}
       </button>
     </fieldset>
   );

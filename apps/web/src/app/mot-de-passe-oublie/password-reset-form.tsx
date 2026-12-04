@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useT } from "@/components/lang-provider";
 import { PasswordInput } from "@/components/password-input";
 import { requestSmsCode } from "@/lib/sms-code";
 
@@ -12,6 +13,7 @@ const inputClass = "field";
 /** Step 1: the number receives a code. Step 2: code and new password. */
 export function PasswordResetForm() {
   const router = useRouter();
+  const t = useT();
   const [step, setStep] = useState<"phone" | "reset">("phone");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function PasswordResetForm() {
     event.preventDefault();
     setPending(true);
     setMessage(null);
-    const result = await requestSmsCode(phone, "PASSWORD_RESET");
+    const result = await requestSmsCode(phone, "PASSWORD_RESET", t);
     setPending(false);
     if (result.ok) {
       setInfo(result.message);
@@ -57,12 +59,23 @@ export function PasswordResetForm() {
         field?: Field;
         fields?: Partial<Record<Field, string>>;
       };
-      setMessage(body.message ?? "Une erreur est survenue. Réessayez.");
+      setMessage(
+        body.message ??
+          t(
+            "Une erreur est survenue. Réessayez.",
+            "Something went wrong. Try again.",
+          ),
+      );
       if (body.fields) setFieldErrors(body.fields);
       else if (body.field && body.message)
         setFieldErrors({ [body.field]: body.message });
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
@@ -91,7 +104,9 @@ export function PasswordResetForm() {
         noValidate
       >
         <label className="flex flex-col gap-1">
-          <span className="font-medium">Numéro de téléphone</span>
+          <span className="font-medium">
+            {t("Numéro de téléphone", "Phone number")}
+          </span>
           <input
             name="phone"
             type="tel"
@@ -106,13 +121,20 @@ export function PasswordResetForm() {
         </label>
         {alerts}
         <button type="submit" disabled={pending} className="btn-primary">
-          {pending ? "Patientez…" : "Recevoir un code par SMS"}
+          {pending
+            ? t("Patientez…", "Please wait…")
+            : t("Recevoir un code par SMS", "Get a code by SMS")}
         </button>
         <button
           type="button"
           onClick={() => {
             if (phone.trim() === "") {
-              setMessage("Indiquez d'abord votre numéro de téléphone.");
+              setMessage(
+                t(
+                  "Indiquez d'abord votre numéro de téléphone.",
+                  "Enter your phone number first.",
+                ),
+              );
               return;
             }
             setMessage(null);
@@ -121,11 +143,13 @@ export function PasswordResetForm() {
           }}
           className="text-accent underline"
         >
-          J&apos;ai déjà un code
+          {t("J'ai déjà un code", "I already have a code")}
         </button>
         <p className="text-sm text-muted">
-          Pas de SMS ? Appelez l&apos;équipe CornerGood : après avoir vérifié
-          qui vous êtes, elle vous donne un code.
+          {t(
+            "Pas de SMS ? Appelez l'équipe CornerGood : après avoir vérifié qui vous êtes, elle vous donne un code.",
+            "No SMS? Call the CornerGood team: once they have checked who you are, they give you a code.",
+          )}
         </p>
       </form>
     );
@@ -139,7 +163,7 @@ export function PasswordResetForm() {
       noValidate
     >
       <p>
-        Numéro : <strong>{phone}</strong>{" "}
+        {t("Numéro :", "Number:")} <strong>{phone}</strong>{" "}
         <button
           type="button"
           onClick={() => {
@@ -148,18 +172,21 @@ export function PasswordResetForm() {
           }}
           className="text-accent underline"
         >
-          Changer
+          {t("Changer", "Change")}
         </button>
       </p>
       <label className="flex flex-col gap-1">
         <span className="font-medium">
-          Code reçu par SMS ou donné par l&apos;équipe
+          {t(
+            "Code reçu par SMS ou donné par l'équipe",
+            "Code received by SMS or given by the team",
+          )}
         </span>
         <input
           name="code"
           inputMode="numeric"
           autoComplete="one-time-code"
-          placeholder="6 chiffres"
+          placeholder={t("6 chiffres", "6 digits")}
           required
           aria-invalid={fieldErrors.code ? true : undefined}
           className={inputClass}
@@ -169,7 +196,9 @@ export function PasswordResetForm() {
         )}
       </label>
       <label className="flex flex-col gap-1">
-        <span className="font-medium">Nouveau mot de passe</span>
+        <span className="font-medium">
+          {t("Nouveau mot de passe", "New password")}
+        </span>
         <PasswordInput
           name="password"
           autoComplete="new-password"
@@ -180,12 +209,16 @@ export function PasswordResetForm() {
         {fieldErrors.password ? (
           <span className="text-sm text-danger">{fieldErrors.password}</span>
         ) : (
-          <span className="text-sm text-muted">8 caractères au moins.</span>
+          <span className="text-sm text-muted">
+            {t("8 caractères au moins.", "At least 8 characters.")}
+          </span>
         )}
       </label>
       {alerts}
       <button type="submit" disabled={pending} className="btn-primary">
-        {pending ? "Patientez…" : "Changer mon mot de passe"}
+        {pending
+          ? t("Patientez…", "Please wait…")
+          : t("Changer mon mot de passe", "Change my password")}
       </button>
     </form>
   );

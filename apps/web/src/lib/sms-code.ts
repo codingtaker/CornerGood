@@ -1,7 +1,10 @@
+import { translator, type Translate } from "./ui-text";
+
 /** Asks the API to text a one-time code. The answer never says whether the number has an account. */
 export async function requestSmsCode(
   phone: string,
   purpose: "LOGIN_UNLOCK" | "PASSWORD_RESET",
+  t: Translate = translator("fr"),
 ): Promise<{ ok: boolean; message: string }> {
   try {
     const response = await fetch("/api/v1/auth/otp", {
@@ -18,12 +21,18 @@ export async function requestSmsCode(
       message:
         body.fields?.phone ??
         body.message ??
-        "Une erreur est survenue. Réessayez.",
+        t(
+          "Une erreur est survenue. Réessayez.",
+          "Something went wrong. Try again.",
+        ),
     };
   } catch {
     return {
       ok: false,
-      message: "Connexion impossible. Vérifiez votre réseau et réessayez.",
+      message: t(
+        "Connexion impossible. Vérifiez votre réseau et réessayez.",
+        "Cannot connect. Check your network and try again.",
+      ),
     };
   }
 }

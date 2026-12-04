@@ -3,12 +3,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ListingIcon } from "@/components/listing-icon";
 import { Icon, type IconName } from "@/components/icon";
+import { getUi } from "@/lib/lang";
 import type { OwnListingSummary } from "@/lib/listings";
+import { categoryName, translator } from "@/lib/ui-text";
 import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
 import { SignOutButton } from "../sign-out-button";
 import { StatusBadge } from "./status-badge";
 
-export const metadata: Metadata = { title: "Espace pro · CornerGood" };
+export async function generateMetadata(): Promise<Metadata> {
+  const ui = await getUi();
+  return {
+    title: translator(ui.lang)(
+      "Espace pro · CornerGood",
+      "Pro space · CornerGood",
+    ),
+  };
+}
 
 export default async function ProPage({
   searchParams,
@@ -19,6 +29,8 @@ export default async function ProPage({
   const user = await getCurrentUser();
   // A cookie that no longer opens a session (expired, signed out elsewhere).
   if (!user) redirect("/connexion?suivant=/pro");
+  const ui = await getUi();
+  const t = translator(ui.lang);
 
   const response = await apiFetch("/pro/listings");
   const { listings } = response.ok
@@ -35,29 +47,35 @@ export default async function ProPage({
           {user.fullName.trim().charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-semibold">Espace pro</h1>
-          <p className="truncate text-sm text-muted">Bonjour {user.fullName}</p>
+          <h1 className="text-lg font-semibold">
+            {t("Espace pro", "Pro space")}
+          </h1>
+          <p className="truncate text-sm text-muted">
+            {t("Bonjour", "Hello")} {user.fullName}
+          </p>
         </div>
         <SignOutButton />
       </header>
 
       {supprimee !== undefined && (
         <p role="status" className="notice-success">
-          Votre fiche est supprimée.
+          {t("Votre fiche est supprimée.", "Your listing is deleted.")}
         </p>
       )}
 
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-semibold">Mes fiches</h2>
+          <h2 className="font-semibold">{t("Mes fiches", "My listings")}</h2>
           {listings.length > 0 && (
             <span className="text-sm text-muted">{listings.length}</span>
           )}
         </div>
         {listings.length === 0 ? (
           <p className="text-sm text-muted">
-            Vous n&apos;avez pas encore de fiche. Le plus simple : placez-vous
-            devant votre activité et créez-la sur place.
+            {t(
+              "Vous n'avez pas encore de fiche. Le plus simple : placez-vous devant votre activité et créez-la sur place.",
+              "You have no listing yet. The simplest way: stand in front of your activity and create it on the spot.",
+            )}
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
@@ -87,9 +105,9 @@ export default async function ProPage({
                       {listing.name}
                     </span>
                     <span className="flex min-w-0 items-center gap-2">
-                      <StatusBadge status={listing.status} />
+                      <StatusBadge status={listing.status} lang={ui.lang} />
                       <span className="truncate text-sm text-muted">
-                        {listing.category.name}
+                        {categoryName(ui, listing.category)}
                       </span>
                     </span>
                   </span>
@@ -105,22 +123,25 @@ export default async function ProPage({
         )}
         <Link href="/pro/fiches/nouvelle" className="btn-primary">
           <Icon name="store" size={18} />
-          Créer une fiche
+          {t("Créer une fiche", "Create a listing")}
         </Link>
       </section>
 
-      <nav aria-label="Mon compte" className="card flex flex-col p-0">
+      <nav
+        aria-label={t("Mon compte", "My account")}
+        className="card flex flex-col p-0"
+      >
         {ADMIN_ROLES.includes(user.role) && (
           <MenuRow
             href="/admin"
             icon="checkCircle"
-            label="Aller à la modération"
+            label={t("Aller à la modération", "Go to moderation")}
           />
         )}
         <MenuRow
           href="/pro/compte"
           icon="user"
-          label="Mon compte et mes données"
+          label={t("Mon compte et mes données", "My account and my data")}
         />
       </nav>
     </main>

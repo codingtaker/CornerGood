@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { useT } from "@/components/lang-provider";
 import { PasswordInput } from "@/components/password-input";
 import { requestSmsCode } from "@/lib/sms-code";
 
@@ -15,12 +16,12 @@ interface AccountFormProps {
   next: string;
 }
 
-const LABELS: Record<Exclude<Field, "acceptTerms">, string> = {
-  fullName: "Nom complet",
-  phone: "Numéro de téléphone",
-  email: "E-mail (facultatif)",
-  password: "Mot de passe",
-  code: "Code reçu par SMS",
+const LABELS: Record<Exclude<Field, "acceptTerms">, [string, string]> = {
+  fullName: ["Nom complet", "Full name"],
+  phone: ["Numéro de téléphone", "Phone number"],
+  email: ["E-mail (facultatif)", "Email (optional)"],
+  password: ["Mot de passe", "Password"],
+  code: ["Code reçu par SMS", "Code received by SMS"],
 };
 
 /**
@@ -30,6 +31,7 @@ const LABELS: Record<Exclude<Field, "acceptTerms">, string> = {
  */
 export function AccountForm({ mode, next }: AccountFormProps) {
   const router = useRouter();
+  const t = useT();
   const form = useRef<HTMLFormElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -76,13 +78,24 @@ export function AccountForm({ mode, next }: AccountFormProps) {
         fields?: Partial<Record<Field, string>>;
         unlockBySms?: boolean;
       };
-      setMessage(body.message ?? "Une erreur est survenue. Réessayez.");
+      setMessage(
+        body.message ??
+          t(
+            "Une erreur est survenue. Réessayez.",
+            "Something went wrong. Try again.",
+          ),
+      );
       if (body.fields) setFieldErrors(body.fields);
       else if (body.field && body.message)
         setFieldErrors({ [body.field]: body.message });
       if (body.unlockBySms && unlock === "none") setUnlock("offer");
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
@@ -92,7 +105,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
       new FormData(form.current ?? undefined).get("phone") ?? "",
     );
     setPending(true);
-    const result = await requestSmsCode(phone, "LOGIN_UNLOCK");
+    const result = await requestSmsCode(phone, "LOGIN_UNLOCK", t);
     setPending(false);
     if (result.ok) {
       setMessage(null);
@@ -113,7 +126,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
     >
       {fields.map((field) => (
         <label key={field} className="flex flex-col gap-1">
-          <span className="font-medium">{LABELS[field]}</span>
+          <span className="font-medium">{t(...LABELS[field])}</span>
           {field === "password" ? (
             <PasswordInput
               name="password"
@@ -140,7 +153,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
                 field === "phone"
                   ? "90 12 34 56"
                   : field === "code"
-                    ? "6 chiffres"
+                    ? t("6 chiffres", "6 digits")
                     : undefined
               }
               autoComplete={
@@ -161,7 +174,9 @@ export function AccountForm({ mode, next }: AccountFormProps) {
             <span className="text-sm text-danger">{fieldErrors[field]}</span>
           )}
           {field === "password" && mode === "register" && (
-            <span className="text-sm text-muted">8 caractères au moins.</span>
+            <span className="text-sm text-muted">
+              {t("8 caractères au moins.", "At least 8 characters.")}
+            </span>
           )}
         </label>
       ))}
@@ -178,8 +193,10 @@ export function AccountForm({ mode, next }: AccountFormProps) {
               className="mt-0.5 h-6 w-6 shrink-0 accent-accent"
             />
             <span>
-              J&apos;accepte les conditions d&apos;utilisation et la politique
-              de confidentialité de CornerGood.
+              {t(
+                "J'accepte les conditions d'utilisation et la politique de confidentialité de CornerGood.",
+                "I accept the CornerGood terms of use and privacy policy.",
+              )}
             </span>
           </label>
           {/* A new tab: the form keeps what was typed. */}
@@ -189,7 +206,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
               target="_blank"
               className="text-accent underline"
             >
-              Lire les conditions
+              {t("Lire les conditions", "Read the terms")}
             </Link>
             {" · "}
             <Link
@@ -197,7 +214,10 @@ export function AccountForm({ mode, next }: AccountFormProps) {
               target="_blank"
               className="text-accent underline"
             >
-              Lire la politique de confidentialité
+              {t(
+                "Lire la politique de confidentialité",
+                "Read the privacy policy",
+              )}
             </Link>
           </p>
           {fieldErrors.acceptTerms && (
@@ -226,21 +246,24 @@ export function AccountForm({ mode, next }: AccountFormProps) {
           disabled={pending}
           className="rounded-2xl border border-accent px-4 py-3 font-semibold text-accent disabled:opacity-60"
         >
-          Recevoir un code par SMS pour me connecter
+          {t(
+            "Recevoir un code par SMS pour me connecter",
+            "Get a code by SMS to sign in",
+          )}
         </button>
       )}
 
       <button type="submit" disabled={pending} className="btn-primary">
         {pending
-          ? "Patientez…"
+          ? t("Patientez…", "Please wait…")
           : mode === "register"
-            ? "Créer mon compte"
-            : "Se connecter"}
+            ? t("Créer mon compte", "Create my account")
+            : t("Se connecter", "Sign in")}
       </button>
 
       {mode === "login" && (
         <Link href="/mot-de-passe-oublie" className="text-accent underline">
-          Mot de passe oublié ?
+          {t("Mot de passe oublié ?", "Forgotten password?")}
         </Link>
       )}
     </form>

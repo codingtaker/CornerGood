@@ -10,6 +10,7 @@ import type {
 } from "@/lib/listings";
 import { CategoryField } from "@/components/category-field";
 import { Icon, type IconName } from "@/components/icon";
+import { useT } from "@/components/lang-provider";
 import { PositionCapture, type LocatedPosition } from "./position-capture";
 
 interface ListingFormProps {
@@ -20,35 +21,43 @@ interface ListingFormProps {
 const CHOICES: {
   type: LocationType;
   icon: IconName;
-  title: string;
-  text: string;
+  title: [string, string];
+  text: [string, string];
 }[] = [
   {
     type: "FIXED",
     icon: "store",
-    title: "Je suis devant mon activité",
-    text: "Boutique, atelier, kiosque, étal",
+    title: ["Je suis devant mon activité", "I am at my activity"],
+    text: ["Boutique, atelier, kiosque, étal", "Shop, workshop, kiosk, stall"],
   },
   {
     type: "HOME_BASED",
     icon: "home",
-    title: "Je travaille à domicile",
-    text: "Votre adresse reste cachée",
+    title: ["Je travaille à domicile", "I work from home"],
+    text: ["Votre adresse reste cachée", "Your address stays hidden"],
   },
   {
     type: "MOBILE",
     icon: "route",
-    title: "Je me déplace chez mes clients",
-    text: "Pas d'adresse fixe",
+    title: ["Je me déplace chez mes clients", "I go to my customers"],
+    text: ["Pas d'adresse fixe", "No fixed address"],
   },
 ];
 
-const KINDS: { type: EntityType; title: string; text: string }[] = [
-  { type: "BUSINESS", title: "Activité", text: "Commerce, artisan, service" },
+const KINDS: {
+  type: EntityType;
+  title: [string, string];
+  text: [string, string];
+}[] = [
+  {
+    type: "BUSINESS",
+    title: ["Activité", "Activity"],
+    text: ["Commerce, artisan, service", "Shop, craftsperson, service"],
+  },
   {
     type: "COMMUNITY",
-    title: "Lieu communautaire",
-    text: "École, santé, association",
+    title: ["Lieu communautaire", "Community place"],
+    text: ["École, santé, association", "School, health, association"],
   },
 ];
 
@@ -61,6 +70,7 @@ const field = "field";
  */
 export function ListingForm({ communes, categories }: ListingFormProps) {
   const router = useRouter();
+  const t = useT();
   const [locationType, setLocationType] = useState<LocationType | null>(null);
   const [position, setPosition] = useState<LocatedPosition | null>(null);
   const [communeId, setCommuneId] = useState("");
@@ -96,10 +106,12 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
     if (!locationType) return;
     // The pin is always checked on the map (ADR-041).
     if (position && !position.confirmed) {
-      setMessage("Vérifiez les champs indiqués.");
+      setMessage(t("Vérifiez les champs indiqués.", "Check the fields shown."));
       setErrors({
-        "location.point":
+        "location.point": t(
           "Vérifiez l'épingle sur la carte, puis touchez « Oui, c'est ici ».",
+          "Check the pin on the map, then tap “Yes, it's here”.",
+        ),
       });
       return;
     }
@@ -142,10 +154,21 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
         router.refresh();
         return;
       }
-      setMessage(body.message ?? "Une erreur est survenue. Réessayez.");
+      setMessage(
+        body.message ??
+          t(
+            "Une erreur est survenue. Réessayez.",
+            "Something went wrong. Try again.",
+          ),
+      );
       setErrors(body.fields ?? {});
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
@@ -153,7 +176,9 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
   if (!locationType) {
     return (
       <div className="flex flex-col gap-3">
-        <h2 className="font-semibold">Où exercez-vous ?</h2>
+        <h2 className="font-semibold">
+          {t("Où exercez-vous ?", "Where do you work?")}
+        </h2>
         {CHOICES.map((choice) => (
           <button
             key={choice.type}
@@ -165,8 +190,10 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
               <Icon name={choice.icon} size={20} />
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-medium text-brown">{choice.title}</span>
-              <span className="text-sm text-muted">{choice.text}</span>
+              <span className="font-medium text-brown">
+                {t(...choice.title)}
+              </span>
+              <span className="text-sm text-muted">{t(...choice.text)}</span>
             </span>
             <Icon name="arrowRight" size={18} />
           </button>
@@ -195,24 +222,26 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
       <div className="flex items-center gap-3 rounded-xl bg-cream px-3 py-2">
         {choice && <Icon name={choice.icon} size={20} />}
         <h2 className="min-w-0 flex-1 truncate font-medium text-brown">
-          {choice?.title}
+          {choice && t(...choice.title)}
         </h2>
         <button
           type="button"
           onClick={() => setLocationType(null)}
           className="min-h-10 text-sm font-medium text-accent"
         >
-          Changer
+          {t("Changer", "Change")}
         </button>
       </div>
 
-      <Step number={1} title="Emplacement">
+      <Step number={1} title={t("Emplacement", "Location")}>
         {locationType !== "MOBILE" && (
           <div className="flex flex-col gap-2">
             {locationType === "HOME_BASED" && (
               <p className="text-sm text-muted">
-                Facultatif. Le public ne voit qu&apos;un secteur d&apos;environ
-                500 m.
+                {t(
+                  "Facultatif. Le public ne voit qu'un secteur d'environ 500 m.",
+                  "Optional. The public only sees an area of about 500 m.",
+                )}
               </p>
             )}
             <PositionCapture
@@ -222,8 +251,11 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
               communes={communes}
               buttonLabel={
                 locationType === "FIXED"
-                  ? "Relever ma position ici"
-                  : "Relever la position de mon domicile"
+                  ? t("Relever ma position ici", "Take my position here")
+                  : t(
+                      "Relever la position de mon domicile",
+                      "Take the position of my home",
+                    )
               }
             />
             {error("location.point")}
@@ -233,8 +265,8 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">
             {locationType === "MOBILE"
-              ? "Commune où vous êtes basé"
-              : "Commune"}
+              ? t("Commune où vous êtes basé", "Commune where you are based")
+              : t("Commune", "Commune")}
           </span>
           <select
             name="communeId"
@@ -242,7 +274,7 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
             onChange={(event) => setCommuneId(event.target.value)}
             className={field}
           >
-            <option value="">Choisissez…</option>
+            <option value="">{t("Choisissez…", "Choose…")}</option>
             {communes.map((commune) => (
               <option key={commune.id} value={commune.id}>
                 {commune.name}
@@ -255,7 +287,7 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
         {locationType === "MOBILE" && (
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 text-sm font-medium">
-              Communes où vous intervenez
+              {t("Communes où vous intervenez", "Communes where you work")}
             </legend>
             <div className="flex flex-wrap gap-2">
               {communes.map((commune) => (
@@ -288,10 +320,15 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
 
         {locationType === "FIXED" && (
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Repère (facultatif)</span>
+            <span className="text-sm font-medium">
+              {t("Repère (facultatif)", "Landmark (optional)")}
+            </span>
             <input
               name="addressHint"
-              placeholder="Ex. : en face de la pharmacie"
+              placeholder={t(
+                "Ex. : en face de la pharmacie",
+                "E.g. opposite the pharmacy",
+              )}
               maxLength={200}
               className={field}
             />
@@ -300,9 +337,11 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
         )}
       </Step>
 
-      <Step number={2} title="Votre activité">
+      <Step number={2} title={t("Votre activité", "Your activity")}>
         <fieldset>
-          <legend className="sr-only">Type de fiche</legend>
+          <legend className="sr-only">
+            {t("Type de fiche", "Kind of listing")}
+          </legend>
           <div className="grid grid-cols-2 gap-2">
             {KINDS.map((kind) => (
               <label
@@ -317,9 +356,9 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
                   onChange={() => setEntityType(kind.type)}
                 />
                 <span className="text-sm font-medium text-brown">
-                  {kind.title}
+                  {t(...kind.title)}
                 </span>
-                <span className="text-xs text-muted">{kind.text}</span>
+                <span className="text-xs text-muted">{t(...kind.text)}</span>
               </label>
             ))}
           </div>
@@ -332,21 +371,27 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
         />
 
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Nom</span>
+          <span className="text-sm font-medium">{t("Nom", "Name")}</span>
           <input
             name="name"
             maxLength={120}
-            placeholder="Ex. : Atelier Koffi"
+            placeholder={t("Ex. : Atelier Koffi", "E.g. Atelier Koffi")}
             className={field}
           />
           {error("name")}
         </label>
       </Step>
 
-      <Step number={3} title="Contact" hint="Facultatif pour l'instant">
+      <Step
+        number={3}
+        title={t("Contact", "Contact")}
+        hint={t("Facultatif pour l'instant", "Optional for now")}
+      >
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Téléphone</span>
+            <span className="text-sm font-medium">
+              {t("Téléphone", "Phone")}
+            </span>
             <input
               name="phone"
               type="tel"
@@ -376,10 +421,15 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
       )}
 
       <button type="submit" disabled={pending} className="btn-primary">
-        {pending ? "Enregistrement…" : "Enregistrer le brouillon"}
+        {pending
+          ? t("Enregistrement…", "Saving…")
+          : t("Enregistrer le brouillon", "Save the draft")}
       </button>
       <p className="-mt-2 text-center text-xs text-muted">
-        La description, les horaires et les photos se complètent ensuite.
+        {t(
+          "La description, les horaires et les photos se complètent ensuite.",
+          "The description, opening hours and photos are added afterwards.",
+        )}
       </p>
     </form>
   );

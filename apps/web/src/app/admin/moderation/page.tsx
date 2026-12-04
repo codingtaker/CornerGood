@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
+import { getUi } from "@/lib/lang";
 import {
   formatDate,
   LOCATION_LABELS,
+  LOCATION_LABELS_EN,
   type QueuedListing,
 } from "@/lib/listings";
+import { translator, type Lang, type Translate } from "@/lib/ui-text";
 import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
 import { AccessDenied } from "../access-denied";
 import {
@@ -19,30 +22,44 @@ import {
   Unavailable,
 } from "../admin-ui";
 
-export const metadata: Metadata = { title: "File de modération · CornerGood" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = translator((await getUi()).lang);
+  return {
+    title: t(
+      "File de modération · CornerGood",
+      "Moderation queue · CornerGood",
+    ),
+  };
+}
 
 const PAGE_SIZE = 15;
 
-function Request({ listing }: { listing: QueuedListing }) {
+function Request({ listing, t }: { listing: QueuedListing; t: Translate }) {
   if (listing.pendingDeletion)
-    return <Badge tone="danger">Suppression demandée</Badge>;
+    return (
+      <Badge tone="danger">
+        {t("Suppression demandée", "Deletion requested")}
+      </Badge>
+    );
   if (listing.pendingRevision)
-    return <Badge tone="warn">Modification proposée</Badge>;
-  return <Badge tone="accent">Nouvelle fiche</Badge>;
+    return (
+      <Badge tone="warn">{t("Modification proposée", "Change proposed")}</Badge>
+    );
+  return <Badge tone="accent">{t("Nouvelle fiche", "New listing")}</Badge>;
 }
 
-function where(listing: QueuedListing): string {
-  return [
-    listing.commune,
-    listing.locationType && LOCATION_LABELS[listing.locationType],
-  ]
+function where(listing: QueuedListing, lang: Lang): string {
+  const labels = lang === "en" ? LOCATION_LABELS_EN : LOCATION_LABELS;
+  return [listing.commune, listing.locationType && labels[listing.locationType]]
     .filter(Boolean)
     .join(" · ");
 }
 
-function Photos({ count }: { count: number }) {
+function Photos({ count, t }: { count: number; t: Translate }) {
   return count > 0 ? (
-    <span className="text-warn">{count} à vérifier</span>
+    <span className="text-warn">
+      {t(`${count} à vérifier`, `${count} to check`)}
+    </span>
   ) : (
     <span className="text-muted">—</span>
   );
@@ -57,6 +74,8 @@ export default async function ModerationQueuePage({
   const user = await getCurrentUser();
   if (!user) redirect("/connexion?suivant=/admin/moderation");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
+  const { lang } = await getUi();
+  const t = translator(lang);
 
   const response = await apiFetch("/admin/moderation");
   const listings = response.ok
@@ -71,16 +90,32 @@ export default async function ModerationQueuePage({
   return (
     <AdminPage>
       <PageHeading
-        title="Fiches à examiner"
-        subtitle="Les plus anciennes en premier : nouvelles fiches, modifications et demandes de suppression."
+        title={t("Fiches à examiner", "Listings to review")}
+        subtitle={t(
+          "Les plus anciennes en premier : nouvelles fiches, modifications et demandes de suppression.",
+          "Oldest first: new listings, changes and deletion requests.",
+        )}
       />
 
       {listings === null && (
-        <Unavailable>La file est indisponible pour le moment.</Unavailable>
+        <Unavailable>
+          {t(
+            "La file est indisponible pour le moment.",
+            "The queue is unavailable for now.",
+          )}
+        </Unavailable>
       )}
       {listings?.length === 0 && (
-        <EmptyState title="Aucune fiche n'attend de décision.">
-          Les nouvelles demandes apparaîtront ici.
+        <EmptyState
+          title={t(
+            "Aucune fiche n'attend de décision.",
+            "No listing is awaiting a decision.",
+          )}
+        >
+          {t(
+            "Les nouvelles demandes apparaîtront ici.",
+            "New requests will appear here.",
+          )}
         </EmptyState>
       )}
 
@@ -92,19 +127,19 @@ export default async function ModerationQueuePage({
               <thead className="border-b border-line bg-foreground/[0.03] text-xs tracking-wide text-muted uppercase">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Fiche
+                    {t("Fiche", "Listing")}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Demande
+                    {t("Demande", "Request")}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Lieu
+                    {t("Lieu", "Place")}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Photos
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Depuis le
+                    {t("Depuis le", "Since")}
                   </th>
                   <th scope="col" className="px-4 py-3">
                     <span className="sr-only">Action</span>
@@ -121,24 +156,27 @@ export default async function ModerationQueuePage({
                       <span className="text-muted">{listing.category}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <Request listing={listing} />
+                      <Request listing={listing} t={t} />
                     </td>
                     <td className="px-4 py-3 text-muted">
-                      {where(listing) || "—"}
+                      {where(listing, lang) || "—"}
                     </td>
                     <td className="px-4 py-3">
-                      <Photos count={listing.pendingPhotos} />
+                      <Photos count={listing.pendingPhotos} t={t} />
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-muted">
-                      {formatDate(listing.submittedAt)}
+                      {formatDate(listing.submittedAt, lang)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/admin/fiches/${listing.id}`}
-                        aria-label={`Examiner ${listing.name}`}
+                        aria-label={t(
+                          `Examiner ${listing.name}`,
+                          `Review ${listing.name}`,
+                        )}
                         className="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 font-medium text-accent hover:bg-cream"
                       >
-                        Examiner
+                        {t("Examiner", "Review")}
                         <Icon name="arrowRight" size={16} />
                       </Link>
                     </td>
@@ -167,21 +205,24 @@ export default async function ModerationQueuePage({
                     />
                   </span>
                   <span className="flex flex-wrap gap-2">
-                    <Request listing={listing} />
+                    <Request listing={listing} t={t} />
                     {listing.pendingPhotos > 0 && (
                       <Badge tone="warn">
-                        {listing.pendingPhotos} photo
-                        {listing.pendingPhotos > 1 ? "s" : ""} à vérifier
+                        {t(
+                          `${listing.pendingPhotos} photo${listing.pendingPhotos > 1 ? "s" : ""} à vérifier`,
+                          `${listing.pendingPhotos} photo${listing.pendingPhotos > 1 ? "s" : ""} to check`,
+                        )}
                       </Badge>
                     )}
                   </span>
                   <span className="text-sm text-muted">
-                    {[listing.category, where(listing)]
+                    {[listing.category, where(listing, lang)]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
                   <span className="text-sm text-muted">
-                    Depuis le {formatDate(listing.submittedAt)}
+                    {t("Depuis le", "Since")}{" "}
+                    {formatDate(listing.submittedAt, lang)}
                   </span>
                 </Link>
               </li>
@@ -191,6 +232,7 @@ export default async function ModerationQueuePage({
           <Pagination
             {...view}
             hrefFor={(page) => `/admin/moderation?page=${page}`}
+            lang={lang}
           />
         </>
       )}

@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { readPublisher } from "@/lib/legal";
-import { PublisherContact } from "./legal-page";
+import { translator } from "@/lib/ui-text";
+import { PublisherContact, PublisherName } from "./legal-page";
 
 describe("PublisherContact", () => {
   afterEach(cleanup);
@@ -31,5 +32,38 @@ describe("PublisherContact", () => {
         .getByRole("link", { name: "+228 90 00 00 00" })
         .getAttribute("href"),
     ).toBe("tel:+22890000000");
+  });
+
+  it("speaks English to an English visitor", () => {
+    const en = translator("en");
+    render(<PublisherContact publisher={readPublisher({})} t={en} />);
+    expect(screen.getByText(/will be given here/)).toBeTruthy();
+    cleanup();
+    render(
+      <PublisherContact
+        publisher={readPublisher({ LEGAL_CONTACT_PHONE: "+228 90 00 00 00" })}
+        t={en}
+      />,
+    );
+    expect(screen.getByText(/Phone or WhatsApp:/)).toBeTruthy();
+  });
+});
+
+describe("PublisherName", () => {
+  afterEach(cleanup);
+
+  it("translates the default name, never one that was set", () => {
+    render(
+      <PublisherName publisher={readPublisher({})} t={translator("en")} />,
+    );
+    expect(screen.getByText(/final-year dissertation project/)).toBeTruthy();
+    cleanup();
+    render(
+      <PublisherName
+        publisher={readPublisher({ LEGAL_PUBLISHER_NAME: "Ama Mensah" })}
+        t={translator("en")}
+      />,
+    );
+    expect(screen.getByText("Ama Mensah")).toBeTruthy();
   });
 });

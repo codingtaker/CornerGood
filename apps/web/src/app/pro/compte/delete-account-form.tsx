@@ -2,11 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useT } from "@/components/lang-provider";
 import { PasswordInput } from "@/components/password-input";
 
 /** Asks for the password, then a clear confirmation, before deleting. */
 export function DeleteAccountForm() {
   const router = useRouter();
+  const t = useT();
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -14,7 +16,12 @@ export function DeleteAccountForm() {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     if (data.get("confirm") !== "on") {
-      setMessage("Cochez la case pour confirmer la suppression.");
+      setMessage(
+        t(
+          "Cochez la case pour confirmer la suppression.",
+          "Tick the box to confirm the deletion.",
+        ),
+      );
       return;
     }
     setPending(true);
@@ -33,9 +40,20 @@ export function DeleteAccountForm() {
       const body = (await response.json().catch(() => ({}))) as {
         message?: string;
       };
-      setMessage(body.message ?? "Une erreur est survenue. Réessayez.");
+      setMessage(
+        body.message ??
+          t(
+            "Une erreur est survenue. Réessayez.",
+            "Something went wrong. Try again.",
+          ),
+      );
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
@@ -48,7 +66,9 @@ export function DeleteAccountForm() {
       noValidate
     >
       <label className="flex flex-col gap-1">
-        <span className="font-medium">Votre mot de passe</span>
+        <span className="font-medium">
+          {t("Votre mot de passe", "Your password")}
+        </span>
         <PasswordInput
           name="password"
           autoComplete="current-password"
@@ -58,7 +78,10 @@ export function DeleteAccountForm() {
       <label className="flex items-start gap-2">
         <input name="confirm" type="checkbox" className="mt-1" />
         <span>
-          Je comprends que la suppression de mon compte est définitive.
+          {t(
+            "Je comprends que la suppression de mon compte est définitive.",
+            "I understand that deleting my account is final.",
+          )}
         </span>
       </label>
       {message && (
@@ -71,7 +94,12 @@ export function DeleteAccountForm() {
         disabled={pending}
         className="rounded-2xl bg-danger px-4 py-3 font-semibold text-on-danger disabled:opacity-60"
       >
-        {pending ? "Patientez…" : "Supprimer définitivement mon compte"}
+        {pending
+          ? t("Patientez…", "Please wait…")
+          : t(
+              "Supprimer définitivement mon compte",
+              "Delete my account for good",
+            )}
       </button>
     </form>
   );

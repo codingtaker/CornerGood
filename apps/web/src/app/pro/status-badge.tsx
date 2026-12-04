@@ -1,4 +1,5 @@
-import { STATUS_LABELS } from "@/lib/listings";
+import { STATUS_LABELS, STATUS_LABELS_EN } from "@/lib/listings";
+import type { Lang } from "@/lib/ui-text";
 
 const TONES: Record<string, string> = {
   PUBLISHED: "bg-ok-bg text-ok",
@@ -8,14 +9,21 @@ const TONES: Record<string, string> = {
 };
 
 /** Where a listing stands, as a small coloured label. */
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({
+  status,
+  lang = "fr",
+}: {
+  status: string;
+  lang?: Lang;
+}) {
+  const labels = lang === "en" ? STATUS_LABELS_EN : STATUS_LABELS;
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
         TONES[status] ?? "bg-cream text-brown"
       }`}
     >
-      {STATUS_LABELS[status] ?? status}
+      {labels[status] ?? status}
     </span>
   );
 }

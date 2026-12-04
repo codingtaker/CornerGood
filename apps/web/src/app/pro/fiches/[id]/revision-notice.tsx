@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT, useUi } from "@/components/lang-provider";
 import { changedParts, formatDate, type OwnRevision } from "@/lib/listings";
 
 /**
@@ -20,10 +21,14 @@ export function RevisionNotice({
   showApproved?: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
+  const { lang } = useUi();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const parts = changedParts(revision.proposed);
-  const what = parts.length > 0 ? parts.join(", ") : "votre fiche";
+  const parts = changedParts(revision.proposed, lang);
+  const what =
+    parts.length > 0 ? parts.join(", ") : t("votre fiche", "your listing");
+  const date = (iso: string) => formatDate(iso, lang);
   const deletion = revision.proposed.deletion === true;
 
   async function cancel() {
@@ -40,10 +45,21 @@ export function RevisionNotice({
         const body = (await response.json().catch(() => ({}))) as {
           message?: string;
         };
-        setError(body.message ?? "Une erreur est survenue. Réessayez.");
+        setError(
+          body.message ??
+            t(
+              "Une erreur est survenue. Réessayez.",
+              "Something went wrong. Try again.",
+            ),
+        );
       }
     } catch {
-      setError("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setError(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(false);
   }
@@ -54,12 +70,18 @@ export function RevisionNotice({
         role="status"
         className="flex flex-col gap-2 rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger"
       >
-        <p className="font-semibold">Demande de suppression en attente</p>
-        <p>
-          L&apos;équipe CornerGood va vérifier votre demande. En attendant,
-          votre fiche reste visible par le public.
+        <p className="font-semibold">
+          {t("Demande de suppression en attente", "Deletion request pending")}
         </p>
-        <p className="text-xs">Demandée le {formatDate(revision.createdAt)}</p>
+        <p>
+          {t(
+            "L'équipe CornerGood va vérifier votre demande. En attendant, votre fiche reste visible par le public.",
+            "The CornerGood team will check your request. Meanwhile, your listing stays visible to the public.",
+          )}
+        </p>
+        <p className="text-xs">
+          {t("Demandée le", "Requested on")} {date(revision.createdAt)}
+        </p>
         {error && (
           <p role="alert" className="notice-error">
             {error}
@@ -71,7 +93,12 @@ export function RevisionNotice({
           disabled={pending}
           className="self-start underline"
         >
-          {pending ? "Annulation…" : "Annuler ma demande, garder ma fiche"}
+          {pending
+            ? t("Annulation…", "Cancelling…")
+            : t(
+                "Annuler ma demande, garder ma fiche",
+                "Cancel my request, keep my listing",
+              )}
         </button>
       </div>
     );
@@ -85,10 +112,15 @@ export function RevisionNotice({
         className="flex flex-col gap-1 rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger"
       >
         <p className="font-semibold">
-          Votre demande de suppression n&apos;a pas été acceptée. Motif :
+          {t(
+            "Votre demande de suppression n'a pas été acceptée. Motif :",
+            "Your deletion request was not accepted. Reason:",
+          )}
         </p>
         <p className="whitespace-pre-line">{revision.rejectionReason}</p>
-        <p>Votre fiche reste publiée.</p>
+        <p>
+          {t("Votre fiche reste publiée.", "Your listing stays published.")}
+        </p>
       </div>
     );
   }
@@ -99,12 +131,21 @@ export function RevisionNotice({
         role="status"
         className="flex flex-col gap-2 rounded-xl bg-warn-bg px-3 py-2 text-sm text-warn"
       >
-        <p className="font-semibold">Modifications en attente de validation</p>
-        <p>
-          Vous avez modifié {what}. L&apos;équipe CornerGood va vérifier ; en
-          attendant, le public voit votre fiche telle qu&apos;elle était.
+        <p className="font-semibold">
+          {t(
+            "Modifications en attente de validation",
+            "Changes awaiting approval",
+          )}
         </p>
-        <p className="text-xs">Envoyé le {formatDate(revision.createdAt)}</p>
+        <p>
+          {t(
+            `Vous avez modifié ${what}. L'équipe CornerGood va vérifier ; en attendant, le public voit votre fiche telle qu'elle était.`,
+            `You changed ${what}. The CornerGood team will check; meanwhile, the public sees your listing as it was.`,
+          )}
+        </p>
+        <p className="text-xs">
+          {t("Envoyé le", "Sent on")} {date(revision.createdAt)}
+        </p>
         {error && (
           <p role="alert" className="notice-error">
             {error}
@@ -116,7 +157,9 @@ export function RevisionNotice({
           disabled={pending}
           className="self-start underline"
         >
-          {pending ? "Annulation…" : "Annuler mes modifications"}
+          {pending
+            ? t("Annulation…", "Cancelling…")
+            : t("Annuler mes modifications", "Cancel my changes")}
         </button>
       </div>
     );
@@ -129,10 +172,18 @@ export function RevisionNotice({
         className="flex flex-col gap-1 rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger"
       >
         <p className="font-semibold">
-          Vos dernières modifications n&apos;ont pas été acceptées. Motif :
+          {t(
+            "Vos dernières modifications n'ont pas été acceptées. Motif :",
+            "Your latest changes were not accepted. Reason:",
+          )}
         </p>
         <p className="whitespace-pre-line">{revision.rejectionReason}</p>
-        <p>Votre fiche reste publiée telle qu&apos;elle était.</p>
+        <p>
+          {t(
+            "Votre fiche reste publiée telle qu'elle était.",
+            "Your listing stays published as it was.",
+          )}
+        </p>
       </div>
     );
   }
@@ -140,9 +191,15 @@ export function RevisionNotice({
   if (!showApproved) return null;
   return (
     <p role="status" className="notice-success">
-      Vos dernières modifications ont été validées
-      {revision.decidedAt ? ` le ${formatDate(revision.decidedAt)}` : ""} :
-      elles sont visibles par le public.
+      {t(
+        "Vos dernières modifications ont été validées",
+        "Your latest changes were approved",
+      )}
+      {revision.decidedAt ? t(" le ", " on ") + date(revision.decidedAt) : ""}
+      {t(
+        " : elles sont visibles par le public.",
+        ": they are visible to the public.",
+      )}
     </p>
   );
 }

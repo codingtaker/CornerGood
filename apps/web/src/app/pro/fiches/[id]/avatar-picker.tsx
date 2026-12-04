@@ -5,10 +5,12 @@ import { useState, type ChangeEvent } from "react";
 import {
   ART_KEYS,
   ART_LABELS,
+  ART_LABELS_EN,
   ArtDrawing,
   artFor,
 } from "@/components/category-art";
 import { Icon } from "@/components/icon";
+import { useT } from "@/components/lang-provider";
 import { ListingIcon } from "@/components/listing-icon";
 import { PickerRow, PickerSheet } from "@/components/picker-sheet";
 import { preparePhoto } from "@/lib/photo";
@@ -20,9 +22,9 @@ export interface IconImage {
   rejectionReason: string | null;
 }
 
-const IMAGE_HINTS: Record<string, string> = {
-  PENDING: "En attente de validation",
-  APPROVED: "Validée",
+const IMAGE_HINTS: Record<string, [string, string]> = {
+  PENDING: ["En attente de validation", "Awaiting approval"],
+  APPROVED: ["Validée", "Approved"],
 };
 
 /**
@@ -47,6 +49,7 @@ export function AvatarPicker({
   image: IconImage | null;
 }) {
   const router = useRouter();
+  const t = useT();
   const [avatar, setAvatar] = useState(initialAvatar);
   const [image, setImage] = useState(initialImage);
   const [open, setOpen] = useState(false);
@@ -61,7 +64,10 @@ export function AvatarPicker({
     setError(
       body.fields?.avatar ??
         body.message ??
-        "Une erreur est survenue. Réessayez.",
+        t(
+          "Une erreur est survenue. Réessayez.",
+          "Something went wrong. Try again.",
+        ),
     );
   }
 
@@ -70,7 +76,7 @@ export function AvatarPicker({
       setOpen(false);
       return;
     }
-    setPending("Enregistrement…");
+    setPending(t("Enregistrement…", "Saving…"));
     setError(null);
     try {
       const response = await fetch(`/api/v1/pro/listings/${listingId}/avatar`, {
@@ -86,7 +92,12 @@ export function AvatarPicker({
         await failure(response);
       }
     } catch {
-      setError("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setError(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(null);
   }
@@ -96,10 +107,10 @@ export function AvatarPicker({
     const file = input.files?.[0];
     if (!file) return;
     setError(null);
-    setPending("Préparation de l'image…");
+    setPending(t("Préparation de l'image…", "Preparing the image…"));
     try {
-      const prepared = await preparePhoto(file);
-      setPending("Envoi de l'image…");
+      const prepared = await preparePhoto(file, t);
+      setPending(t("Envoi de l'image…", "Sending the image…"));
       const form = new FormData();
       // The original name can say where or who: it is not sent.
       form.append("file", prepared, "icon");
@@ -125,7 +136,10 @@ export function AvatarPicker({
     } catch (problem) {
       setError(
         problem instanceof TypeError
-          ? "Connexion impossible. Vérifiez votre réseau et réessayez."
+          ? t(
+              "Connexion impossible. Vérifiez votre réseau et réessayez.",
+              "Cannot connect. Check your network and try again.",
+            )
           : (problem as Error).message,
       );
     }
@@ -146,7 +160,10 @@ export function AvatarPicker({
           setOpen(true);
         }}
         aria-haspopup="dialog"
-        aria-label="Changer l'icône de la fiche"
+        aria-label={t(
+          "Changer l'icône de la fiche",
+          "Change the listing's icon",
+        )}
         className="relative shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-accent"
       >
         <ListingIcon
@@ -163,15 +180,18 @@ export function AvatarPicker({
 
       {open && (
         <PickerSheet
-          title="Icône de la fiche"
-          closeLabel="Fermer"
+          title={t("Icône de la fiche", "Listing icon")}
+          closeLabel={t("Fermer", "Close")}
           onClose={() => setOpen(false)}
         >
           <ul className="border-b border-line">
             <PickerRow
               picture={<ArtDrawing art={automatic} size={40} />}
-              label="Automatique"
-              hint="Le dessin de votre catégorie"
+              label={t("Automatique", "Automatic")}
+              hint={t(
+                "Le dessin de votre catégorie",
+                "Your category's drawing",
+              )}
               selected={avatar === null}
               onClick={() => choose(null)}
             />
@@ -185,8 +205,11 @@ export function AvatarPicker({
                     size={40}
                   />
                 }
-                label="Ma photo de couverture"
-                hint="Visible par le public une fois validée"
+                label={t("Ma photo de couverture", "My cover photo")}
+                hint={t(
+                  "Visible par le public une fois validée",
+                  "Visible to the public once approved",
+                )}
                 selected={avatar === "photo"}
                 onClick={() => choose("photo")}
               />
@@ -201,8 +224,12 @@ export function AvatarPicker({
                     size={40}
                   />
                 }
-                label="Mon image"
-                hint={IMAGE_HINTS[usableImage.status] ?? usableImage.status}
+                label={t("Mon image", "My image")}
+                hint={
+                  IMAGE_HINTS[usableImage.status]
+                    ? t(...IMAGE_HINTS[usableImage.status])
+                    : usableImage.status
+                }
                 selected={avatar === "image"}
                 onClick={() => choose("image")}
               />
@@ -216,11 +243,14 @@ export function AvatarPicker({
                   <span className="text-base text-foreground">
                     {pending ??
                       (usableImage
-                        ? "Importer une autre image"
-                        : "Importer une image")}
+                        ? t("Importer une autre image", "Import another image")
+                        : t("Importer une image", "Import an image"))}
                   </span>
                   <span className="text-sm text-muted">
-                    Depuis votre téléphone : logo, photo, dessin
+                    {t(
+                      "Depuis votre téléphone : logo, photo, dessin",
+                      "From your phone: logo, photo, drawing",
+                    )}
                   </span>
                 </span>
                 <input
@@ -228,7 +258,10 @@ export function AvatarPicker({
                   accept="image/jpeg,image/png,image/webp"
                   onChange={upload}
                   disabled={pending !== null}
-                  aria-label="Importer une image pour l'icône"
+                  aria-label={t(
+                    "Importer une image pour l'icône",
+                    "Import an image for the icon",
+                  )}
                   className="sr-only"
                 />
               </label>
@@ -236,7 +269,7 @@ export function AvatarPicker({
           </ul>
 
           <p className="px-4 pt-3 text-sm font-medium text-muted">
-            Ou choisissez un dessin
+            {t("Ou choisissez un dessin", "Or choose a drawing")}
           </p>
           <ul className="grid grid-cols-4 gap-1 p-2">
             {ART_KEYS.map((key) => {
@@ -255,7 +288,9 @@ export function AvatarPicker({
                     }`}
                   >
                     <ArtDrawing art={key} size={48} />
-                    <span className="line-clamp-2">{ART_LABELS[key]}</span>
+                    <span className="line-clamp-2">
+                      {t(ART_LABELS, ART_LABELS_EN)[key]}
+                    </span>
                   </button>
                 </li>
               );
@@ -263,8 +298,10 @@ export function AvatarPicker({
           </ul>
 
           <p className="px-4 pb-3 text-xs text-muted">
-            Une image importée est vérifiée avant d&apos;être publique ; la
-            position enregistrée dans le fichier est toujours retirée.
+            {t(
+              "Une image importée est vérifiée avant d'être publique ; la position enregistrée dans le fichier est toujours retirée.",
+              "An imported image is checked before it is public; the position stored in the file is always removed.",
+            )}
           </p>
 
           {error && (

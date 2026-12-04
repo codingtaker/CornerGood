@@ -8,6 +8,8 @@ export const APP_NAME = "CornerGood";
 
 export const APP_DESCRIPTION =
   "Trouver les activités, artisans et services de proximité du Grand Lomé.";
+export const APP_DESCRIPTION_EN =
+  "Find the activities, craftspeople and local services of Greater Lomé.";
 
 /**
  * The orange of the logo: logo, icons, app bar, light backgrounds, map

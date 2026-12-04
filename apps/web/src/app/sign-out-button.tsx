@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "@/components/lang-provider";
 
 export function SignOutButton() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const t = useT();
 
   async function signOut() {
     setPending(true);
@@ -21,7 +23,7 @@ export function SignOutButton() {
       disabled={pending}
       className="btn-secondary"
     >
-      Se déconnecter
+      {t("Se déconnecter", "Sign out")}
     </button>
   );
 }

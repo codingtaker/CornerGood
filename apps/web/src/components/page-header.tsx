@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/icon";
+import { useT } from "@/components/lang-provider";
 import { Preferences } from "@/components/preferences";
 
 /**
@@ -12,7 +15,7 @@ import { Preferences } from "@/components/preferences";
 export function PageHeader({
   title,
   backHref = "/",
-  backLabel = "Retour",
+  backLabel,
   action,
 }: {
   title: string;
@@ -20,11 +23,12 @@ export function PageHeader({
   backLabel?: string;
   action?: ReactNode;
 }) {
+  const t = useT();
   return (
     <header className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
       <Link
         href={backHref}
-        aria-label={backLabel}
+        aria-label={backLabel ?? t("Retour", "Back")}
         className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-brown"
       >
         <Icon name="arrowLeft" size={20} />
@@ -39,12 +43,13 @@ export function PageHeader({
 export function SectionTitle({
   title,
   moreHref,
-  moreLabel = "Tout voir",
+  moreLabel,
 }: {
   title: string;
   moreHref?: string;
   moreLabel?: string;
 }) {
+  const t = useT();
   return (
     <div className="flex items-baseline justify-between gap-2">
       <h2 className="text-base font-semibold">{title}</h2>
@@ -53,7 +58,7 @@ export function SectionTitle({
           href={moreHref}
           className="flex min-h-10 items-center gap-1 text-sm font-medium text-accent"
         >
-          {moreLabel}
+          {moreLabel ?? t("Tout voir", "See all")}
           <Icon name="arrowRight" size={16} />
         </Link>
       )}

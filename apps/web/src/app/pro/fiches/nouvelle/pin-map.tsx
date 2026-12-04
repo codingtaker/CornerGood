@@ -3,6 +3,7 @@
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/lang-provider";
 import { ACCENT, BRAND_ORANGE } from "@/lib/brand";
 import { circle, type MapPoint } from "@/lib/map-shapes";
 import { MAP_ATTRIBUTION, TILES_URL } from "@/lib/map-tiles";
@@ -35,6 +36,7 @@ export function PinMap({ point, accuracyM, onMoved }: PinMapProps) {
   const latest = useRef({ point, onMoved });
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     latest.current = { point, onMoved };
@@ -145,14 +147,17 @@ export function PinMap({ point, accuracyM, onMoved }: PinMapProps) {
   if (failed) {
     return (
       <p role="alert" className="notice-error">
-        La carte ne peut pas s&apos;afficher sur cet appareil ou sans réseau.
+        {t(
+          "La carte ne peut pas s'afficher sur cet appareil ou sans réseau.",
+          "The map cannot be shown on this device or without a network.",
+        )}
       </p>
     );
   }
   return (
     <div
       ref={container}
-      aria-label="Carte pour placer l'épingle"
+      aria-label={t("Carte pour placer l'épingle", "Map to place the pin")}
       className="h-72 w-full overflow-hidden rounded-2xl border border-line"
     />
   );

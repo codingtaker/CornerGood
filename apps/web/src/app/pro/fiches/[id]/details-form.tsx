@@ -6,11 +6,13 @@ import type { Category, OwnListing } from "@/lib/listings";
 import {
   LINK_FIELDS,
   LINK_KINDS,
+  linkLabel,
   presentLinks,
   type ListingLinks,
 } from "@/lib/links";
 import { CategoryField } from "@/components/category-field";
 import { Icon } from "@/components/icon";
+import { useT, useUi } from "@/components/lang-provider";
 import { HoursEditor, hoursState, openingHours } from "./hours-editor";
 
 const field = "field";
@@ -30,6 +32,7 @@ export function DetailsForm({
   published?: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const form = useRef<HTMLFormElement>(null);
   const [pending, setPending] = useState<"save" | "send" | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -46,7 +49,13 @@ export function DetailsForm({
       message?: string;
       fields?: Record<string, string>;
     };
-    setMessage(body.message ?? "Une erreur est survenue. Réessayez.");
+    setMessage(
+      body.message ??
+        t(
+          "Une erreur est survenue. Réessayez.",
+          "Something went wrong. Try again.",
+        ),
+    );
     setErrors(body.fields ?? {});
     return false;
   }
@@ -83,7 +92,12 @@ export function DetailsForm({
       // The status may have changed even when sending was refused.
       router.refresh();
     } catch {
-      setMessage("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setMessage(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     setPending(null);
   }
@@ -105,9 +119,9 @@ export function DetailsForm({
       className="flex flex-col gap-4"
       noValidate
     >
-      <h2 className="text-lg font-semibold">Informations</h2>
+      <h2 className="text-lg font-semibold">{t("Informations", "Details")}</h2>
       <label className="flex flex-col gap-1">
-        <span className="font-medium">Nom</span>
+        <span className="font-medium">{t("Nom", "Name")}</span>
         <input
           name="name"
           defaultValue={listing.name}
@@ -123,7 +137,7 @@ export function DetailsForm({
         error={error("categoryId")}
       />
       <label className="flex flex-col gap-1">
-        <span className="font-medium">Description</span>
+        <span className="font-medium">{t("Description", "Description")}</span>
         <textarea
           name="description"
           defaultValue={listing.description ?? ""}
@@ -135,7 +149,7 @@ export function DetailsForm({
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="font-medium">Téléphone</span>
+          <span className="font-medium">{t("Téléphone", "Phone")}</span>
           <input
             name="phone"
             type="tel"
@@ -159,7 +173,9 @@ export function DetailsForm({
         </label>
       </div>
       <label className="flex flex-col gap-1">
-        <span className="font-medium">E-mail (facultatif)</span>
+        <span className="font-medium">
+          {t("E-mail (facultatif)", "Email (optional)")}
+        </span>
         <input
           name="email"
           type="email"
@@ -191,8 +207,11 @@ export function DetailsForm({
       {saved && (
         <p role="status" className="notice-success">
           {published
-            ? "Envoyé pour validation. Le public voit votre fiche actuelle en attendant."
-            : "Modifications enregistrées."}
+            ? t(
+                "Envoyé pour validation. Le public voit votre fiche actuelle en attendant.",
+                "Sent for approval. Meanwhile the public sees your current listing.",
+              )
+            : t("Modifications enregistrées.", "Changes saved.")}
         </p>
       )}
 
@@ -202,7 +221,9 @@ export function DetailsForm({
           disabled={pending !== null}
           className="btn-primary"
         >
-          {pending === "save" ? "Envoi…" : "Envoyer pour validation"}
+          {pending === "save"
+            ? t("Envoi…", "Sending…")
+            : t("Envoyer pour validation", "Send for approval")}
         </button>
       ) : (
         <>
@@ -211,7 +232,9 @@ export function DetailsForm({
             disabled={pending !== null}
             className="btn-secondary"
           >
-            {pending === "save" ? "Enregistrement…" : "Enregistrer"}
+            {pending === "save"
+              ? t("Enregistrement…", "Saving…")
+              : t("Enregistrer", "Save")}
           </button>
           <DraftSend pending={pending} onSend={() => void run("send")} />
         </>
@@ -231,6 +254,8 @@ function LinksFields({
   links: ListingLinks | null;
   error: (name: string) => ReactNode;
 }) {
+  const t = useT();
+  const ui = useUi();
   const filled = presentLinks(links).length;
   const wrong = LINK_KINDS.some((kind) => error(`links.${kind}`) !== null);
   return (
@@ -241,11 +266,19 @@ function LinksFields({
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 [&::-webkit-details-marker]:hidden">
         <Icon name="globe" size={20} className="shrink-0 text-accent" />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-medium">Site web et réseaux sociaux</span>
+          <span className="font-medium">
+            {t("Site web et réseaux sociaux", "Website and social networks")}
+          </span>
           <span className="text-sm text-muted">
             {filled > 0
-              ? `${filled} lien${filled > 1 ? "s" : ""} · facultatif`
-              : "Facultatif · Facebook, Instagram, TikTok…"}
+              ? t(
+                  `${filled} lien${filled > 1 ? "s" : ""} · facultatif`,
+                  `${filled} link${filled > 1 ? "s" : ""} · optional`,
+                )
+              : t(
+                  "Facultatif · Facebook, Instagram, TikTok…",
+                  "Optional · Facebook, Instagram, TikTok…",
+                )}
           </span>
         </span>
         <Icon
@@ -256,14 +289,16 @@ function LinksFields({
       </summary>
       <div className="flex flex-col gap-3 border-t border-line p-3">
         <p className="text-sm text-muted">
-          Collez l&apos;adresse de la page, ou seulement le nom du compte.
-          Laissez vide ce que vous n&apos;avez pas.
+          {t(
+            "Collez l'adresse de la page, ou seulement le nom du compte. Laissez vide ce que vous n'avez pas.",
+            "Paste the page's address, or only the account name. Leave empty what you do not have.",
+          )}
         </p>
         {LINK_KINDS.map((kind) => (
           <label key={kind} className="flex flex-col gap-1">
             <span className="flex items-center gap-2 font-medium">
               <Icon name={LINK_FIELDS[kind].icon} size={18} />
-              {LINK_FIELDS[kind].label}
+              {linkLabel(kind, ui.lang)}
             </span>
             <input
               name={`links.${kind}`}
@@ -273,7 +308,10 @@ function LinksFields({
               autoCorrect="off"
               spellCheck={false}
               defaultValue={links?.[kind] ?? ""}
-              placeholder={LINK_FIELDS[kind].placeholder}
+              placeholder={t(
+                LINK_FIELDS[kind].placeholder,
+                LINK_FIELDS[kind].placeholderEn,
+              )}
               maxLength={300}
               className={field}
             />
@@ -293,6 +331,7 @@ function DraftSend({
   pending: "save" | "send" | null;
   onSend: () => void;
 }) {
+  const t = useT();
   return (
     <>
       <button
@@ -301,11 +340,15 @@ function DraftSend({
         disabled={pending !== null}
         className="btn-primary"
       >
-        {pending === "send" ? "Envoi…" : "Envoyer pour validation"}
+        {pending === "send"
+          ? t("Envoi…", "Sending…")
+          : t("Envoyer pour validation", "Send for approval")}
       </button>
       <p className="text-sm text-muted">
-        Après l&apos;envoi, la fiche et ses photos ne peuvent plus être
-        modifiées jusqu&apos;à la décision.
+        {t(
+          "Après l'envoi, la fiche et ses photos ne peuvent plus être modifiées jusqu'à la décision.",
+          "Once sent, the listing and its photos cannot be changed until the decision.",
+        )}
       </p>
     </>
   );

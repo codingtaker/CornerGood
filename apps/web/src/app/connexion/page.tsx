@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AUTH_MAIN, AuthHeading } from "@/components/auth-heading";
+import { getT } from "@/lib/lang";
 import { safeNextPath } from "@/lib/safe-next";
 import { AccountForm } from "../account-form";
 
-export const metadata: Metadata = { title: "Connexion · CornerGood" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t("Connexion · CornerGood", "Sign in · CornerGood") };
+}
 
 export default async function SignInPage({
   searchParams,
@@ -12,19 +16,20 @@ export default async function SignInPage({
   searchParams: Promise<{ suivant?: string | string[] }>;
 }) {
   const next = safeNextPath((await searchParams).suivant);
+  const t = await getT();
   return (
     <main className={AUTH_MAIN}>
-      <AuthHeading title="Connexion">
-        Accédez à votre espace CornerGood.
+      <AuthHeading title={t("Connexion", "Sign in")}>
+        {t("Accédez à votre espace CornerGood.", "Open your CornerGood space.")}
       </AuthHeading>
       <AccountForm mode="login" next={next} />
       <p className="text-center">
-        Pas encore de compte ?{" "}
+        {t("Pas encore de compte ?", "No account yet?")}{" "}
         <Link
           href={`/inscription?suivant=${encodeURIComponent(next)}`}
           className="font-semibold text-accent underline"
         >
-          Créer un compte
+          {t("Créer un compte", "Create an account")}
         </Link>
       </p>
     </main>

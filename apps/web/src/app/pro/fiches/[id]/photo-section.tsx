@@ -4,13 +4,14 @@ import { useState, type ChangeEvent } from "react";
 import { MAX_PHOTOS, type LocationType, type OwnPhoto } from "@/lib/listings";
 import { preparePhoto } from "@/lib/photo";
 import { Icon } from "@/components/icon";
+import { useT } from "@/components/lang-provider";
 import { PhotoViewer } from "@/app/fiches/[slug]/photo-gallery";
 
 /** Short enough to sit on a thumbnail. */
-const SHORT_STATUS: Record<string, string> = {
-  PENDING: "En attente",
-  APPROVED: "Validée",
-  REJECTED: "Refusée",
+const SHORT_STATUS: Record<string, [string, string]> = {
+  PENDING: ["En attente", "Pending"],
+  APPROVED: ["Validée", "Approved"],
+  REJECTED: ["Refusée", "Refused"],
 };
 
 const STATUS_TONES: Record<string, string> = {
@@ -36,6 +37,7 @@ export function PhotoSection({
   published = false,
   locationType,
 }: PhotoSectionProps) {
+  const t = useT();
   const [photos, setPhotos] = useState(initialPhotos);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,9 +52,20 @@ export function PhotoSection({
       const body = (await response.json().catch(() => ({}))) as {
         message?: string;
       };
-      setError(body.message ?? "Une erreur est survenue. Réessayez.");
+      setError(
+        body.message ??
+          t(
+            "Une erreur est survenue. Réessayez.",
+            "Something went wrong. Try again.",
+          ),
+      );
     } catch {
-      setError("Connexion impossible. Vérifiez votre réseau et réessayez.");
+      setError(
+        t(
+          "Connexion impossible. Vérifiez votre réseau et réessayez.",
+          "Cannot connect. Check your network and try again.",
+        ),
+      );
     }
     return null;
   }
@@ -62,10 +75,10 @@ export function PhotoSection({
     const file = input.files?.[0];
     if (!file) return;
     setError(null);
-    setPending("Préparation de la photo…");
+    setPending(t("Préparation de la photo…", "Preparing the photo…"));
     try {
-      const photo = await preparePhoto(file);
-      setPending("Envoi de la photo…");
+      const photo = await preparePhoto(file, t);
+      setPending(t("Envoi de la photo…", "Sending the photo…"));
       const form = new FormData();
       // The original name can say where or who: it is not sent.
       form.append("file", photo, "photo");
@@ -86,11 +99,14 @@ export function PhotoSection({
 
   async function remove(photo: OwnPhoto) {
     const question = published
-      ? "Supprimer cette photo ? Elle disparaîtra tout de suite de votre page publique."
-      : "Supprimer cette photo ?";
+      ? t(
+          "Supprimer cette photo ? Elle disparaîtra tout de suite de votre page publique.",
+          "Delete this photo? It will disappear from your public page at once.",
+        )
+      : t("Supprimer cette photo ?", "Delete this photo?");
     if (!window.confirm(question)) return;
     setError(null);
-    setPending("Suppression…");
+    setPending(t("Suppression…", "Deleting…"));
     const response = await send(() =>
       fetch(`${url}/${photo.id}`, { method: "DELETE" }),
     );
@@ -129,14 +145,20 @@ export function PhotoSection({
               <button
                 type="button"
                 onClick={() => setViewing(index)}
-                aria-label={`Agrandir la photo ${index + 1}`}
+                aria-label={t(
+                  `Agrandir la photo ${index + 1}`,
+                  `Enlarge photo ${index + 1}`,
+                )}
                 className="block h-full w-full cursor-zoom-in rounded-xl focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {/* Private and never cached: nothing for next/image to optimise. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`${url}/${photo.id}`}
-                  alt={`Photo ${index + 1} de la fiche`}
+                  alt={t(
+                    `Photo ${index + 1} de la fiche`,
+                    `Photo ${index + 1} of the listing`,
+                  )}
                   className="aspect-square h-full w-full rounded-xl bg-foreground/5 object-cover"
                 />
               </button>
@@ -144,8 +166,10 @@ export function PhotoSection({
                 <span
                   className={`absolute bottom-1.5 left-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONES[photo.status] ?? "bg-surface/90 text-brown"}`}
                 >
-                  {SHORT_STATUS[photo.status] ?? photo.status}
-                  {photo.isCover && " · couverture"}
+                  {SHORT_STATUS[photo.status]
+                    ? t(...SHORT_STATUS[photo.status])
+                    : photo.status}
+                  {photo.isCover && t(" · couverture", " · cover")}
                 </span>
               )}
               {editable && (
@@ -153,7 +177,10 @@ export function PhotoSection({
                   type="button"
                   onClick={() => remove(photo)}
                   disabled={pending !== null}
-                  aria-label={`Supprimer la photo ${index + 1}`}
+                  aria-label={t(
+                    `Supprimer la photo ${index + 1}`,
+                    `Delete photo ${index + 1}`,
+                  )}
                   className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-60"
                 >
                   <Icon name="close" size={16} />
@@ -167,13 +194,13 @@ export function PhotoSection({
                 className={`flex h-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line text-center text-sm font-medium text-accent focus-within:ring-2 focus-within:ring-accent ${photos.length === 0 ? "min-h-28" : "aspect-square"}`}
               >
                 <Icon name="photo" size={22} />
-                {pending ?? "Ajouter"}
+                {pending ?? t("Ajouter", "Add")}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={add}
                   disabled={pending !== null}
-                  aria-label="Ajouter une photo"
+                  aria-label={t("Ajouter une photo", "Add a photo")}
                   className="sr-only"
                 />
               </label>
@@ -187,38 +214,49 @@ export function PhotoSection({
           key={photo.id}
           className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger"
         >
-          Photo {index + 1} refusée : <span>{photo.rejectionReason}</span>
+          {t(`Photo ${index + 1} refusée : `, `Photo ${index + 1} refused: `)}
+          <span>{photo.rejectionReason}</span>
         </p>
       ))}
 
       {viewing !== null && photos[viewing] && (
         <PhotoViewer
-          name="Ma fiche"
+          name={t("Ma fiche", "My listing")}
           start={viewing}
           photos={photos.map((photo) => ({
             id: photo.id,
             src: `${url}/${photo.id}`,
           }))}
-          altOf={(index) => `Photo ${index + 1} de la fiche`}
+          altOf={(index) =>
+            t(
+              `Photo ${index + 1} de la fiche`,
+              `Photo ${index + 1} of the listing`,
+            )
+          }
           onClose={() => setViewing(null)}
         />
       )}
 
       {editable && published && (
         <p className="text-xs text-muted">
-          Une nouvelle photo est vérifiée par l&apos;équipe CornerGood avant
-          d&apos;apparaître sur votre page publique. Une photo supprimée en
-          disparaît tout de suite.
+          {t(
+            "Une nouvelle photo est vérifiée par l'équipe CornerGood avant d'apparaître sur votre page publique. Une photo supprimée en disparaît tout de suite.",
+            "A new photo is checked by the CornerGood team before it appears on your public page. A deleted photo disappears from it at once.",
+          )}
         </p>
       )}
 
       {canAdd && (
         <p className="text-xs text-muted">
-          La première photo est celle qu&apos;on voit d&apos;abord. La position
-          enregistrée dans la photo est toujours retirée, et chaque photo est
-          vérifiée avant d&apos;être publique.
+          {t(
+            "La première photo est celle qu'on voit d'abord. La position enregistrée dans la photo est toujours retirée, et chaque photo est vérifiée avant d'être publique.",
+            "The first photo is the one seen first. The position stored in the photo is always removed, and every photo is checked before it is public.",
+          )}
           {locationType === "HOME_BASED" &&
-            " Ne montrez ni votre façade, ni le numéro de votre maison : la photo révélerait votre adresse."}
+            t(
+              " Ne montrez ni votre façade, ni le numéro de votre maison : la photo révélerait votre adresse.",
+              " Show neither the front of your house nor its number: the photo would reveal your address.",
+            )}
         </p>
       )}
 

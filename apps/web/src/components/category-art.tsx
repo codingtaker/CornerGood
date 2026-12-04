@@ -215,6 +215,33 @@ export const ART_LABELS: Record<ArtKey, string> = {
   bread: "Boulangerie",
 };
 
+export const ART_LABELS_EN: Record<ArtKey, string> = {
+  shop: "Shop",
+  restaurant: "Restaurant",
+  craft: "Crafts",
+  repair: "Repairs",
+  briefcase: "Services",
+  moto: "Motorbike",
+  school: "Training",
+  medicine: "Health",
+  bag: "Bag",
+  schoolhouse: "School",
+  hospital: "Health centre",
+  market: "Market",
+  library: "Library",
+  football: "Sport",
+  drum: "Culture",
+  people: "Association",
+  townhall: "Public service",
+  worship: "Place of worship",
+  house: "House",
+  fruit: "Fruit and vegetables",
+  scissors: "Hairdressing",
+  phone: "Phone",
+  car: "Car",
+  bread: "Bakery",
+};
+
 export function isArtKey(value: string): value is ArtKey {
   return Object.hasOwn(ART, value);
 }

@@ -2,7 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import { capturePosition, GOOD_ACCURACY_M } from "@/lib/geolocation";
+import { useT, useUi } from "@/components/lang-provider";
+import {
+  capturePosition,
+  GOOD_ACCURACY_M,
+  positionMessage,
+} from "@/lib/geolocation";
 import type { Commune } from "@/lib/listings";
 import type { MapPoint } from "./pin-map";
 
@@ -69,6 +74,8 @@ export function PositionCapture({
   buttonLabel,
   withMap,
 }: PositionCaptureProps) {
+  const ui = useUi();
+  const t = useT();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
@@ -94,7 +101,8 @@ export function PositionCapture({
         });
       }
     } catch (failure) {
-      if (current === request.current) setError((failure as Error).message);
+      if (current === request.current)
+        setError(positionMessage(failure, ui.geo));
     }
     setPending(false);
   }
@@ -130,9 +138,9 @@ export function PositionCapture({
         className="btn-primary"
       >
         {pending
-          ? "Recherche de la position…"
+          ? t("Recherche de la position…", "Finding the position…")
           : position?.source === "DEVICE_GPS"
-            ? "Relever à nouveau"
+            ? t("Relever à nouveau", "Take it again")
             : buttonLabel}
       </button>
 
@@ -148,7 +156,7 @@ export function PositionCapture({
           onClick={() => setMapOpen(true)}
           className="rounded-2xl border border-line px-4 py-3 font-semibold"
         >
-          Placer moi-même sur la carte
+          {t("Placer moi-même sur la carte", "Place it myself on the map")}
         </button>
       )}
 
@@ -156,8 +164,14 @@ export function PositionCapture({
         <>
           <p className="text-sm text-muted">
             {position
-              ? "Vérifiez l'épingle. Si elle n'est pas au bon endroit, faites-la glisser ou touchez le bon endroit."
-              : "Agrandissez la carte, puis touchez l'endroit exact de votre activité."}
+              ? t(
+                  "Vérifiez l'épingle. Si elle n'est pas au bon endroit, faites-la glisser ou touchez le bon endroit.",
+                  "Check the pin. If it is not in the right spot, drag it or tap the right spot.",
+                )
+              : t(
+                  "Agrandissez la carte, puis touchez l'endroit exact de votre activité.",
+                  "Zoom in on the map, then tap the exact spot of your activity.",
+                )}
           </p>
           <PinMap
             point={position}
@@ -171,23 +185,37 @@ export function PositionCapture({
         <div role="status" className="notice-success">
           <p>
             {position.accuracyM !== null
-              ? `Position relevée, précise à ${position.accuracyM} m près.`
-              : "Épingle placée à la main."}
+              ? t(
+                  `Position relevée, précise à ${position.accuracyM} m près.`,
+                  `Position taken, accurate to within ${position.accuracyM} m.`,
+                )
+              : t("Épingle placée à la main.", "Pin placed by hand.")}
           </p>
           {position.accuracyM !== null &&
             position.accuracyM > GOOD_ACCURACY_M && (
               <p className="mt-1 font-medium">
-                C&apos;est peu précis : placez-vous dehors, devant
-                l&apos;entrée, puis relevez à nouveau
-                {withMap && ", ou déplacez l'épingle"}.
+                {t(
+                  "C'est peu précis : placez-vous dehors, devant l'entrée, puis relevez à nouveau",
+                  "This is not very accurate: go outside, in front of the entrance, then take it again",
+                )}
+                {withMap && t(", ou déplacez l'épingle", ", or move the pin")}.
               </p>
             )}
           <p className="mt-1">
             {proposed
-              ? `Commune proposée : ${proposed.name}. Vérifiez-la ci-dessous.`
+              ? t(
+                  `Commune proposée : ${proposed.name}. Vérifiez-la ci-dessous.`,
+                  `Suggested commune: ${proposed.name}. Check it below.`,
+                )
               : located === "outside"
-                ? "Cette position semble hors du Grand Lomé : choisissez la commune ci-dessous."
-                : "Choisissez la commune ci-dessous."}
+                ? t(
+                    "Cette position semble hors du Grand Lomé : choisissez la commune ci-dessous.",
+                    "This position seems to be outside Greater Lomé: choose the commune below.",
+                  )
+                : t(
+                    "Choisissez la commune ci-dessous.",
+                    "Choose the commune below.",
+                  )}
           </p>
         </div>
       )}
@@ -195,14 +223,16 @@ export function PositionCapture({
       {withMap &&
         position &&
         (position.confirmed ? (
-          <p className="font-medium text-ok">Emplacement confirmé.</p>
+          <p className="font-medium text-ok">
+            {t("Emplacement confirmé.", "Location confirmed.")}
+          </p>
         ) : (
           <button
             type="button"
             onClick={() => onChange({ ...position, confirmed: true })}
             className="rounded-2xl border-2 border-accent px-4 py-3 font-semibold text-accent"
           >
-            Oui, c&apos;est ici
+            {t("Oui, c'est ici", "Yes, it's here")}
           </button>
         ))}
     </div>

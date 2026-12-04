@@ -41,6 +41,7 @@ describe("readPublisher", () => {
 describe("the version of the conditions", () => {
   it("is written as a date in French", () => {
     expect(legalVersionLabel("2026-12-04")).toBe("4 décembre 2026");
+    expect(legalVersionLabel("2026-12-04", "en")).toBe("4 December 2026");
   });
 
   // The API records, for each account, the version accepted at sign-up.
