@@ -2,19 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "@/components/icon";
 import { postAction } from "@/lib/admin-actions";
 import { MAX_REASON_LENGTH } from "@/lib/listings";
 
 const WORDING = {
   listing: {
-    title: "Décision",
     approve: "Publier",
     approving: "Publication…",
     confirm: "Publier cette fiche ? Elle sera visible de tous.",
     reject: "Rejeter avec motif",
   },
   revision: {
-    title: "Décision sur les modifications",
     approve: "Valider les modifications",
     approving: "Validation…",
     confirm:
@@ -22,7 +21,6 @@ const WORDING = {
     reject: "Refuser les modifications",
   },
   deletion: {
-    title: "Décision sur la suppression",
     approve: "Supprimer la fiche",
     approving: "Suppression…",
     confirm:
@@ -72,18 +70,26 @@ export function ListingDecision({
   }
 
   return (
-    <section className="card flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">{words.title}</h2>
+    <div className="flex flex-col gap-3">
       <button
         type="button"
         onClick={() => void decide("approve")}
         disabled={pending !== null}
-        className="btn-primary"
+        className="btn-primary w-full"
       >
+        <Icon name="check" size={18} />
         {pending === "approve" ? words.approving : words.approve}
       </button>
+      <div
+        className="flex items-center gap-3 text-xs text-muted"
+        aria-hidden="true"
+      >
+        <span className="h-px flex-1 bg-line" />
+        ou
+        <span className="h-px flex-1 bg-line" />
+      </div>
       <label className="flex flex-col gap-1">
-        <span className="font-medium">Motif du refus</span>
+        <span className="text-sm font-medium">Motif du refus</span>
         <textarea
           value={reason}
           onChange={(event) => setReason(event.target.value)}
@@ -97,8 +103,9 @@ export function ListingDecision({
         type="button"
         onClick={() => void decide("reject")}
         disabled={pending !== null}
-        className="rounded-2xl border border-danger px-4 py-3 font-semibold text-danger disabled:opacity-60"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-danger px-4 text-[0.9375rem] font-medium text-danger disabled:opacity-60"
       >
+        <Icon name="close" size={18} />
         {pending === "reject" ? "Refus…" : words.reject}
       </button>
       {error && (
@@ -106,6 +113,6 @@ export function ListingDecision({
           {error}
         </p>
       )}
-    </section>
+    </div>
   );
 }

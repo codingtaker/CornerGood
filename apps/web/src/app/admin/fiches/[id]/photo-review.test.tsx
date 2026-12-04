@@ -38,8 +38,42 @@ describe("PhotoReview", () => {
         decidable
       />,
     );
+    // One photo at a time: the buttons of the one shown, awaiting a decision.
     expect(screen.getAllByRole("button", { name: /Valider/ })).toHaveLength(1);
-    expect(screen.getByText("Floue.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Voir la photo 2" }));
+    expect(screen.queryByRole("button", { name: /Valider/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Voir la photo 3" }));
+    expect(screen.getByText(/Floue./)).toBeTruthy();
+  });
+
+  it("opens on the first photo awaiting a decision, and turns with the arrows", () => {
+    render(
+      <PhotoReview
+        photos={[photo("p1", "APPROVED"), photo("p2"), photo("p3", "REJECTED")]}
+        decidable
+      />,
+    );
+    const shown = () =>
+      (
+        screen.getByRole("img", {
+          name: /^Photo \d de la fiche$/,
+        }) as HTMLImageElement
+      ).alt;
+    expect(shown()).toBe("Photo 2 de la fiche");
+    expect(screen.getByText("2 / 3")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Photo suivante" }));
+    expect(shown()).toBe("Photo 3 de la fiche");
+    // From the last, the next is the first.
+    fireEvent.click(screen.getByRole("button", { name: "Photo suivante" }));
+    expect(shown()).toBe("Photo 1 de la fiche");
+    fireEvent.keyDown(screen.getByRole("group"), { key: "ArrowLeft" });
+    expect(shown()).toBe("Photo 3 de la fiche");
+  });
+
+  it("shows no arrows for a single photo", () => {
+    render(<PhotoReview photos={[photo("p1", "APPROVED")]} decidable />);
+    expect(screen.queryByRole("button", { name: "Photo suivante" })).toBeNull();
   });
 
   it("offers none while the listing is not sent for validation", () => {

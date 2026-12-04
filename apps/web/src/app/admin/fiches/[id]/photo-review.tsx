@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
+import { Icon } from "@/components/icon";
 import {
   MAX_REASON_LENGTH,
   PHOTO_STATUS_LABELS,
@@ -9,10 +10,30 @@ import {
 } from "@/lib/listings";
 import { postAction } from "@/lib/admin-actions";
 
+const STATUS_STYLES: Record<string, string> = {
+  PENDING: "bg-warn-bg text-warn",
+  APPROVED: "bg-ok-bg text-ok",
+  REJECTED: "bg-danger-bg text-danger",
+};
+
+const DOTS: Record<string, string> = {
+  PENDING: "bg-warn",
+  APPROVED: "bg-ok",
+  REJECTED: "bg-danger",
+};
+
+function label(photo: OwnPhoto, index: number): string {
+  return photo.kind === "ICON"
+    ? "Image de l'icône de la fiche"
+    : `Photo ${index + 1} de la fiche`;
+}
+
 /**
- * Photos of a listing, each validated or refused on its own by a moderator
- * or the administrator (ADR-039). Only a photo awaiting a decision, on a
- * listing sent for validation, offers the buttons.
+ * Photos of a listing in a carousel: one photo at a time, of a reasonable
+ * size, the others as thumbnails beneath. Each is validated or refused on its
+ * own by a moderator or the administrator (ADR-039); the buttons only appear
+ * on a photo awaiting a decision, on a listing sent for validation or
+ * published. The carousel opens on the first photo awaiting a decision.
  */
 export function PhotoReview({
   photos,
@@ -22,11 +43,22 @@ export function PhotoReview({
   decidable: boolean;
 }) {
   const router = useRouter();
+  const firstPending = photos.findIndex((photo) => photo.status === "PENDING");
+  const [index, setIndex] = useState(Math.max(0, firstPending));
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  async function decide(photo: OwnPhoto, action: "approve" | "reject") {
+  if (photos.length === 0) {
+    return <p className="text-muted">Aucune photo.</p>;
+  }
+  // A refresh may remove a photo: stay in range.
+  const at = Math.min(index, photos.length - 1);
+  const photo = photos[at];
+  const many = photos.length > 1;
+  const go = (next: number) => setIndex((next + photos.length) % photos.length);
+
+  async function decide(action: "approve" | "reject") {
     const reason = reasons[photo.id] ?? "";
     if (action === "reject" && reason.trim() === "") {
       setErrors({ [photo.id]: "Écrivez pourquoi la photo est refusée." });
@@ -43,74 +75,156 @@ export function PhotoReview({
     router.refresh();
   }
 
-  if (photos.length === 0) {
-    return <p className="text-muted">Aucune photo.</p>;
+  function onKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (!many) return;
+    if (event.key === "ArrowLeft") go(at - 1);
+    if (event.key === "ArrowRight") go(at + 1);
   }
+
+  const counts = photos.reduce<Record<string, number>>((all, p) => {
+    all[p.status] = (all[p.status] ?? 0) + 1;
+    return all;
+  }, {});
+
   return (
-    <ul className="flex flex-col gap-4">
-      {photos.map((photo, index) => (
-        <li key={photo.id} className="flex flex-col gap-2">
-          {/* Private and never cached: nothing for next/image to optimise. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/api/v1/admin/media/${photo.id}`}
-            alt={
-              photo.kind === "ICON"
-                ? "Image de l'icône de la fiche"
-                : `Photo ${index + 1} de la fiche`
+    <div className="flex flex-col gap-3">
+      {(counts.PENDING ?? 0) > 0 && (
+        <p className="text-sm text-warn">
+          {counts.PENDING} photo{counts.PENDING > 1 ? "s" : ""} à vérifier
+        </p>
+      )}
+
+      <div
+        role="group"
+        aria-roledescription="carrousel"
+        aria-label={`Photos de la fiche, ${at + 1} sur ${photos.length}`}
+        tabIndex={many ? 0 : undefined}
+        onKeyDown={onKey}
+        className="relative overflow-hidden rounded-xl bg-[#1f1a17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {/* Private and never cached: nothing for next/image to optimise. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          key={photo.id}
+          src={`/api/v1/admin/media/${photo.id}`}
+          alt={label(photo, at)}
+          className="mx-auto h-64 w-full object-contain sm:h-80"
+        />
+        <span
+          className={`absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLES[photo.status] ?? "bg-surface text-brown"}`}
+        >
+          {PHOTO_STATUS_LABELS[photo.status] ?? photo.status}
+        </span>
+        <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-medium text-white">
+          {at + 1} / {photos.length}
+        </span>
+        {many && (
+          <>
+            <button
+              type="button"
+              onClick={() => go(at - 1)}
+              aria-label="Photo précédente"
+              className="absolute top-1/2 left-2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brown shadow-soft"
+            >
+              <Icon name="arrowLeft" size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(at + 1)}
+              aria-label="Photo suivante"
+              className="absolute top-1/2 right-2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-brown shadow-soft"
+            >
+              <Icon name="arrowRight" size={20} />
+            </button>
+          </>
+        )}
+      </div>
+
+      {many && (
+        <ul className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+          {photos.map((other, i) => (
+            <li key={other.id} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => setIndex(i)}
+                aria-label={`Voir la photo ${i + 1}`}
+                aria-current={i === at ? "true" : undefined}
+                className={`relative block h-16 w-16 overflow-hidden rounded-lg border-2 ${
+                  i === at ? "border-accent" : "border-transparent opacity-75"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/v1/admin/media/${other.id}`}
+                  alt=""
+                  className="h-full w-full bg-foreground/5 object-cover"
+                />
+                <span
+                  aria-hidden="true"
+                  className={`absolute right-1 bottom-1 h-2.5 w-2.5 rounded-full ring-2 ring-white ${DOTS[other.status] ?? "bg-muted"}`}
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span className="font-medium text-brown">
+          {photo.kind === "ICON" ? "Icône de la fiche" : `Photo ${at + 1}`}
+        </span>
+        {photo.isCover && <span className="text-muted">Couverture</span>}
+      </div>
+      {photo.rejectionReason && (
+        <p className="rounded-lg bg-danger-bg px-3 py-2 text-sm text-danger">
+          Refusée : {photo.rejectionReason}
+        </p>
+      )}
+
+      {decidable && photo.status === "PENDING" && (
+        <div className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row sm:items-center">
+          <input
+            value={reasons[photo.id] ?? ""}
+            onChange={(event) =>
+              setReasons((current) => ({
+                ...current,
+                [photo.id]: event.target.value,
+              }))
             }
-            className="aspect-[4/3] w-full rounded-2xl bg-foreground/5 object-cover"
+            maxLength={MAX_REASON_LENGTH}
+            placeholder="Motif, si vous refusez"
+            aria-label={`Motif du refus de la photo ${at + 1}`}
+            className="field sm:flex-1"
           />
-          <span className="text-sm text-muted">
-            {photo.kind === "ICON" && "Icône de la fiche · "}
-            {PHOTO_STATUS_LABELS[photo.status] ?? photo.status}
-            {photo.isCover && " · couverture"}
-          </span>
-          {photo.rejectionReason && (
-            <span className="text-sm text-danger">{photo.rejectionReason}</span>
-          )}
-          {decidable && photo.status === "PENDING" && (
-            <div className="flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => void decide(photo, "approve")}
-                disabled={pending !== null}
-                aria-label={`Valider la photo ${index + 1}`}
-                className="rounded-2xl border border-line px-4 py-2 font-semibold disabled:opacity-60"
-              >
-                Valider
-              </button>
-              <input
-                value={reasons[photo.id] ?? ""}
-                onChange={(event) =>
-                  setReasons((current) => ({
-                    ...current,
-                    [photo.id]: event.target.value,
-                  }))
-                }
-                maxLength={MAX_REASON_LENGTH}
-                placeholder="Motif du refus"
-                aria-label={`Motif du refus de la photo ${index + 1}`}
-                className="field"
-              />
-              <button
-                type="button"
-                onClick={() => void decide(photo, "reject")}
-                disabled={pending !== null}
-                aria-label={`Refuser la photo ${index + 1}`}
-                className="rounded-2xl border border-danger px-4 py-2 font-semibold text-danger disabled:opacity-60"
-              >
-                Refuser
-              </button>
-            </div>
-          )}
-          {errors[photo.id] && (
-            <p role="alert" className="notice-error">
-              {errors[photo.id]}
-            </p>
-          )}
-        </li>
-      ))}
-    </ul>
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <button
+              type="button"
+              onClick={() => void decide("approve")}
+              disabled={pending !== null}
+              aria-label={`Valider la photo ${at + 1}`}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-ok px-4 text-sm font-medium text-ok-bg disabled:opacity-60"
+            >
+              <Icon name="check" size={18} />
+              Valider
+            </button>
+            <button
+              type="button"
+              onClick={() => void decide("reject")}
+              disabled={pending !== null}
+              aria-label={`Refuser la photo ${at + 1}`}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-danger px-4 text-sm font-medium text-danger disabled:opacity-60"
+            >
+              <Icon name="close" size={18} />
+              Refuser
+            </button>
+          </div>
+        </div>
+      )}
+      {errors[photo.id] && (
+        <p role="alert" className="notice-error">
+          {errors[photo.id]}
+        </p>
+      )}
+    </div>
   );
 }

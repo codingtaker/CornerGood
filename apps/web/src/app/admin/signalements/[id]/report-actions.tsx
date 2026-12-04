@@ -39,8 +39,7 @@ export function ReportActions({
   }
 
   return (
-    <section className="card flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Traitement</h2>
+    <div className="flex flex-col gap-3">
       {status === "OPEN" && (
         <button
           type="button"
@@ -52,7 +51,7 @@ export function ReportActions({
         </button>
       )}
       <label className="flex flex-col gap-1">
-        <span className="font-medium">Note de traitement</span>
+        <span className="text-sm font-medium">Note de traitement</span>
         <textarea
           value={note}
           onChange={(event) => setNote(event.target.value)}
@@ -85,6 +84,6 @@ export function ReportActions({
           {error}
         </p>
       )}
-    </section>
+    </div>
   );
 }

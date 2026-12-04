@@ -114,13 +114,15 @@ export function RevisionComparison({
       {rows.map((row) => (
         <li key={row.label} className="flex flex-col gap-1">
           <p className="text-sm font-medium">{row.label}</p>
-          <div className="rounded-xl bg-danger-bg px-3 py-1.5 text-sm whitespace-pre-line text-danger">
-            <span className="text-xs font-medium">Actuel : </span>
-            {row.before}
-          </div>
-          <div className="rounded-xl bg-ok-bg px-3 py-1.5 text-sm whitespace-pre-line text-ok">
-            <span className="text-xs font-medium">Proposé : </span>
-            {row.after}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl bg-danger-bg px-3 py-1.5 text-sm whitespace-pre-line text-danger">
+              <span className="text-xs font-medium">Actuel : </span>
+              {row.before}
+            </div>
+            <div className="rounded-xl bg-ok-bg px-3 py-1.5 text-sm whitespace-pre-line text-ok">
+              <span className="text-xs font-medium">Proposé : </span>
+              {row.after}
+            </div>
           </div>
         </li>
       ))}
