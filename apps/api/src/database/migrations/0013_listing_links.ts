@@ -1,9 +1,9 @@
 import { Kysely, sql } from 'kysely';
 
 /*
- * Where else a listing lives on the internet, all optional: its website and
- * its Facebook, Instagram and TikTok pages. One JSON object, the absent
- * networks left out, e.g. {"website": "https://...", "tiktok": "https://..."}.
+ * Where else a listing lives on the internet (ADR-069), all optional: its
+ * website and its Facebook, Instagram and TikTok pages. One JSON object, the
+ * absent networks left out, e.g. {"website": "https://...", "tiktok": "..."}.
  * The API checks and rewrites each address (listings/links.ts); the base only
  * keeps the shape: an object of known keys holding web addresses (http is
  * allowed for a website: some small sites have no certificate).

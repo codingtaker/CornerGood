@@ -1,8 +1,8 @@
 /**
- * Where else a listing lives on the internet (migration 0013), all optional.
- * The professional may paste a whole address or, for a network, only the
- * name of the account ("@salon.ama"): each is checked and rewritten as one
- * plain https address, so the public page only ever links where it says.
+ * Where else a listing lives on the internet (migration 0013, ADR-069), all
+ * optional. The professional may paste a whole address or, for a network,
+ * only the name of the account ("@salon.ama"): each is checked and rewritten
+ * as one plain address, so the public page only ever links where it says.
  */
 
 export const LINK_KINDS = [

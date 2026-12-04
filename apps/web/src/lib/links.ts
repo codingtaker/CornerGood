@@ -1,9 +1,9 @@
 import type { IconName } from "@/components/icon";
 
 /*
- * Where else a listing lives on the internet, all optional (API migration
- * 0013). The API checks and rewrites each address as a plain https link to
- * the network; the site only shows them.
+ * Where else a listing lives on the internet, all optional (ADR-069, API
+ * migration 0013). The API checks and rewrites each address as a plain link
+ * to the network; the site only shows them.
  */
 
 export const LINK_KINDS = [
