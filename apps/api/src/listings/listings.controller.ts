@@ -134,6 +134,19 @@ export class ListingsController {
     return { listing: await this.listings.submit(user.id, id) };
   }
 
+  /**
+   * Deletes the listing: at once for a draft or a refused listing, after the
+   * administrator's agreement for a published one.
+   */
+  @Post(':id/deletion')
+  @HttpCode(200)
+  async requestDeletion(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe({ errorHttpStatusCode: 404 })) id: string,
+  ): Promise<{ listing: OwnListing | null }> {
+    return { listing: await this.listings.requestDeletion(user.id, id) };
+  }
+
   /** Withdraws the change waiting for validation (ADR-008). */
   @Post(':id/revision/cancel')
   @HttpCode(200)

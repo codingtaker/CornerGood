@@ -19,6 +19,7 @@ import type {
   MediaStatus,
   RevisionStatus,
 } from '../database/database.types';
+import { MediaService } from '../media/media.service';
 import { TerritoryService } from '../territory/territory.service';
 import type {
   DraftListingInput,
@@ -159,6 +160,8 @@ export interface OwnRevision {
     };
     location?: OwnLocation;
     services?: ListedService[];
+    /** The professional asks for the listing to be deleted. */
+    deletion?: true;
   };
 }
 
@@ -280,6 +283,7 @@ export class ListingsService {
   constructor(
     @Inject(KYSELY) private readonly db: Kysely<Database>,
     private readonly territory: TerritoryService,
+    private readonly media: MediaService,
   ) {}
 
   async listOwn(userId: string): Promise<ListingSummary[]> {
@@ -302,6 +306,8 @@ export class ListingsService {
         'parent.slug as parent_slug',
       ])
       .where('establishments.owner_id', '=', userId)
+      // Deleted by its professional (or with their account): gone for them.
+      .where('establishments.publication_status', '!=', 'ARCHIVED')
       .orderBy('establishments.created_at', 'desc')
       .execute();
     return rows.map((row) => ({
@@ -479,6 +485,13 @@ export class ListingsService {
       .forUpdate()
       .executeTakeFirst();
     const before = pending ? readStoredChanges(pending.proposed_changes) : {};
+    if (before.deletion) {
+      throw new ConflictException({
+        code: 'DELETION_PENDING',
+        message:
+          'Votre demande de suppression est en attente. Annulez-la pour modifier votre fiche.',
+      });
+    }
     const changes: ProposedChanges = { ...before, ...part };
     const category = changes.details?.categoryId ?? listing.categoryId;
     if (part.details && before.services) {
@@ -518,6 +531,111 @@ export class ListingsService {
         to_status: 'PUBLISHED',
       })
       .execute();
+  }
+
+  /**
+   * Deletes one's own listing. A draft or a refused listing was never seen
+   * by the public: it goes at once. A published one is deleted only once the
+   * administrator agrees (ADR-010): the request waits like a change, in its
+   * place if one waited, and the listing stays public meanwhile. Returns
+   * null when the listing is gone.
+   */
+  async requestDeletion(
+    userId: string,
+    id: string,
+  ): Promise<OwnListing | null> {
+    let gone: string[] | null = null;
+    await this.db.transaction().execute(async (trx) => {
+      const listing = await this.lockOwn(trx, userId, id);
+      if (listing.status === 'DRAFT' || listing.status === 'REJECTED') {
+        gone = await this.archiveListing(trx, id);
+        await trx
+          .insertInto('moderation_log')
+          .values({
+            establishment_id: id,
+            actor_id: userId,
+            action: 'ARCHIVE',
+            from_status: listing.status,
+            to_status: 'ARCHIVED',
+            reason: 'Supprimée par son professionnel',
+          })
+          .execute();
+        return;
+      }
+      if (listing.status !== 'PUBLISHED') {
+        throw new ConflictException({
+          message:
+            listing.status === 'PENDING'
+              ? 'Votre fiche est en cours de vérification. Attendez la décision pour la supprimer.'
+              : 'Cette fiche ne peut pas être supprimée dans son état actuel.',
+        });
+      }
+      const pending = await trx
+        .selectFrom('establishment_revisions')
+        .select(['id', 'proposed_changes'])
+        .where('establishment_id', '=', id)
+        .where('status', '=', 'PENDING')
+        .forUpdate()
+        .executeTakeFirst();
+      if (pending && readStoredChanges(pending.proposed_changes).deletion) {
+        return; // Already asked.
+      }
+      if (pending) {
+        await trx
+          .updateTable('establishment_revisions')
+          .set({ status: 'CANCELLED', decided_at: sql<Date>`now()` })
+          .where('id', '=', pending.id)
+          .execute();
+      }
+      const revision = await trx
+        .insertInto('establishment_revisions')
+        .values({
+          establishment_id: id,
+          submitted_by_id: userId,
+          proposed_changes: storedChanges({ deletion: true }),
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await trx
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          revision_id: revision.id,
+          actor_id: userId,
+          action: 'SUBMIT',
+          from_status: 'PUBLISHED',
+          to_status: 'PUBLISHED',
+        })
+        .execute();
+    });
+    if (gone !== null) {
+      await this.media.deleteFiles(gone);
+      return null;
+    }
+    return this.getOwn(userId, id);
+  }
+
+  /**
+   * Archives a listing: out of the public and of its professional's list,
+   * its photos deleted. The log stays (append-only), so the row stays too.
+   * Returns the files to delete once the transaction is over. The caller
+   * holds the listing's lock and writes the log line.
+   */
+  async archiveListing(
+    trx: Transaction<Database>,
+    id: string,
+  ): Promise<string[]> {
+    await trx
+      .updateTable('establishments')
+      .set({ publication_status: 'ARCHIVED' })
+      .where('id', '=', id)
+      .execute();
+    const media = await trx
+      .deleteFrom('media')
+      .where('establishment_id', '=', id)
+      .returning('storage_key')
+      .execute();
+    return media.map((row) => row.storage_key);
   }
 
   /** Withdraws the change waiting for the administrator. */
@@ -896,7 +1014,8 @@ export class ListingsService {
       .where('owner_id', '=', userId)
       .forUpdate()
       .executeTakeFirst();
-    if (!listing)
+    // Deleted (archived): gone for its professional.
+    if (!listing || listing.status === 'ARCHIVED')
       throw new NotFoundException({ message: 'Fiche introuvable.' });
     return listing;
   }
@@ -932,8 +1051,13 @@ export class ListingsService {
   }
 
   /** One listing of its owner, exact point included; 404 for anyone else. */
-  getOwn(userId: string, id: string): Promise<OwnListing> {
-    return this.load(id, userId);
+  async getOwn(userId: string, id: string): Promise<OwnListing> {
+    const listing = await this.load(id, userId);
+    // Deleted: gone for its professional, as in their list.
+    if (listing.status === 'ARCHIVED') {
+      throw new NotFoundException({ message: 'Fiche introuvable.' });
+    }
+    return listing;
   }
 
   /** Any listing, for moderators (the route checks the role). */
@@ -1157,6 +1281,7 @@ export class ListingsService {
         }))
         .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     }
+    if (changes.deletion) proposed.deletion = true;
 
     return {
       id: row.id,

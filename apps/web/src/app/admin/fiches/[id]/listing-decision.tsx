@@ -21,11 +21,20 @@ const WORDING = {
       "Valider ces modifications ? Elles remplaceront la fiche publique.",
     reject: "Refuser les modifications",
   },
+  deletion: {
+    title: "Décision sur la suppression",
+    approve: "Supprimer la fiche",
+    approving: "Suppression…",
+    confirm:
+      "Supprimer cette fiche ? Elle disparaîtra du site avec ses photos, définitivement.",
+    reject: "Refuser la suppression",
+  },
 };
 
 /**
  * "Publier" or "Rejeter avec motif" for a listing under review, or for the
- * change proposed for a published one (ADR-008). Only the administrator
+ * change proposed for a published one (ADR-008), or for the request to
+ * delete it (both answered on the revision route). Only the administrator
  * decides (ADR-010); the API checks it again.
  */
 export function ListingDecision({
@@ -33,14 +42,14 @@ export function ListingDecision({
   kind = "listing",
 }: {
   listingId: string;
-  kind?: "listing" | "revision";
+  kind?: "listing" | "revision" | "deletion";
 }) {
   const words = WORDING[kind];
   const router = useRouter();
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState<"approve" | "reject" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const url = `/api/v1/admin/listings/${listingId}${kind === "revision" ? "/revision" : ""}`;
+  const url = `/api/v1/admin/listings/${listingId}${kind === "listing" ? "" : "/revision"}`;
 
   async function decide(action: "approve" | "reject") {
     if (action === "reject" && reason.trim() === "") {

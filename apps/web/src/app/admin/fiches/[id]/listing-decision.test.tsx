@@ -113,3 +113,33 @@ describe("ListingDecision on a proposed change", () => {
     );
   });
 });
+
+describe("ListingDecision on a request to delete", () => {
+  const fetchMock = vi.fn();
+  const confirmDeletion = vi.fn(() => true);
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("confirm", confirmDeletion);
+    render(<ListingDecision listingId="l1" kind="deletion" />);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("deletes once confirmed, on the route of the waiting change", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer la fiche" }));
+    expect(confirmDeletion.mock.calls[0]).toEqual([
+      expect.stringMatching(/définitivement/),
+    ]);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "/api/v1/admin/listings/l1/revision/approve",
+    );
+    expect(
+      screen.getByRole("button", { name: "Refuser la suppression" }),
+    ).toBeTruthy();
+  });
+});

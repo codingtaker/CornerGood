@@ -18,6 +18,7 @@ import type {
   UserRole,
 } from '../database/database.types';
 import { ListingsService } from '../listings/listings.service';
+import { MediaService } from '../media/media.service';
 import type { OwnListing } from '../listings/listings.service';
 import { readStoredChanges } from '../listings/revisions';
 
@@ -35,6 +36,8 @@ export interface QueuedListing {
   pendingPhotos: number;
   /** A published listing whose professional proposed a change (ADR-008). */
   pendingRevision: boolean;
+  /** That waiting change is a request to delete the listing. */
+  pendingDeletion: boolean;
 }
 
 export interface ModerationPhoto {
@@ -55,6 +58,8 @@ export interface LogEntry {
   mediaId: string | null;
   /** Set when the line is about a change of a published listing. */
   revisionId: string | null;
+  /** That change was a request to delete the listing. */
+  deletion: boolean;
   actor: { name: string; role: UserRole };
   at: Date;
 }
@@ -99,6 +104,7 @@ export class ModerationService {
   constructor(
     @Inject(KYSELY) private readonly db: Kysely<Database>,
     private readonly listings: ListingsService,
+    private readonly media: MediaService,
   ) {}
 
   /** Listings awaiting a decision, the oldest submission first. */
@@ -144,6 +150,22 @@ export class ModerationService {
               .where('establishment_revisions.status', '=', 'PENDING'),
           )
           .as('pending_revision'),
+        eb
+          .exists(
+            eb
+              .selectFrom('establishment_revisions')
+              .select('establishment_revisions.id')
+              .whereRef(
+                'establishment_revisions.establishment_id',
+                '=',
+                'establishments.id',
+              )
+              .where('establishment_revisions.status', '=', 'PENDING')
+              .where(
+                sql<boolean>`establishment_revisions.proposed_changes ? 'deletion'`,
+              ),
+          )
+          .as('pending_deletion'),
       ])
       // Sent for validation, or published with something to check: an image
       // (its icon) or a change proposed by its professional.
@@ -187,6 +209,7 @@ export class ModerationService {
       submittedAt: row.submitted_at as Date,
       pendingPhotos: Number(row.pending_photos),
       pendingRevision: Boolean(row.pending_revision),
+      pendingDeletion: Boolean(row.pending_deletion),
     }));
   }
 
@@ -216,7 +239,15 @@ export class ModerationService {
       this.db
         .selectFrom('moderation_log')
         .innerJoin('users', 'users.id', 'moderation_log.actor_id')
+        .leftJoin(
+          'establishment_revisions',
+          'establishment_revisions.id',
+          'moderation_log.revision_id',
+        )
         .select([
+          sql<boolean>`coalesce(establishment_revisions.proposed_changes ? 'deletion', false)`.as(
+            'deletion',
+          ),
           'moderation_log.id',
           'moderation_log.action',
           'moderation_log.from_status',
@@ -255,6 +286,7 @@ export class ModerationService {
         reason: entry.reason,
         mediaId: entry.media_id,
         revisionId: entry.revision_id,
+        deletion: entry.deletion,
         actor: { name: entry.full_name, role: entry.role },
         at: entry.created_at,
       })),
@@ -361,6 +393,7 @@ export class ModerationService {
     id: string,
     reason: string | null,
   ): Promise<void> {
+    let files: string[] = [];
     await this.db.transaction().execute(async (trx) => {
       // The listing first, as the professional's changes do: no deadlock.
       const listing = await trx
@@ -384,12 +417,13 @@ export class ModerationService {
           "Aucune modification n'attend de décision sur cette fiche : elle a été retirée ou déjà décidée.",
         );
       }
-      if (reason === null) {
-        await this.listings.applyRevision(
-          trx,
-          id,
-          readStoredChanges(revision.proposed_changes),
-        );
+      const changes = readStoredChanges(revision.proposed_changes);
+      // An approved deletion archives the listing; a change is applied.
+      const deleted = reason === null && changes.deletion === true;
+      if (deleted) {
+        files = await this.listings.archiveListing(trx, id);
+      } else if (reason === null) {
+        await this.listings.applyRevision(trx, id, changes);
       }
       await trx
         .updateTable('establishment_revisions')
@@ -409,11 +443,12 @@ export class ModerationService {
           actor_id: actorId,
           action: reason === null ? 'APPROVE' : 'REJECT',
           from_status: 'PUBLISHED',
-          to_status: 'PUBLISHED',
+          to_status: deleted ? 'ARCHIVED' : 'PUBLISHED',
           reason,
         })
         .execute();
     });
+    await this.media.deleteFiles(files);
   }
 
   /**

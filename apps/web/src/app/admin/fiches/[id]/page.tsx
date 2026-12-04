@@ -8,6 +8,7 @@ import {
   LOCATION_LABELS,
   SOURCE_LABELS,
   REVISION_ACTION_LABELS,
+  DELETION_ACTION_LABELS,
   STATUS_LABELS,
   type ModerationListing,
 } from "@/lib/listings";
@@ -79,7 +80,31 @@ export default async function ReviewPage({
         )}
       </div>
 
-      {revision && (
+      {revision?.proposed.deletion && (
+        <section className="card flex flex-col gap-3 border-2 border-danger">
+          <div>
+            <h2 className="text-lg font-semibold">Demande de suppression</h2>
+            <p className="text-sm text-muted">
+              Le professionnel demande la suppression de sa fiche depuis le{" "}
+              {formatDate(revision.createdAt)}. Elle reste publique jusqu&apos;à
+              la décision. Validée, la fiche disparaît du site avec ses photos ;
+              l&apos;historique est conservé.
+            </p>
+          </div>
+          {user.role === "ADMIN" ? (
+            <ListingDecision listingId={listing.id} kind="deletion" />
+          ) : (
+            <p
+              role="status"
+              className="rounded-2xl bg-foreground/5 px-3 py-2 opacity-90"
+            >
+              Seul l&apos;administrateur décide de la suppression.
+            </p>
+          )}
+        </section>
+      )}
+
+      {revision && !revision.proposed.deletion && (
         <section className="card flex flex-col gap-3 border-2 border-warn">
           <div>
             <h2 className="text-lg font-semibold">Modifications proposées</h2>
@@ -200,9 +225,11 @@ export default async function ReviewPage({
           {listing.log.map((entry) => (
             <li key={entry.id} className="border-l-2 border-line pl-3 text-sm">
               <span className="font-medium">
-                {(entry.revisionId
-                  ? REVISION_ACTION_LABELS[entry.action]
-                  : ACTION_LABELS[entry.action]) ?? entry.action}
+                {(entry.deletion
+                  ? DELETION_ACTION_LABELS[entry.action]
+                  : entry.revisionId
+                    ? REVISION_ACTION_LABELS[entry.action]
+                    : ACTION_LABELS[entry.action]) ?? entry.action}
               </span>{" "}
               · {formatDate(entry.at)} · {entry.actor.name}
               {entry.reason && (
