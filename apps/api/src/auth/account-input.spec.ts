@@ -40,6 +40,7 @@ describe('readSignUp', () => {
         email: ' Kossi@Example.ORG ',
         password: 'mon mot de passe',
         role: 'ADMIN',
+        acceptTerms: true,
       }),
     ).toEqual({
       fullName: 'Kossi Mensah',
@@ -60,6 +61,8 @@ describe('readSignUp', () => {
         phone: 'Numéro invalide. Exemple : 90 12 34 56.',
         email: 'Adresse e-mail invalide.',
         password: 'Le mot de passe doit contenir au moins 8 caractères.',
+        acceptTerms:
+          "Acceptez les conditions d'utilisation et la politique de confidentialité pour créer un compte.",
       });
     }
   });

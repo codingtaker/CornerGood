@@ -7,6 +7,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
+import { MaintenanceService } from '../../src/auth/maintenance.service';
 import { hashPassword } from '../../src/auth/password-hasher';
 import {
   createDatabasePool,
@@ -249,6 +250,33 @@ describeWithDatabase('reports', () => {
       await report(slug, valid).expect(201);
       const page = await http().get(`/api/v1/listings/${slug}`).expect(200);
       expect(JSON.stringify(page.body)).not.toContain('91 23 45 67');
+    });
+
+    it('erases the contact of a report after 12 months, and keeps the report (ADR-031)', async () => {
+      const { id, slug } = await listing();
+      await report(slug, valid).expect(201);
+      await report(slug, valid).expect(201);
+      const [old] = await reportsOf(id);
+      // created_at is never updated by the API: only raw SQL can age it.
+      await sql`
+        UPDATE reports SET created_at = now() - interval '12 months 1 day'
+        WHERE id = ${old.id}
+      `.execute(db);
+
+      await app.get(MaintenanceService).run();
+
+      const left = await db
+        .selectFrom('reports')
+        .select(['id', 'reporter_contact', 'description'])
+        .where('establishment_id', '=', id)
+        .execute();
+      expect(left).toHaveLength(2);
+      for (const row of left) {
+        expect(row.description).toBe(valid.description);
+        expect(row.reporter_contact).toBe(
+          row.id === old.id ? null : '91 23 45 67',
+        );
+      }
     });
   });
 

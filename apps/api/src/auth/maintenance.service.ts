@@ -1,9 +1,13 @@
 import {
+  Inject,
   Injectable,
   Logger,
   OnApplicationBootstrap,
   OnApplicationShutdown,
 } from '@nestjs/common';
+import { Kysely, sql } from 'kysely';
+import { KYSELY } from '../database/database.module';
+import type { Database } from '../database/database.types';
 import { OtpService } from './otp.service';
 import { SessionService } from './session.service';
 import { ThrottleService } from './throttle.service';
@@ -14,6 +18,9 @@ import { ThrottleService } from './throttle.service';
  * sign-in, so a quiet day kept everything). Every instance runs it every hour;
  * the deletes are idempotent, so several instances do not get in each other's
  * way. No scheduler dependency is needed for one hourly job.
+ *
+ * It also erases the contact a visitor left with a report once the report is
+ * 12 months old (ADR-031, the privacy page): the report itself stays.
  */
 
 export const MAINTENANCE_INTERVAL_MS = 60 * 60 * 1000;
@@ -26,6 +33,7 @@ export class MaintenanceService
   private timer: NodeJS.Timeout | undefined;
 
   constructor(
+    @Inject(KYSELY) private readonly db: Kysely<Database>,
     private readonly sessions: SessionService,
     private readonly throttle: ThrottleService,
     private readonly otp: OtpService,
@@ -48,9 +56,19 @@ export class MaintenanceService
         this.sessions.purgeExpired(),
         this.throttle.purgeStale(),
         this.otp.purgeExpired(),
+        this.eraseOldReportContacts(),
       ]);
     } catch (error) {
       this.logger.error(`Maintenance failed: ${(error as Error).message}`);
     }
+  }
+
+  private async eraseOldReportContacts(): Promise<void> {
+    await this.db
+      .updateTable('reports')
+      .set({ reporter_contact: null })
+      .where('reporter_contact', 'is not', null)
+      .where('created_at', '<', sql<Date>`now() - interval '12 months'`)
+      .execute();
   }
 }

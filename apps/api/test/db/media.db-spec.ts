@@ -56,7 +56,7 @@ describeWithDatabase('photos of a listing (S4)', () => {
     const response = await http()
       .post('/api/v1/auth/register')
       .set('X-Forwarded-For', ip)
-      .send({ fullName: 'Pro Photo', phone, password })
+      .send({ acceptTerms: true, fullName: 'Pro Photo', phone, password })
       .expect(201);
     const header = response.headers['set-cookie'] as unknown as string[];
     return {

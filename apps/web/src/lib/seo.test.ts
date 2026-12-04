@@ -38,7 +38,15 @@ describe("robots", () => {
       expect(PRIVATE_PATHS).toContain(path);
     }
     // The public pages must stay reachable.
-    for (const path of ["/", "/recherche", "/fiches", "/inscription"]) {
+    for (const path of [
+      "/",
+      "/recherche",
+      "/fiches",
+      "/inscription",
+      "/mentions-legales",
+      "/confidentialite",
+      "/conditions",
+    ]) {
       expect(PRIVATE_PATHS).not.toContain(path);
     }
   });
@@ -60,10 +68,13 @@ describe("sitemap", () => {
       BASE,
       `${BASE}/recherche`,
       `${BASE}/inscription`,
+      `${BASE}/mentions-legales`,
+      `${BASE}/confidentialite`,
+      `${BASE}/conditions`,
       `${BASE}/fiches/atelier-afi`,
       `${BASE}/fiches/salon-ama`,
     ]);
-    expect(entries[3].lastModified).toEqual(
+    expect(entries[6].lastModified).toEqual(
       new Date("2026-12-01T10:00:00.000Z"),
     );
     expect(entries[0].priority).toBe(1);
@@ -83,11 +94,14 @@ describe("sitemap", () => {
       BASE,
       `${BASE}/recherche`,
       `${BASE}/inscription`,
+      `${BASE}/mentions-legales`,
+      `${BASE}/confidentialite`,
+      `${BASE}/conditions`,
     ]);
     const unreachable = await sitemap(
       BASE,
       vi.fn<typeof fetch>(() => Promise.reject(new Error("offline"))),
     );
-    expect(unreachable).toHaveLength(3);
+    expect(unreachable).toHaveLength(6);
   });
 });

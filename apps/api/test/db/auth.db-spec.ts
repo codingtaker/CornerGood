@@ -6,6 +6,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { createFirstAdmin } from '../../src/admin/first-admin';
 import { AppModule } from '../../src/app.module';
+import { TERMS_VERSION } from '../../src/auth/account-input';
 import { MaintenanceService } from '../../src/auth/maintenance.service';
 import { hashPassword } from '../../src/auth/password-hasher';
 import { configureApp } from '../../src/app.setup';
@@ -126,7 +127,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       const response = await http()
         .post('/api/v1/auth/register')
         // A sign-up form cannot choose its role.
-        .send({ ...professional, role: 'ADMIN' })
+        .send({ acceptTerms: true, ...professional, role: 'ADMIN' })
         .expect(201);
 
       expect(response.body).toEqual({
@@ -143,9 +144,15 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
 
       const stored = await db
         .selectFrom('users')
-        .select(['phone', 'role'])
+        .select(['phone', 'role', 'terms_accepted_at', 'terms_version'])
         .executeTakeFirstOrThrow();
-      expect(stored).toEqual({ phone: '+22890123456', role: 'PROFESSIONAL' });
+      // The proof of consent (ADR-031): when, and which conditions.
+      expect(stored).toEqual({
+        phone: '+22890123456',
+        role: 'PROFESSIONAL',
+        terms_accepted_at: expect.any(Date) as Date,
+        terms_version: TERMS_VERSION,
+      });
     });
 
     it('opens the professional space', async () => {
@@ -255,7 +262,11 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
     it('refuses a number that already has an account', async () => {
       await http()
         .post('/api/v1/auth/register')
-        .send({ ...professional, fullName: 'Autre Personne' })
+        .send({
+          acceptTerms: true,
+          ...professional,
+          fullName: 'Autre Personne',
+        })
         .expect(409)
         .expect((response) =>
           expect(response.body).toMatchObject({ field: 'phone' }),
@@ -270,11 +281,40 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         const started = performance.now();
         await http()
           .post('/api/v1/auth/register')
-          .send({ ...professional, fullName: 'Autre Personne' })
+          .send({
+            acceptTerms: true,
+            ...professional,
+            fullName: 'Autre Personne',
+          })
           .expect(409);
         durations.push(performance.now() - started);
       }
       expect(Math.min(...durations)).toBeLessThan(100);
+    });
+
+    it('creates no account without an explicit consent', async () => {
+      for (const acceptTerms of [undefined, false, 'true', 'on']) {
+        const response = await http()
+          .post('/api/v1/auth/register')
+          .set('X-Forwarded-For', '203.0.113.230')
+          .send({
+            fullName: 'Sans Accord',
+            phone: '99 00 00 31',
+            password: 'mon mot de passe',
+            acceptTerms,
+          })
+          .expect(400);
+        expect((response.body as { fields: object }).fields).toEqual({
+          acceptTerms:
+            "Acceptez les conditions d'utilisation et la politique de confidentialité pour créer un compte.",
+        });
+      }
+      const created = await db
+        .selectFrom('users')
+        .select('id')
+        .where('phone', '=', '+22899000031')
+        .execute();
+      expect(created).toEqual([]);
     });
 
     it('reports every invalid field at once', async () => {
@@ -285,7 +325,8 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         .expect((response) => {
           expect(
             Object.keys((response.body as { fields: object }).fields).sort(),
-          ).toEqual(['email', 'fullName', 'password', 'phone']);
+            // Consent is never implied by a missing field.
+          ).toEqual(['acceptTerms', 'email', 'fullName', 'password', 'phone']);
         });
     });
   });
@@ -325,7 +366,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       await http()
         .post('/api/v1/auth/register')
         .set('X-Forwarded-For', '203.0.113.10')
-        .send({ ...victim, fullName: 'Ama Victime' })
+        .send({ acceptTerms: true, ...victim, fullName: 'Ama Victime' })
         .expect(201);
     });
 
@@ -404,6 +445,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         .post('/api/v1/auth/register')
         .set('X-Forwarded-For', '198.51.100.9')
         .send({
+          acceptTerms: true,
           fullName: 'Nouveau',
           phone: '93 00 00 01',
           password: 'x'.repeat(10),
@@ -473,7 +515,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       await http()
         .post('/api/v1/auth/register')
         .set(from('203.0.113.61'))
-        .send({ ...owner, fullName: 'Kodjo Proprio' })
+        .send({ acceptTerms: true, ...owner, fullName: 'Kodjo Proprio' })
         .expect(201);
     });
     beforeEach(forgetOtpLimits);
@@ -666,7 +708,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       const response = await http()
         .post('/api/v1/auth/register')
         .set('X-Forwarded-For', '203.0.113.81')
-        .send({ ...member, fullName: 'Sena Sessions' })
+        .send({ acceptTerms: true, ...member, fullName: 'Sena Sessions' })
         .expect(201);
       memberId = (response.body as { user: { id: string } }).user.id;
     });
@@ -758,7 +800,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       const response = await http()
         .post('/api/v1/auth/register')
         .set('X-Forwarded-For', '203.0.113.90')
-        .send({ ...leaver, fullName: 'Edem Départ' })
+        .send({ acceptTerms: true, ...leaver, fullName: 'Edem Départ' })
         .expect(201);
       leaverId = (response.body as { user: { id: string } }).user.id;
       cookie = sessionCookie(response);
@@ -872,7 +914,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       await http()
         .post('/api/v1/auth/register')
         .set('X-Forwarded-For', '203.0.113.92')
-        .send({ ...leaver, fullName: 'Nouvelle Personne' })
+        .send({ acceptTerms: true, ...leaver, fullName: 'Nouvelle Personne' })
         .expect(201);
     });
 
@@ -989,7 +1031,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         await http()
           .post('/api/v1/auth/register')
           .set('X-Forwarded-For', '203.0.113.182')
-          .send({ fullName: 'Kossi Oublieux', ...person })
+          .send({ acceptTerms: true, fullName: 'Kossi Oublieux', ...person })
           .expect(201),
       );
       admin = await staff('ADMIN', '97800002');

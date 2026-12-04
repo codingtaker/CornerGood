@@ -240,6 +240,7 @@ describeWithDatabase('back-office (S4)', () => {
       .post('/api/v1/auth/register')
       .set('X-Forwarded-For', '203.0.113.140')
       .send({
+        acceptTerms: true,
         fullName: 'Pro Afi',
         phone: '96 30 00 01',
         password: 'sur le terrain',

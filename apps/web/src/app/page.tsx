@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { CategoryTabs } from "@/components/category-tabs";
 import { Icon } from "@/components/icon";
+import { LegalLinks } from "@/components/legal-page";
 import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
@@ -100,6 +101,10 @@ export default async function HomePage() {
           </span>
           <Icon name="arrowRight" size={18} className="text-accent" />
         </Link>
+
+        <footer>
+          <LegalLinks />
+        </footer>
       </main>
       <Onboarding />
     </>

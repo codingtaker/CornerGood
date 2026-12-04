@@ -53,6 +53,12 @@ services:
     environment:
       # The public address, for sitemap.xml and robots.txt.
       SITE_URL: https://${DOMAIN}
+      # Who publishes the site, for the legal pages (ADR-031).
+      LEGAL_PUBLISHER_NAME: ${LEGAL_PUBLISHER_NAME:-}
+      LEGAL_PUBLISHER_ADDRESS: ${LEGAL_PUBLISHER_ADDRESS:-}
+      LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:-}
+      LEGAL_CONTACT_PHONE: ${LEGAL_CONTACT_PHONE:-}
+      LEGAL_HOSTING: ${LEGAL_HOSTING:-}
     depends_on: [api]
     networks: [internal]
 

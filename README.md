@@ -51,7 +51,7 @@ The API refuses to start in production when `DATABASE_URL` connects with adminis
 
 | Route (`/api/v1`) | Access | Effect |
 |---|---|---|
-| `POST /auth/register` | public | Creates a **professional** account (the role cannot be chosen) and signs it in |
+| `POST /auth/register` | public | Creates a **professional** account (the role cannot be chosen) and signs it in; requires `acceptTerms: true` (see *Legal pages*) |
 | `POST /auth/login` | public | Signs in with phone and password; one message for every failure |
 | `POST /auth/logout` | public | Closes the session |
 | `GET /auth/me` | session | The signed-in user |
@@ -194,11 +194,25 @@ The commune found from the position is only proposed: the person confirms or cha
 | `POST /admin/reports/:id/take` | moderator, administrator | `OPEN` → `IN_REVIEW`, assigned to the caller |
 | `POST /admin/reports/:id/resolve`, `…/dismiss` | moderator, administrator | → `RESOLVED` or `DISMISSED`; body `note` (1 to 1000 characters), else `422 NOTE_REQUIRED` |
 
-- Anyone may report, without an account (ADR-017). The contact is optional and never public.
+- Anyone may report, without an account (ADR-017). The contact is optional and never public; the hourly maintenance erases it once the report is 12 months old (ADR-031), the report itself stays.
 - A report on a `VERIFIED` listing makes it `VERIFICATION_PENDING` in the same transaction (ADR-018).
 - Handling a report never changes the listing: a correction or a suspension goes through its own action.
 - Every change of a report is made under a row lock: a second take or close answers `409 INVALID_STATE`. Migration 0009 adds `resolution_note`, required to close a report, and requires a handler once it is taken.
 - Screens: "Signaler une erreur sur cette fiche" on `/fiches/:slug`; `/admin/signalements` (filters by status) and `/admin/signalements/:id` ("Prendre en charge", "Résolu", "Classé").
+
+## Legal pages
+
+ADR-031 (loi n° 2019-014). Three public pages, in French (the version that applies; an English visitor is told so), linked from the bottom of the home page, the sign-up form and `/pro/compte`:
+
+| Page | Says |
+|---|---|
+| `/mentions-legales` | Who publishes and hosts the site, licences, how to report an error |
+| `/confidentialite` | What is collected, why, who sees it, the providers (host, Brevo, Cloudflare, OpenStreetMap), how long, the rights and the IPDCP |
+| `/conditions` | The rules for an account and a listing, the team's checks, the law that applies |
+
+- **Consent.** Sign-up has a required box. `POST /auth/register` refuses anything but `acceptTerms: true` (`400`, field `acceptTerms`) and stores when and which version was accepted (`users.terms_accepted_at`, `terms_version`, migration 0012). The version is a date: `TERMS_VERSION` in `apps/api/src/auth/account-input.ts` and `LEGAL_VERSION` in `apps/web/src/lib/legal.ts`, kept equal by a test. Change both when the text changes in substance.
+- **Durations.** The privacy page states what the code does; change them together (the list is at the top of `apps/web/src/app/confidentialite/page.tsx`).
+- **Publisher.** The repository is public, so the publisher's identity is read on the server from `LEGAL_PUBLISHER_NAME`, `LEGAL_PUBLISHER_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_CONTACT_PHONE` and `LEGAL_HOSTING` (`deploy/.env` in production, `apps/web/.env.local` in development). Empty, the pages say the details will be given at launch: **fill them before going live**, and declare the processing to the IPDCP.
 
 ## Search and home page
 
