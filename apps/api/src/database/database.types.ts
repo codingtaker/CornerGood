@@ -245,8 +245,12 @@ export interface ModerationLogTable {
   from_status: PublicationStatus | null;
   to_status: PublicationStatus | null;
   reason: string | null;
+  /** VISIT or PHONE on a VERIFY or UNVERIFY line, null on others (0015). */
+  verification_method: VerificationMethod | null;
   created_at: CreatedAt;
 }
+
+export type VerificationMethod = 'VISIT' | 'PHONE';
 
 export type AccountStatusAction = 'DEACTIVATE' | 'REACTIVATE';
 

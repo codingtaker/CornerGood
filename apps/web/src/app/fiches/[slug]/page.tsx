@@ -193,7 +193,19 @@ export default async function PublicListingPage({
           {listing.verificationStatus === "VERIFIED" && (
             <p className="flex items-center gap-1 text-sm font-medium text-ok">
               <Icon name="check" size={16} />
-              {ui.listing.verified}
+              {listing.verifiedAt
+                ? ui.listing.verifiedOn(
+                    new Date(listing.verifiedAt).toLocaleDateString(
+                      ui.lang === "en" ? "en-GB" : "fr-FR",
+                      {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        timeZone: "Africa/Lome",
+                      },
+                    ),
+                  )
+                : ui.listing.verified}
             </p>
           )}
         </div>

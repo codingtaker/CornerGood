@@ -223,6 +223,16 @@ const EXACT: Record<string, string> = {
   'Indiquez la catégorie : ?category=reparation.':
     'Give the category: ?category=reparation.',
 
+  // Checking a listing (ADR-080).
+  'Choisissez : visite sur place ou appel.':
+    'Choose: a visit on the spot or a call.',
+  '500 caractères au plus.': '500 characters at most.',
+  "Dites ce qui n'a pas pu être confirmé.": 'Say what could not be confirmed.',
+  'Seule une fiche en attente, publiée ou suspendue se vérifie : celle-ci est encore entre les mains de son professionnel.':
+    'Only a listing awaiting approval, published or suspended can be checked: this one is still in the hands of its professional.',
+  'Cette fiche est déjà marquée non vérifiée.':
+    'This listing is already marked not verified.',
+
   // Requests refused before reaching a route.
   'Requête refusée : elle ne vient pas de CornerGood.':
     'Request refused: it does not come from CornerGood.',

@@ -20,6 +20,9 @@ import {
   DELETION_ACTION_LABELS_EN,
   STATUS_LABELS,
   STATUS_LABELS_EN,
+  VERIFICATION_LABELS,
+  VERIFICATION_METHOD_LABELS,
+  VERIFICATION_TONES,
   type LogEntry,
   type ModerationListing,
 } from "@/lib/listings";
@@ -39,6 +42,7 @@ import { PhotoReview } from "./photo-review";
 import { RequestChanges } from "./request-changes";
 import { RevisionComparison } from "./revision-comparison";
 import { SuspensionControl } from "./suspension-control";
+import { VerificationControl } from "./verification-control";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator((await getUi()).lang);
@@ -78,6 +82,8 @@ const LOG_DOTS: Record<string, string> = {
   REQUEST_CHANGES: "bg-warn",
   SUSPEND: "bg-danger",
   REINSTATE: "bg-ok",
+  VERIFY: "bg-ok",
+  UNVERIFY: "bg-warn",
   ARCHIVE: "bg-muted",
 };
 
@@ -265,6 +271,59 @@ export default async function ReviewPage({
     </Panel>
   ) : null;
 
+  // Checked by the team, apart from its publication (ADR-018, ADR-080).
+  const verification = listing.verification;
+  const verifiable = pending || live;
+  const lastCheck = listing.log.find(
+    (entry) => entry.action === "VERIFY" || entry.action === "UNVERIFY",
+  );
+  const verificationPanel = verifiable ? (
+    <Panel
+      title={t("Vérification", "Verification")}
+      tone={verification.status === "VERIFICATION_PENDING" ? "warn" : undefined}
+      aside={
+        <Badge tone={VERIFICATION_TONES[verification.status] ?? "neutral"}>
+          {VERIFICATION_LABELS[verification.status]
+            ? t(...VERIFICATION_LABELS[verification.status])
+            : verification.status}
+        </Badge>
+      }
+    >
+      <p className="text-sm text-muted">
+        {verification.status === "VERIFIED" && verification.lastVerifiedAt
+          ? t(
+              `Vérifiée le ${formatDate(verification.lastVerifiedAt, lang)}. Le public voit « Informations vérifiées par CornerGood » avec cette date. Vérifiez-la de nouveau pour renouveler la date.`,
+              `Verified on ${formatDate(verification.lastVerifiedAt, lang)}. The public sees “Information checked by CornerGood” with this date. Check it again to renew the date.`,
+            )
+          : verification.status === "VERIFICATION_PENDING"
+            ? t(
+                "Un signalement a été reçu depuis la dernière vérification. Appelez ou passez voir l'activité, puis dites ce que vous avez constaté.",
+                "A report came in since the last check. Call or visit the activity, then say what you found.",
+              )
+            : t(
+                "Après un appel ou une visite qui confirme les informations, marquez la fiche vérifiée : le public verra un badge avec la date.",
+                "After a call or a visit that confirms the details, mark the listing verified: the public will see a badge with the date.",
+              )}
+      </p>
+      {lastCheck && (
+        <p className="text-sm">
+          <span className="font-medium">
+            {t("Dernier contrôle :", "Last check:")}{" "}
+          </span>
+          {lastCheck.verificationMethod &&
+          VERIFICATION_METHOD_LABELS[lastCheck.verificationMethod]
+            ? t(...VERIFICATION_METHOD_LABELS[lastCheck.verificationMethod])
+            : "—"}
+          , {formatDate(lastCheck.at, lang)} · {lastCheck.actor.name}
+        </p>
+      )}
+      <VerificationControl
+        listingId={listing.id}
+        unverified={verification.status === "UNVERIFIED"}
+      />
+    </Panel>
+  ) : null;
+
   return (
     <AdminPage>
       <PageHeading
@@ -282,6 +341,15 @@ export default async function ReviewPage({
             )}
             {listing.assisted && (
               <Badge tone="neutral">{t("Sans compte", "No account")}</Badge>
+            )}
+            {verification.status !== "UNVERIFIED" && (
+              <Badge
+                tone={VERIFICATION_TONES[verification.status] ?? "neutral"}
+              >
+                {VERIFICATION_LABELS[verification.status]
+                  ? t(...VERIFICATION_LABELS[verification.status])
+                  : verification.status}
+              </Badge>
             )}
             {revision && !revision.proposed.deletion && (
               <Badge tone="warn">
@@ -499,6 +567,7 @@ export default async function ReviewPage({
         {/* On a phone, after the listing; on a computer, on the right. */}
         <aside className="flex flex-col gap-6 lg:sticky lg:top-24">
           {decision}
+          {verificationPanel}
           {suspensionPanel}
           <Panel title={t("Historique", "History")}>
             {listing.log.length === 0 ? (
@@ -526,6 +595,18 @@ export default async function ReviewPage({
                       <span className="text-muted">
                         {formatDate(entry.at, lang)} · {entry.actor.name}
                       </span>
+                      {entry.verificationMethod &&
+                        VERIFICATION_METHOD_LABELS[
+                          entry.verificationMethod
+                        ] && (
+                          <span className="text-muted">
+                            {t(
+                              ...VERIFICATION_METHOD_LABELS[
+                                entry.verificationMethod
+                              ],
+                            )}
+                          </span>
+                        )}
                       {entry.reason && !isAssistedCreation(entry) && (
                         <span className="mt-1 rounded-lg bg-foreground/5 px-2 py-1 whitespace-pre-line">
                           {entry.reason}

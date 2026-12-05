@@ -37,6 +37,8 @@ export interface PublicListing {
   openingHours: OpeningHours | null;
   services: ListedService[];
   verificationStatus: VerificationStatus;
+  /** Date of the team's last check, only while VERIFIED (ADR-080). */
+  verifiedAt: Date | null;
   /** The icon beside its name: NULL (its category's), 'photo', 'art:<key>'. */
   avatar: string | null;
   publishedAt: Date | null;
@@ -96,6 +98,7 @@ export class PublicListingsService {
         'establishments.links',
         'establishments.opening_hours',
         'establishments.verification_status',
+        'establishments.last_verified_at',
         'establishments.avatar',
         'establishments.published_at',
         'establishments.updated_at',
@@ -162,6 +165,10 @@ export class PublicListingsService {
       openingHours: (listing.opening_hours as OpeningHours | null) ?? null,
       services: await loadServices(this.db, listing.id),
       verificationStatus: listing.verification_status,
+      verifiedAt:
+        listing.verification_status === 'VERIFIED'
+          ? listing.last_verified_at
+          : null,
       avatar: listing.avatar,
       publishedAt: listing.published_at,
       updatedAt: listing.updated_at,

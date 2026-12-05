@@ -3,7 +3,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { getUi } from "@/lib/lang";
-import { formatDate, STATUS_LABELS, STATUS_LABELS_EN } from "@/lib/listings";
+import {
+  formatDate,
+  STATUS_LABELS,
+  STATUS_LABELS_EN,
+  VERIFICATION_LABELS,
+  VERIFICATION_TONES,
+} from "@/lib/listings";
 import { translator } from "@/lib/ui-text";
 import {
   REASON_LABELS,
@@ -30,12 +36,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = translator((await getUi()).lang);
   return { title: t("Signalement · CornerGood", "Report · CornerGood") };
 }
-
-const VERIFICATION_LABELS: Record<string, [string, string]> = {
-  UNVERIFIED: ["Non vérifiée", "Not verified"],
-  VERIFIED: ["Vérifiée", "Verified"],
-  VERIFICATION_PENDING: ["Vérification à refaire", "To verify again"],
-};
 
 /** One report, the listing it is about, and its handling. */
 export default async function ReportPage({
@@ -136,12 +136,8 @@ export default async function ReportPage({
                 </Badge>
                 <Badge
                   tone={
-                    report.listing.verificationStatus === "VERIFIED"
-                      ? "ok"
-                      : report.listing.verificationStatus ===
-                          "VERIFICATION_PENDING"
-                        ? "warn"
-                        : "neutral"
+                    VERIFICATION_TONES[report.listing.verificationStatus] ??
+                    "neutral"
                   }
                 >
                   {VERIFICATION_LABELS[report.listing.verificationStatus]
