@@ -74,6 +74,8 @@ export interface OwnListing {
   changeRequest: { reason: string; at: string } | null;
   /** Why an administrator suspended it, while it is suspended (ADR-071). */
   suspension: { reason: string; at: string } | null;
+  /** What an administrator corrected (ADR-073), until a change is proposed. */
+  teamEdit: { reason: string; at: string } | null;
   location: OwnLocation | null;
   /** The last change proposed once published (ADR-008), unless withdrawn. */
   revision: OwnRevision | null;

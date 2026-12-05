@@ -2,7 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
-import type { Category, OwnListing } from "@/lib/listings";
+import {
+  MAX_REASON_LENGTH,
+  type Category,
+  type OwnListing,
+} from "@/lib/listings";
 import {
   LINK_FIELDS,
   LINK_KINDS,
@@ -19,17 +23,22 @@ const field = "field";
 
 /**
  * Completes one's own draft and sends it for validation (S4). Sending saves
- * first, so what is on the screen is what gets reviewed.
+ * first, so what is on the screen is what gets reviewed. With `team`, the
+ * administrator corrects a published listing at once instead, saying what
+ * was corrected (ADR-073).
  */
 export function DetailsForm({
   listing,
   categories,
   published = false,
+  team = false,
 }: {
   listing: OwnListing;
   categories: Category[];
   /** A published listing: the change waits for the administrator. */
   published?: boolean;
+  /** The administrator's correction, public at once (ADR-073). */
+  team?: boolean;
 }) {
   const router = useRouter();
   const t = useT();
@@ -39,7 +48,9 @@ export function DetailsForm({
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [hours, setHours] = useState(() => hoursState(listing.openingHours));
-  const url = `/api/v1/pro/listings/${listing.id}`;
+  const url = team
+    ? `/api/v1/admin/listings/${listing.id}`
+    : `/api/v1/pro/listings/${listing.id}`;
 
   /** True when the API accepted; otherwise shows why. */
   async function call(path: string, init: RequestInit): Promise<boolean> {
@@ -84,10 +95,17 @@ export function DetailsForm({
               LINK_KINDS.map((kind) => [kind, text(`links.${kind}`)]),
             ),
             openingHours: openingHours(hours),
+            ...(team ? { reason: text("reason") } : {}),
           }),
         })) &&
         (action === "save" ||
           (await call(`${url}/submit`, { method: "POST" })));
+      if (done && team) {
+        // Back to the listing, where the history shows the correction.
+        router.push(`/admin/fiches/${listing.id}`);
+        router.refresh();
+        return;
+      }
       if (done && action === "save") setSaved(true);
       // The status may have changed even when sending was refused.
       router.refresh();
@@ -198,6 +216,30 @@ export function DetailsForm({
         {error("openingHours")}
       </div>
       {error("location")}
+      {team && (
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">
+            {t("Ce qui a été corrigé", "What was corrected")}
+          </span>
+          <textarea
+            name="reason"
+            rows={3}
+            maxLength={MAX_REASON_LENGTH}
+            placeholder={t(
+              "Par exemple : numéro de téléphone corrigé après un signalement.",
+              "For example: phone number corrected after a report.",
+            )}
+            className={field}
+          />
+          <span className="text-sm text-muted">
+            {t(
+              "Le professionnel lira cette note sur sa fiche.",
+              "The professional will read this note on their listing.",
+            )}
+          </span>
+          {error("reason")}
+        </label>
+      )}
 
       {message && (
         <p role="alert" className="notice-error">
@@ -215,7 +257,17 @@ export function DetailsForm({
         </p>
       )}
 
-      {published ? (
+      {team ? (
+        <button
+          type="submit"
+          disabled={pending !== null}
+          className="btn-primary"
+        >
+          {pending === "save"
+            ? t("Enregistrement…", "Saving…")
+            : t("Publier la correction", "Publish the correction")}
+        </button>
+      ) : published ? (
         <button
           type="submit"
           disabled={pending !== null}

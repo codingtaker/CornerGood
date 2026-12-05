@@ -145,6 +145,10 @@ const EXACT: Record<string, string> = {
     'This listing is no longer awaiting approval: a decision has already been made.',
   "Seule une fiche publiée peut être suspendue : celle-ci n'est pas en ligne.":
     'Only a published listing can be suspended: this one is not online.',
+  'Seule une fiche publiée ou suspendue se corrige ici : les autres sont entre les mains de leur professionnel.':
+    'Only a published or suspended listing is corrected here: the others are in their professional’s hands.',
+  'Le professionnel attend une décision sur cette fiche : validez ou refusez sa demande avant de la corriger.':
+    'The professional is waiting for a decision on this listing: approve or refuse their request before correcting it.',
   "Cette fiche n'est pas suspendue : rien à remettre en ligne.":
     'This listing is not suspended: nothing to put back online.',
   "Aucune modification n'attend de décision sur cette fiche : elle a été retirée ou déjà décidée.":

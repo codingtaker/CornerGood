@@ -20,6 +20,7 @@ import type {
 import { ListingsService } from '../listings/listings.service';
 import { MediaService } from '../media/media.service';
 import type { OwnListing } from '../listings/listings.service';
+import type { ListingDetailsInput } from '../listings/listing-input';
 import { readStoredChanges } from '../listings/revisions';
 
 /** Long enough to explain, short enough to read on a phone. */
@@ -423,6 +424,65 @@ export class ModerationService {
       to: 'PUBLISHED',
       reason: null,
       refusal: "Cette fiche n'est pas suspendue : rien à remettre en ligne.",
+    });
+    return this.get(id);
+  }
+
+  /**
+   * The administrator corrects a published or suspended listing at once
+   * (ADR-010, ADR-073), after a report for instance: no revision to approve,
+   * its status unchanged, an EDIT line in the log with what was corrected,
+   * which the professional reads. Refused while a change of the professional
+   * waits: one would undo the other, so that one is decided first.
+   */
+  async editListing(
+    actorId: string,
+    id: string,
+    details: ListingDetailsInput,
+    reason: string,
+  ): Promise<ModerationListing> {
+    await this.db.transaction().execute(async (trx) => {
+      // The listing first, as the professional's changes do: no deadlock.
+      const listing = await trx
+        .selectFrom('establishments')
+        .select('publication_status')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!listing) {
+        throw new NotFoundException({ message: 'Fiche introuvable.' });
+      }
+      const live = listing.publication_status;
+      if (live !== 'PUBLISHED' && live !== 'SUSPENDED') {
+        throw invalidState(
+          'Seule une fiche publiée ou suspendue se corrige ici : les autres sont entre les mains de leur professionnel.',
+        );
+      }
+      const waiting = await trx
+        .selectFrom('establishment_revisions')
+        .select('id')
+        .where('establishment_id', '=', id)
+        .where('status', '=', 'PENDING')
+        .executeTakeFirst();
+      if (waiting) {
+        throw new ConflictException({
+          code: 'REVISION_PENDING',
+          message:
+            'Le professionnel attend une décision sur cette fiche : validez ou refusez sa demande avant de la corriger.',
+        });
+      }
+      await this.listings.applyRevision(trx, id, { details });
+      await trx
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          actor_id: actorId,
+          action: 'EDIT',
+          from_status: live,
+          to_status: live,
+          reason,
+        })
+        .execute();
     });
     return this.get(id);
   }

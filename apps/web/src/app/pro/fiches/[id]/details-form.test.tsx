@@ -10,7 +10,8 @@ import type { OwnListing } from "@/lib/listings";
 import { DetailsForm } from "./details-form";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push }) }));
 
 const listing: OwnListing = {
   id: "l1",
@@ -33,6 +34,7 @@ const listing: OwnListing = {
   services: [],
   rejection: null,
   changeRequest: null,
+  teamEdit: null,
   suspension: null,
   revision: null,
   avatar: null,
@@ -164,5 +166,70 @@ describe("DetailsForm", () => {
       "Modifications enregistrées.",
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DetailsForm, corrected by the administrator (ADR-073)", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    push.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <DetailsForm
+        listing={{ ...listing, status: "PUBLISHED" }}
+        categories={[
+          {
+            id: "cat",
+            slug: "reparation",
+            name: "Réparation",
+            applicableTo: "BUSINESS",
+            parentId: null,
+          },
+        ]}
+        team
+      />,
+    );
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("publishes the correction with its note, then goes back to the listing", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    fireEvent.change(screen.getByLabelText(/Ce qui a été corrigé/), {
+      target: { value: "Numéro corrigé." },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Publier la correction" }),
+    );
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/fiches/l1"));
+    const calls = fetchMock.mock.calls as [string, RequestInit][];
+    expect(calls.map(([url, init]) => [url, init.method])).toEqual([
+      ["/api/v1/admin/listings/l1", "PATCH"],
+    ]);
+    expect(JSON.parse(calls[0][1].body as string)).toMatchObject({
+      name: "Atelier Afi",
+      reason: "Numéro corrigé.",
+    });
+    expect(screen.queryByRole("button", { name: "Enregistrer" })).toBeNull();
+  });
+
+  it("stays on the form and shows why when the note is missing", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: "Expliquez la décision.",
+          fields: { reason: "Motif requis." },
+        }),
+        { status: 422 },
+      ),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Publier la correction" }),
+    );
+    expect(await screen.findByText("Motif requis.")).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
   });
 });
