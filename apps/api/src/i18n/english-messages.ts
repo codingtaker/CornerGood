@@ -14,6 +14,12 @@ export const LANG_COOKIE = 'cornergood-lang';
 const EXACT: Record<string, string> = {
   // Accounts and sign-in.
   'Vérifiez les champs indiqués.': 'Check the fields shown.',
+  // The moderation team (ADR-076).
+  "Aucun compte actif ne porte ce numéro : la personne doit d'abord s'inscrire sur CornerGood.":
+    'No active account has this number: the person must first sign up on CornerGood.',
+  'Ce compte est administrateur.': 'This account is an administrator.',
+  'Ce compte est déjà modérateur.': 'This account is already a moderator.',
+  "Ce compte n'est pas modérateur.": 'This account is not a moderator.',
   'Numéro invalide. Exemple : 90 12 34 56.':
     'Invalid number. Example: 90 12 34 56.',
   'Les codes sont envoyés aux numéros togolais (+228) uniquement.':

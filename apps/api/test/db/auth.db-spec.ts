@@ -1133,4 +1133,134 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       expect(invalid.body).toHaveProperty(['fields', 'phone']);
     });
   });
+  // ADR-076: the administrator names moderators among signed-up accounts.
+  describe('the moderation team', () => {
+    const recruit = { phone: '97 76 00 01', password: 'mot de passe recrue' };
+    let admin: string;
+    let recruitCookie: string;
+    let recruitId: string;
+
+    const promote = (phone: string, as: string) =>
+      http()
+        .post('/api/v1/admin/team/moderators')
+        .set('Cookie', as)
+        .set('Origin', process.env.WEB_ORIGIN as string)
+        .send({ phone });
+    const demote = (id: string, as: string) =>
+      http()
+        .delete(`/api/v1/admin/team/moderators/${id}`)
+        .set('Cookie', as)
+        .set('Origin', process.env.WEB_ORIGIN as string);
+
+    beforeAll(async () => {
+      const password = 'mot de passe administrateur 76';
+      await db
+        .insertInto('users')
+        .values({
+          full_name: 'Équipe Admin 76',
+          phone: '+22897760002',
+          password_hash: await hashPassword(password),
+          role: 'ADMIN',
+        })
+        .execute();
+      admin = sessionCookie(
+        await http()
+          .post('/api/v1/auth/login')
+          .set('X-Forwarded-For', '203.0.113.190')
+          .send({ phone: '97760002', password })
+          .expect(200),
+      );
+      recruitCookie = sessionCookie(
+        await http()
+          .post('/api/v1/auth/register')
+          .set('X-Forwarded-For', '203.0.113.191')
+          .send({ acceptTerms: true, fullName: 'Yawa Recrue', ...recruit })
+          .expect(201),
+      );
+      recruitId = (
+        await db
+          .selectFrom('users')
+          .select('id')
+          .where('phone', '=', '+22897760001')
+          .executeTakeFirstOrThrow()
+      ).id;
+    });
+
+    it('makes a signed-up account a moderator, at once', async () => {
+      // Before: the moderation queue is closed to them.
+      await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', recruitCookie)
+        .expect(403);
+      const promoted = await promote(recruit.phone, admin).expect(201);
+      expect(promoted.body).toMatchObject({
+        member: { id: recruitId, fullName: 'Yawa Recrue', role: 'MODERATOR' },
+      });
+      // Same session, no new sign-in: the role is read on every request.
+      await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', recruitCookie)
+        .expect(200);
+      const team = await http()
+        .get('/api/v1/admin/team')
+        .set('Cookie', admin)
+        .expect(200);
+      const members = (team.body as { members: { id: string; role: string }[] })
+        .members;
+      expect(members).toContainEqual(
+        expect.objectContaining({ id: recruitId, role: 'MODERATOR' }),
+      );
+      expect(members.every((m) => m.role !== 'PROFESSIONAL')).toBe(true);
+    });
+
+    it('refuses a number twice, an administrator or an unknown number', async () => {
+      const twice = await promote(recruit.phone, admin).expect(409);
+      expect(twice.body).toMatchObject({ code: 'ALREADY_IN_TEAM' });
+      await promote('97 76 00 02', admin).expect(409);
+      await promote('97 76 00 99', admin).expect(404);
+      const invalid = await promote('12', admin).expect(400);
+      expect(invalid.body).toHaveProperty(['fields', 'phone']);
+    });
+
+    it('is the administrator’s alone', async () => {
+      // The recruit is a moderator now: still not enough.
+      await http()
+        .get('/api/v1/admin/team')
+        .set('Cookie', recruitCookie)
+        .expect(403);
+      await promote('97 76 00 99', recruitCookie).expect(403);
+      await demote(recruitId, recruitCookie).expect(403);
+      await http().get('/api/v1/admin/team').expect(401);
+    });
+
+    it('takes the role back, at once, and keeps the account', async () => {
+      await demote(recruitId, admin).expect(204);
+      await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', recruitCookie)
+        .expect(403);
+      // Still signed in, as a professional.
+      await http()
+        .get('/api/v1/auth/me')
+        .set('Cookie', recruitCookie)
+        .expect(200);
+      const { role } = await db
+        .selectFrom('users')
+        .select('role')
+        .where('id', '=', recruitId)
+        .executeTakeFirstOrThrow();
+      expect(role).toBe('PROFESSIONAL');
+      // Not a moderator any more; an administrator is never demoted here.
+      await demote(recruitId, admin).expect(404);
+      const adminId = (
+        await db
+          .selectFrom('users')
+          .select('id')
+          .where('phone', '=', '+22897760002')
+          .executeTakeFirstOrThrow()
+      ).id;
+      await demote(adminId, admin).expect(404);
+      await demote('pas-un-identifiant', admin).expect(404);
+    });
+  });
 });

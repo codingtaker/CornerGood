@@ -9,9 +9,11 @@ import { OtpService } from './otp.service';
 import { SessionService } from './session.service';
 import { DEFAULT_THROTTLE_POLICIES, THROTTLE_POLICIES } from './throttle';
 import { ThrottleService } from './throttle.service';
+import { TeamController } from './team.controller';
+import { TeamService } from './team.service';
 
 @Module({
-  controllers: [AuthController, ResetCodeController],
+  controllers: [AuthController, ResetCodeController, TeamController],
   providers: [
     AuthService,
     SessionService,
@@ -19,6 +21,7 @@ import { ThrottleService } from './throttle.service';
     OtpService,
     MaintenanceService,
     AccountDeletionService,
+    TeamService,
     { provide: THROTTLE_POLICIES, useValue: DEFAULT_THROTTLE_POLICIES },
     SessionGuard,
     RolesGuard,
