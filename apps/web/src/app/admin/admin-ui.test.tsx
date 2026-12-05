@@ -56,6 +56,7 @@ describe("adminSection", () => {
   it.each([
     ["/admin", "/admin"],
     ["/admin/moderation", "/admin/moderation"],
+    ["/admin/fiches", "/admin/fiches"],
     ["/admin/fiches/abc", "/admin/moderation"],
     ["/admin/signalements", "/admin/signalements"],
     ["/admin/signalements/xyz", "/admin/signalements"],

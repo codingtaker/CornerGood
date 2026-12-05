@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
@@ -23,8 +24,10 @@ import {
 } from '../auth/auth.guard';
 import type { AuthenticatedUser } from '../auth/credentials';
 import { MediaService } from '../media/media.service';
+import { readDirectoryQuery } from './directory-input';
 import { ModerationService, readReason } from './moderation.service';
 import type {
+  DirectoryPage,
   ModerationListing,
   ModerationPhoto,
   QueuedListing,
@@ -66,6 +69,14 @@ export class ModerationController {
   @Get('moderation')
   async queue(): Promise<{ listings: QueuedListing[] }> {
     return { listings: await this.moderation.queue() };
+  }
+
+  /** The list of all listings, filtered (ADR-077): the whole team. */
+  @Get('listings')
+  async directory(
+    @Query() query: Record<string, unknown>,
+  ): Promise<DirectoryPage> {
+    return this.moderation.directory(readDirectoryQuery(query));
   }
 
   @Get('listings/:id')
