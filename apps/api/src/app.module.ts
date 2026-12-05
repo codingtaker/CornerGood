@@ -19,6 +19,7 @@ import {
 import { ReportsService } from './reports/reports.service';
 import {
   SearchController,
+  SearchEvaluationController,
   SearchThrottleGuard,
 } from './search/search.controller';
 import { SearchService } from './search/search.service';
@@ -50,6 +51,7 @@ import { TerritoryService } from './territory/territory.service';
     PublicReportsController,
     AdminReportsController,
     SearchController,
+    SearchEvaluationController,
   ],
   providers: [
     TerritoryService,

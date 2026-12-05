@@ -17,6 +17,11 @@ const LINKS: { href: string; label: [string, string]; icon: IconName }[] = [
     label: ["Signalements", "Reports"],
     icon: "flag",
   },
+  {
+    href: "/admin/evaluation",
+    label: ["Évaluation H4", "H4 evaluation"],
+    icon: "search",
+  },
 ];
 
 /** The section a back-office address belongs to. */
@@ -24,6 +29,7 @@ export function adminSection(pathname: string): string {
   if (pathname.startsWith("/admin/fiches")) return "/admin/moderation";
   if (pathname.startsWith("/admin/moderation")) return "/admin/moderation";
   if (pathname.startsWith("/admin/signalements")) return "/admin/signalements";
+  if (pathname.startsWith("/admin/evaluation")) return "/admin/evaluation";
   return "/admin";
 }
 

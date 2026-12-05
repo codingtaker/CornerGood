@@ -94,6 +94,7 @@ describeWithDatabase('public search', () => {
       hours?: boolean | Record<string, [string, string][]>;
       whatsapp?: boolean;
       photo?: MediaStatus;
+      description?: string;
     } = {},
   ): Promise<{ id: string; slug: string }> {
     const status = options.status ?? 'PUBLISHED';
@@ -109,7 +110,7 @@ describeWithDatabase('public search', () => {
         entity_type: 'BUSINESS',
         name: options.name ?? 'Atelier',
         slug,
-        description: 'Une activité du quartier.',
+        description: options.description ?? 'Une activité du quartier.',
         phone: '+22890000001',
         whatsapp: options.whatsapp ? '+22890000002' : null,
         opening_hours: options.hours
@@ -679,5 +680,116 @@ describeWithDatabase('public search', () => {
     }
     const blocked = await search({ q: 'couture' }).expect(429);
     expect(blocked.headers['retry-after']).toBeDefined();
+  });
+
+  describe('the keyword-only method, to measure H4 (ADR-016, ADR-075)', () => {
+    async function staff(role: 'MODERATOR' | 'PROFESSIONAL', phone: string) {
+      const password = `mot de passe ${role.toLowerCase()}`;
+      await db
+        .insertInto('users')
+        .values({
+          full_name: `Équipe ${role}`,
+          phone: `+228${phone}`,
+          password_hash: await hashPassword(password),
+          role,
+        })
+        .onConflict((oc) => oc.column('phone').doNothing())
+        .execute();
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('X-Forwarded-For', `203.0.113.${phone.slice(-2)}`)
+        .send({ phone, password })
+        .expect(200);
+      const header = response.headers['set-cookie'] as unknown as string[];
+      return header[0].split(';')[0];
+    }
+    const evaluate = (cookie: string, query: Record<string, string | number>) =>
+      request(app.getHttpServer())
+        .get('/api/v1/admin/evaluation/search')
+        .set('Cookie', cookie)
+        .query(query);
+    const compared = async (
+      cookie: string,
+      query: Record<string, string | number>,
+    ) => {
+      const response = await evaluate(cookie, query).expect(200);
+      return response.body as Page & { method: string };
+    };
+
+    it('searches only the name and the description, ranked by words found, then by name', async () => {
+      const cookie = await staff('MODERATOR', '96600010');
+      await listing({
+        name: 'Plomberie Kodjo',
+        description: 'Débouchage, fuites et robinets.',
+        at: { lat: 6.2, lng: 1.2 },
+      });
+      await listing({
+        name: 'Chez Ama',
+        description: 'Plomberie et électricité.',
+      });
+      await listing({
+        name: 'Atelier Bè',
+        description: 'Petite plomberie à domicile.',
+      });
+      // Its category and service answer, but it never says so in its text.
+      await listing({
+        name: 'Chez Kossi',
+        services: ['reparation-ecran-telephone'],
+      });
+
+      const keyword = await compared(cookie, {
+        method: 'keyword',
+        q: 'plomberie fuites',
+        lat: HERE.lat,
+        lng: HERE.lng,
+      });
+      expect(keyword.method).toBe('keyword');
+      // Two words found first; then one word, by name. The position does
+      // not change the order, the distance is only told.
+      expect(names(keyword)).toEqual([
+        'Plomberie Kodjo',
+        'Atelier Bè',
+        'Chez Ama',
+      ]);
+      expect(keyword.data[0].distanceMeters).toBeGreaterThan(5000);
+      expect(keyword.data[0].matchedServices).toEqual([]);
+      expect(keyword.meta.total).toBe(3);
+
+      // Category and services are left to the multi-criteria method.
+      expect(
+        names(await compared(cookie, { method: 'keyword', q: 'ecran' })),
+      ).toEqual([]);
+      const multi = await compared(cookie, {
+        method: 'multicriteria',
+        q: 'ecran',
+      });
+      expect(multi.method).toBe('multicriteria');
+      expect(names(multi)).toEqual(['Chez Kossi']);
+      // The public search is the multi-criteria one, as before.
+      expect(names(await found({ q: 'ecran' }))).toEqual(['Chez Kossi']);
+    });
+
+    it('is for the team only, and needs a method and words', async () => {
+      await listing({ name: 'Plomberie Kodjo' });
+      await request(app.getHttpServer())
+        .get('/api/v1/admin/evaluation/search')
+        .query({ method: 'keyword', q: 'plomberie' })
+        .expect(401);
+      const pro = await staff('PROFESSIONAL', '96600011');
+      await evaluate(pro, { method: 'keyword', q: 'plomberie' }).expect(403);
+
+      const cookie = await staff('MODERATOR', '96600012');
+      const noMethod = await evaluate(cookie, { q: 'plomberie' }).expect(400);
+      expect(
+        (noMethod.body as { fields: Record<string, string> }).fields,
+      ).toHaveProperty('method');
+      const noWords = await evaluate(cookie, {
+        method: 'keyword',
+        category: 'reparation',
+      }).expect(400);
+      expect(
+        (noWords.body as { fields: Record<string, string> }).fields,
+      ).toHaveProperty('q');
+    });
   });
 });
