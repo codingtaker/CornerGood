@@ -42,7 +42,7 @@ export default async function AdminLayout({
               </span>
             </Link>
             <div className="order-last w-full md:order-none md:w-auto md:flex-1">
-              <AdminNav />
+              <AdminNav role={staff.role} />
             </div>
             <div className="ml-auto flex items-center gap-3">
               <span className="hidden text-right leading-tight sm:block">
