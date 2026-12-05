@@ -19,6 +19,11 @@ const LINKS: {
     icon: "store",
   },
   {
+    href: "/admin/fiches",
+    label: ["Toutes les fiches", "All listings"],
+    icon: "list",
+  },
+  {
     href: "/admin/signalements",
     label: ["Signalements", "Reports"],
     icon: "flag",
@@ -38,6 +43,8 @@ const LINKS: {
 
 /** The section a back-office address belongs to. */
 export function adminSection(pathname: string): string {
+  // The list itself; a listing opened from it stays under the queue.
+  if (pathname === "/admin/fiches") return "/admin/fiches";
   if (pathname.startsWith("/admin/fiches")) return "/admin/moderation";
   if (pathname.startsWith("/admin/moderation")) return "/admin/moderation";
   if (pathname.startsWith("/admin/signalements")) return "/admin/signalements";

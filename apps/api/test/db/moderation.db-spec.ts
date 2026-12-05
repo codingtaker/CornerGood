@@ -1540,6 +1540,86 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('the list of all listings (ADR-077)', () => {
+    type Line = {
+      id: string;
+      name: string;
+      status: string;
+      assisted: boolean;
+      ownerName: string | null;
+      commune: string | null;
+    };
+    type Page = { listings: Line[]; meta: { page: number; total: number } };
+    const list = async (query: string, as: Account | null = moderator) =>
+      (await get(`admin/listings?${query}`, as).expect(200)).body as Page;
+    const names = (page: Page) => page.listings.map((l) => l.name).sort();
+    let suspended: string;
+    let assisted: string;
+
+    beforeAll(async () => {
+      await listing('PENDING', 'Annuaire Écran');
+      await listing('PUBLISHED', 'Annuaire Couture');
+      await listing('DRAFT', 'Annuaire Brouillon');
+      suspended = await listing('SUSPENDED', 'Annuaire Forge');
+      assisted = await listing('PUBLISHED', 'Annuaire Sans Compte');
+      await db
+        .updateTable('establishments')
+        .set({ owner_id: null, created_by_id: admin.id })
+        .where('id', '=', assisted)
+        .execute();
+    });
+
+    it('shows every listing sent for validation, never a draft', async () => {
+      const page = await list('q=annuaire');
+      expect(names(page)).toEqual([
+        'Annuaire Couture',
+        'Annuaire Forge',
+        'Annuaire Sans Compte',
+        'Annuaire Écran',
+      ]);
+      expect(page.meta).toMatchObject({ page: 1, total: 4 });
+      const line = page.listings.find((l) => l.id === assisted);
+      expect(line).toMatchObject({ assisted: true, ownerName: null });
+      const own = page.listings.find((l) => l.name === 'Annuaire Couture');
+      expect(own).toMatchObject({ assisted: false, ownerName: 'Pro Afi' });
+      // The draft is refused as a filter too.
+      await get('admin/listings?status=DRAFT', moderator).expect(400);
+    });
+
+    it('finds a name without accents or capitals, % taken as a letter', async () => {
+      expect(names(await list('q=ANNUAIRE%20ecran'))).toEqual([
+        'Annuaire Écran',
+      ]);
+      expect((await list('q=%25')).meta.total).toBe(0);
+      expect((await list('q=annuaire_')).meta.total).toBe(0);
+    });
+
+    it('filters by status, category and commune', async () => {
+      const onlySuspended = await list('q=annuaire&status=SUSPENDED');
+      expect(onlySuspended.listings.map((l) => l.id)).toEqual([suspended]);
+      expect((await list('q=annuaire&category=reparation')).meta.total).toBe(4);
+      expect((await list('q=annuaire&category=sante')).meta.total).toBe(0);
+      const inGolfe1 = await list('q=annuaire&commune=golfe-1');
+      expect(inGolfe1.meta.total).toBe(4);
+      expect(inGolfe1.listings[0].commune).toBeTruthy();
+      expect((await list('q=annuaire&commune=golfe-2')).meta.total).toBe(0);
+    });
+
+    it('pages the results', async () => {
+      const second = await list('q=annuaire&page=2');
+      expect(second.listings).toEqual([]);
+      expect(second.meta).toMatchObject({ page: 2, total: 4 });
+      const invalid = await get('admin/listings?page=0', moderator).expect(400);
+      expect(invalid.body).toHaveProperty(['fields', 'page']);
+    });
+
+    it('is the team’s alone', async () => {
+      expect((await list('q=annuaire', admin)).meta.total).toBe(4);
+      await get('admin/listings', pro).expect(403);
+      await get('admin/listings', null).expect(401);
+    });
+  });
+
   describe('photo decisions (ADR-019, ADR-039)', () => {
     const photoOf = (id: string) =>
       db

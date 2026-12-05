@@ -104,6 +104,12 @@ const EXACT: Record<string, string> = {
     'Take the position of your activity.',
   'Fiche introuvable.': 'Listing not found.',
   'Commune inconnue.': 'Unknown commune.',
+  // The list of all listings (ADR-077).
+  'Statut inconnu.': 'Unknown status.',
+  'Nom trop long : 100 caractères au plus.':
+    'Name too long: 100 characters at most.',
+  'Catégorie inconnue.': 'Unknown category.',
+  'Page invalide.': 'Invalid page.',
   "Cette catégorie n'existe pas pour ce type de fiche.":
     'This category does not exist for this kind of listing.',
   "Un service choisi n'existe pas pour la catégorie de cette fiche.":

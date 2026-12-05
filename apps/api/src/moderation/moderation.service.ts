@@ -16,12 +16,19 @@ import type {
   ModerationAction,
   PublicationStatus,
   UserRole,
+  VerificationStatus,
 } from '../database/database.types';
 import { ListingsService } from '../listings/listings.service';
 import { MediaService } from '../media/media.service';
 import type { OwnListing } from '../listings/listings.service';
 import type { ListingDetailsInput } from '../listings/listing-input';
 import { readStoredChanges } from '../listings/revisions';
+import {
+  DIRECTORY_PAGE_SIZE,
+  DIRECTORY_STATUSES,
+  escapeLike,
+} from './directory-input';
+import type { DirectoryQuery } from './directory-input';
 
 /** Long enough to explain, short enough to read on a phone. */
 export const MAX_REASON_LENGTH = 500;
@@ -41,6 +48,26 @@ export interface QueuedListing {
   pendingRevision: boolean;
   /** That waiting change is a request to delete the listing. */
   pendingDeletion: boolean;
+}
+
+/** One line of the list of all listings (ADR-077). */
+export interface DirectoryListing {
+  id: string;
+  name: string;
+  entityType: EntityType;
+  status: PublicationStatus;
+  verificationStatus: VerificationStatus;
+  category: { slug: string; name: string };
+  commune: string | null;
+  /** Null for a listing of an actor without an account (ADR-074). */
+  ownerName: string | null;
+  assisted: boolean;
+  updatedAt: Date;
+}
+
+export interface DirectoryPage {
+  listings: DirectoryListing[];
+  meta: { page: number; limit: number; total: number };
 }
 
 export interface ModerationPhoto {
@@ -219,6 +246,89 @@ export class ModerationService {
       pendingRevision: Boolean(row.pending_revision),
       pendingDeletion: Boolean(row.pending_deletion),
     }));
+  }
+
+  /**
+   * Every listing sent at least once for validation, filtered, most recently
+   * changed first (ADR-077). Drafts stay out: they are the professional's.
+   */
+  async directory(query: DirectoryQuery): Promise<DirectoryPage> {
+    let base = this.db
+      .selectFrom('establishments')
+      .innerJoin('categories', 'categories.id', 'establishments.category_id')
+      .leftJoin('categories as parent', 'parent.id', 'categories.parent_id')
+      .leftJoin('locations', (join) =>
+        join
+          .onRef('locations.establishment_id', '=', 'establishments.id')
+          .on('locations.is_primary', '=', true),
+      )
+      .leftJoin('communes', 'communes.id', 'locations.commune_id')
+      .where('establishments.publication_status', 'in', [
+        ...DIRECTORY_STATUSES,
+      ]);
+    if (query.status) {
+      base = base.where('establishments.publication_status', '=', query.status);
+    }
+    if (query.name) {
+      const pattern = `%${escapeLike(query.name)}%`;
+      base = base.where(
+        sql<boolean>`search_fold(establishments.name) LIKE ${pattern} ESCAPE '\'`,
+      );
+    }
+    if (query.category) {
+      const slug = query.category;
+      base = base.where((eb) =>
+        eb.or([eb('categories.slug', '=', slug), eb('parent.slug', '=', slug)]),
+      );
+    }
+    if (query.commune) {
+      base = base.where('communes.slug', '=', query.commune);
+    }
+
+    const [{ total }, rows] = await Promise.all([
+      base
+        .select((eb) => eb.fn.countAll<string>().as('total'))
+        .executeTakeFirstOrThrow(),
+      base
+        .leftJoin('users', 'users.id', 'establishments.owner_id')
+        .select([
+          'establishments.id',
+          'establishments.name',
+          'establishments.entity_type',
+          'establishments.publication_status',
+          'establishments.verification_status',
+          'establishments.owner_id',
+          'establishments.updated_at',
+          'categories.slug as category_slug',
+          'categories.name as category',
+          'communes.name as commune',
+          'users.full_name as owner_name',
+        ])
+        .orderBy('establishments.updated_at', 'desc')
+        .orderBy('establishments.id')
+        .limit(DIRECTORY_PAGE_SIZE)
+        .offset((query.page - 1) * DIRECTORY_PAGE_SIZE)
+        .execute(),
+    ]);
+    return {
+      listings: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        entityType: row.entity_type,
+        status: row.publication_status,
+        verificationStatus: row.verification_status,
+        category: { slug: row.category_slug, name: row.category },
+        commune: row.commune,
+        ownerName: row.owner_name,
+        assisted: row.owner_id === null,
+        updatedAt: row.updated_at,
+      })),
+      meta: {
+        page: query.page,
+        limit: DIRECTORY_PAGE_SIZE,
+        total: Number(total),
+      },
+    };
   }
 
   /** Everything needed to decide: private data, photos and history. */
