@@ -114,16 +114,22 @@ export class SearchService {
   /** The clock; tests set it to check "open now" at a chosen moment. */
   now: () => Date = () => new Date();
 
-  async search(query: SearchQuery): Promise<SearchPage> {
-    const { words, near } = query;
-    // Open now: the day is given and one of its ranges holds this minute.
-    // "HH:MM" strings compare in time order, "24:00" included.
+  /**
+   * Open now: the day is given and one of its ranges holds this minute.
+   * "HH:MM" strings compare in time order, "24:00" included.
+   */
+  private openNowColumn() {
     const moment = lomeMoment(this.now());
-    const openNow = sql<boolean | null>`CASE
+    return sql<boolean | null>`CASE
       WHEN e.opening_hours ? ${moment.day}::text THEN EXISTS (
         SELECT 1 FROM jsonb_array_elements(e.opening_hours -> ${moment.day}::text) r
         WHERE r ->> 0 <= ${moment.time}::text AND ${moment.time}::text < r ->> 1)
       ELSE NULL END`;
+  }
+
+  async search(query: SearchQuery): Promise<SearchPage> {
+    const { words, near } = query;
+    const openNow = this.openNowColumn();
     const here = near
       ? sql`ST_SetSRID(ST_MakePoint(${near.point.lng}, ${near.point.lat}), 4326)::geography`
       : null;
@@ -244,6 +250,70 @@ export class SearchService {
       JOIN public_locations pl ON pl.establishment_id = e.id AND pl.is_primary
       JOIN communes co ON co.id = pl.commune_id
       WHERE ${sql.join(filters, sql` AND `)}`;
+    return this.page(query, {
+      from,
+      order,
+      distance,
+      openNow,
+      matched: serviceMatches('s'),
+    });
+  }
+
+  /**
+   * The keyword-only method, the baseline of H4 (ADR-016, ADR-075): the
+   * words of the query in the listing's name and description, at least one
+   * of them; ranked by how many are found, then by name. Category,
+   * services, position and completeness play no part, and no other filter
+   * applies: only what the professional wrote is searched. The distance is
+   * told, without changing the order, for whoever judges the results.
+   */
+  async keywordSearch(query: SearchQuery): Promise<SearchPage> {
+    const { words, near } = query;
+    const here = near
+      ? sql`ST_SetSRID(ST_MakePoint(${near.point.lng}, ${near.point.lat}), 4326)::geography`
+      : null;
+    const found = (word: string) =>
+      sql`(search_fold(e.name) LIKE ${like(word)}
+        OR search_fold(coalesce(e.description, '')) LIKE ${like(word)})`;
+    const hits = sql.join(
+      words.map((word) => sql`(CASE WHEN ${found(word)} THEN 1 ELSE 0 END)`),
+      sql` + `,
+    );
+    const from = sql`
+      FROM establishments e
+      JOIN categories c ON c.id = e.category_id
+      LEFT JOIN categories pc ON pc.id = c.parent_id
+      JOIN public_locations pl ON pl.establishment_id = e.id AND pl.is_primary
+      JOIN communes co ON co.id = pl.commune_id
+      WHERE e.publication_status = 'PUBLISHED' AND ${or(words.map(found))}`;
+    return this.page(query, {
+      from,
+      order: sql`(${hits}) DESC, e.name ASC, e.id ASC`,
+      distance: here ? sql`ST_Distance(pl.geom, ${here})` : sql`NULL::float8`,
+      openNow: this.openNowColumn(),
+      // Services are not searched: none is said to answer the query.
+      matched: sql`false`,
+    });
+  }
+
+  /** One page of results, in the given order, with the total. */
+  private async page(
+    query: SearchQuery,
+    {
+      from,
+      order,
+      distance,
+      openNow,
+      matched,
+    }: {
+      from: RawBuilder<unknown>;
+      order: RawBuilder<unknown>;
+      distance: RawBuilder<unknown>;
+      openNow: RawBuilder<boolean | null>;
+      /** Which services of the listing answer the query (alias s). */
+      matched: RawBuilder<unknown>;
+    },
+  ): Promise<SearchPage> {
     const offset = (query.page - 1) * query.limit;
     const { rows } = await sql<Row>`
       SELECT
@@ -260,7 +330,7 @@ export class SearchService {
           LIMIT 1) AS cover_id,
         ARRAY(SELECT s.name FROM establishment_services es
           JOIN services s ON s.id = es.service_id AND s.is_active
-          WHERE es.establishment_id = e.id AND ${serviceMatches('s')}
+          WHERE es.establishment_id = e.id AND ${matched}
           ORDER BY s.name) AS matched_services,
         count(*) OVER () AS total
       ${from}
