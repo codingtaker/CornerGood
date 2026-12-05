@@ -920,6 +920,213 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('suspending a published listing (ADR-010, ADR-071)', () => {
+    const slugOf = async (id: string) =>
+      (
+        await db
+          .selectFrom('establishments')
+          .select('slug')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow()
+      ).slug;
+    const searched = async (q: string) =>
+      (
+        (await http().get('/api/v1/search').query({ q }).expect(200)).body as {
+          data: { name: string }[];
+        }
+      ).data.map((result) => result.name);
+    type Own = {
+      listing: {
+        status: string;
+        suspension: { reason: string } | null;
+        revision: { status: string } | null;
+      };
+    };
+    const own = async (id: string) =>
+      ((await get(`pro/listings/${id}`, pro).expect(200)).body as Own).listing;
+    const reason = 'Le numéro affiché appartient à une autre personne.';
+
+    it('takes it off search and its public page at once, with its reason', async () => {
+      const id = await listing('PUBLISHED', 'Garage Suspendu Koffi');
+      const slug = await slugOf(id);
+      expect(await searched('Suspendu')).toContain('Garage Suspendu Koffi');
+      const { published_at } = await statusOf(id);
+
+      const suspended = await post(`listings/${id}/suspend`, admin, {
+        reason,
+      }).expect(200);
+      const { body } = suspended as { body: { listing: { status: string } } };
+      expect(body.listing.status).toBe('SUSPENDED');
+      expect(await statusOf(id)).toEqual({
+        publication_status: 'SUSPENDED',
+        published_at,
+      });
+      expect(await decisionsOf(id)).toEqual([
+        expect.objectContaining({
+          action: 'SUSPEND',
+          from_status: 'PUBLISHED',
+          to_status: 'SUSPENDED',
+          reason,
+          actor_id: admin.id,
+        }),
+      ]);
+      await get(`listings/${slug}`, null).expect(404);
+      expect(await searched('Suspendu')).not.toContain('Garage Suspendu Koffi');
+
+      // Its professional reads why.
+      expect(await own(id)).toMatchObject({
+        status: 'SUSPENDED',
+        suspension: { reason },
+      });
+    });
+
+    it('puts it back online as it was', async () => {
+      const id = await listing('PUBLISHED', 'Garage Retour Ama');
+      const slug = await slugOf(id);
+      const { published_at } = await statusOf(id);
+      await post(`listings/${id}/suspend`, admin, { reason }).expect(200);
+
+      await post(`listings/${id}/reinstate`, admin).expect(200);
+      expect(await statusOf(id)).toEqual({
+        publication_status: 'PUBLISHED',
+        published_at,
+      });
+      expect((await decisionsOf(id)).map((entry) => entry.action)).toEqual([
+        'SUSPEND',
+        'REINSTATE',
+      ]);
+      await get(`listings/${slug}`, null).expect(200);
+      expect(await own(id)).toMatchObject({
+        status: 'PUBLISHED',
+        suspension: null,
+      });
+    });
+
+    it('is the administrator’s alone, needs a reason, and only fits its status', async () => {
+      const id = await listing('PUBLISHED', 'Garage Règles Edem');
+      await post(`listings/${id}/suspend`, moderator, { reason }).expect(403);
+      await post(`listings/${id}/suspend`, pro, { reason }).expect(403);
+      await post(`listings/${id}/suspend`, null, { reason }).expect(401);
+      const missing = await post(`listings/${id}/suspend`, admin, {
+        reason: '  ',
+      }).expect(422);
+      expect((missing.body as { code: string }).code).toBe('REASON_REQUIRED');
+      await post(`listings/${id}/reinstate`, admin).expect(409);
+      expect(await statusOf(id)).toMatchObject({
+        publication_status: 'PUBLISHED',
+      });
+      expect(await decisionsOf(id)).toEqual([]);
+
+      const pending = await listing('PENDING', 'Garage Attente Edem');
+      const refused = await post(`listings/${pending}/suspend`, admin, {
+        reason,
+      }).expect(409);
+      expect((refused.body as { code: string }).code).toBe('INVALID_STATE');
+
+      await post(`listings/${id}/suspend`, admin, { reason }).expect(200);
+      await post(`listings/${id}/suspend`, admin, { reason }).expect(409);
+      await post(`listings/${id}/reinstate`, moderator).expect(403);
+      await post(`listings/${randomUUID()}/suspend`, admin, {
+        reason,
+      }).expect(404);
+    });
+
+    it('lets the professional propose a correction, decided while it stays suspended', async () => {
+      const id = await listing('PUBLISHED', 'Garage Correction Afi');
+      await post(`listings/${id}/suspend`, admin, { reason }).expect(200);
+
+      await http()
+        .patch(`/api/v1/pro/listings/${id}`)
+        .set('Cookie', pro.cookie)
+        .set('Origin', origin)
+        .send({
+          categoryId,
+          name: 'Garage Correction Afi',
+          description: 'Réparation de motos.',
+          phone: '90 12 34 99',
+          whatsapp: '',
+        })
+        .expect(200);
+      expect(await own(id)).toMatchObject({
+        status: 'SUSPENDED',
+        revision: { status: 'PENDING' },
+      });
+      // The correction waits in the queue; the listing is still not public.
+      const queue = (
+        (await get('admin/moderation', moderator).expect(200)).body as {
+          listings: { id: string; status: string; pendingRevision: boolean }[];
+        }
+      ).listings;
+      expect(queue).toContainEqual(
+        expect.objectContaining({
+          id,
+          status: 'SUSPENDED',
+          pendingRevision: true,
+        }),
+      );
+
+      await post(`listings/${id}/revision/approve`, admin).expect(200);
+      const { phone } = await db
+        .selectFrom('establishments')
+        .select('phone')
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+      expect(phone).toBe('+22890123499');
+      expect(await statusOf(id)).toMatchObject({
+        publication_status: 'SUSPENDED',
+      });
+
+      await post(`listings/${id}/reinstate`, admin).expect(200);
+      await get(`listings/${await slugOf(id)}`, null).expect(200);
+    });
+
+    it('lets the professional delete it at once, its waiting change with it', async () => {
+      const id = await listing('PUBLISHED', 'Garage Fin Kossi');
+      const photoId = await photo(id);
+      await post(`listings/${id}/suspend`, admin, { reason }).expect(200);
+      await http()
+        .patch(`/api/v1/pro/listings/${id}`)
+        .set('Cookie', pro.cookie)
+        .set('Origin', origin)
+        .send({
+          categoryId,
+          name: 'Garage Fin Kossi',
+          description: 'Réparation de motos.',
+          phone: '90 12 34 98',
+          whatsapp: '',
+        })
+        .expect(200);
+
+      const deleted = await http()
+        .post(`/api/v1/pro/listings/${id}/deletion`)
+        .set('Cookie', pro.cookie)
+        .set('Origin', origin)
+        .expect(200);
+      expect(deleted.body).toEqual({ listing: null });
+      expect(await statusOf(id)).toMatchObject({
+        publication_status: 'ARCHIVED',
+      });
+      const revisions = await db
+        .selectFrom('establishment_revisions')
+        .select('status')
+        .where('establishment_id', '=', id)
+        .execute();
+      expect(revisions).toEqual([{ status: 'CANCELLED' }]);
+      expect(
+        await db
+          .selectFrom('media')
+          .select('id')
+          .where('id', '=', photoId)
+          .executeTakeFirst(),
+      ).toBeUndefined();
+      expect((await decisionsOf(id)).at(-1)).toMatchObject({
+        action: 'ARCHIVE',
+        from_status: 'SUSPENDED',
+        to_status: 'ARCHIVED',
+      });
+    });
+  });
+
   describe('photo decisions (ADR-019, ADR-039)', () => {
     const photoOf = (id: string) =>
       db

@@ -100,13 +100,16 @@ export default async function OwnListingPage({
   const location = listing.location;
   const editable = listing.status === "DRAFT" || listing.status === "REJECTED";
   const published = listing.status === "PUBLISHED";
+  const suspended = listing.status === "SUSPENDED";
   // A published listing is changed on demand; the change waits for the
-  // administrator (ADR-008), and the editors show it while it waits.
+  // administrator (ADR-008), and the editors show it while it waits. A
+  // suspended one (ADR-071) is corrected the same way, off the site.
+  const live = published || suspended;
   // A request to delete it waits: nothing else can change meanwhile.
   const deletionPending =
     listing.revision?.status === "PENDING" &&
     listing.revision.proposed.deletion === true;
-  const editing = published && !deletionPending && modifier !== undefined;
+  const editing = live && !deletionPending && modifier !== undefined;
   const editors = editable || editing;
   const shown = editing ? withProposed(listing) : listing;
   const editHref = `/pro/fiches/${listing.id}`;
@@ -188,15 +191,39 @@ export default async function OwnListingPage({
         </div>
       </section>
 
-      {published && listing.revision && (
+      {suspended && (
+        <div
+          role="status"
+          className="flex flex-col gap-1 rounded-xl bg-danger-bg px-3 py-2 text-sm text-danger"
+        >
+          <p className="font-semibold">
+            {t(
+              "Votre fiche est suspendue par l'équipe CornerGood. Motif :",
+              "Your listing is suspended by the CornerGood team. Reason:",
+            )}
+          </p>
+          {listing.suspension && (
+            <p className="whitespace-pre-line">{listing.suspension.reason}</p>
+          )}
+          <p>
+            {t(
+              "Le public ne la voit plus. Corrigez ce qui est demandé avec « Modifier ma fiche » : l'équipe vérifiera, puis la remettra en ligne.",
+              "The public no longer sees it. Correct what is asked with “Edit my listing”: the team will check, then put it back online.",
+            )}
+          </p>
+        </div>
+      )}
+
+      {live && listing.revision && (
         <RevisionNotice
           listingId={listing.id}
           revision={listing.revision}
           showApproved={recent(listing.revision.decidedAt)}
+          suspended={suspended}
         />
       )}
 
-      {published && !editing && (
+      {live && !editing && (
         <div className="flex flex-col gap-2">
           {!deletionPending && (
             <Link href={`${editHref}?modifier=1`} className="btn-primary">
@@ -204,20 +231,27 @@ export default async function OwnListingPage({
               {t("Modifier ma fiche", "Edit my listing")}
             </Link>
           )}
-          <Link href={`/fiches/${listing.slug}`} className="btn-secondary">
-            <Icon name="share" size={18} />
-            {t("Voir la page publique", "See the public page")}
-          </Link>
+          {published && (
+            <Link href={`/fiches/${listing.slug}`} className="btn-secondary">
+              <Icon name="share" size={18} />
+              {t("Voir la page publique", "See the public page")}
+            </Link>
+          )}
         </div>
       )}
 
       {editing && (
         <div className="flex flex-col gap-2 rounded-xl bg-cream px-3 py-2 text-sm text-brown">
           <p>
-            {t(
-              "Modifiez ce qui doit changer, puis envoyez. L'équipe CornerGood vérifie avant que ce soit public ; en attendant, votre fiche reste visible telle qu'elle est. Les photos s'ajoutent et se retirent directement, dans la partie Photos.",
-              "Change what needs changing, then send. The CornerGood team checks before it is public; meanwhile, your listing stays visible as it is. Photos are added and removed directly, in the Photos part.",
-            )}
+            {suspended
+              ? t(
+                  "Modifiez ce qui doit être corrigé, puis envoyez. L'équipe CornerGood vérifie, puis remet votre fiche en ligne. Les photos s'ajoutent et se retirent directement, dans la partie Photos.",
+                  "Change what needs correcting, then send. The CornerGood team checks, then puts your listing back online. Photos are added and removed directly, in the Photos part.",
+                )
+              : t(
+                  "Modifiez ce qui doit changer, puis envoyez. L'équipe CornerGood vérifie avant que ce soit public ; en attendant, votre fiche reste visible telle qu'elle est. Les photos s'ajoutent et se retirent directement, dans la partie Photos.",
+                  "Change what needs changing, then send. The CornerGood team checks before it is public; meanwhile, your listing stays visible as it is. Photos are added and removed directly, in the Photos part.",
+                )}
           </p>
           <Link
             href={editHref}
@@ -271,7 +305,7 @@ export default async function OwnListingPage({
             listingId={listing.id}
             initialPhotos={photos}
             editable={editors}
-            published={published}
+            published={live}
             locationType={location?.type ?? null}
           />
         </div>
@@ -324,7 +358,7 @@ export default async function OwnListingPage({
             listingId={listing.id}
             location={shown.location}
             communes={communes}
-            published={published}
+            published={live}
           />
         </div>
       )}
@@ -336,14 +370,14 @@ export default async function OwnListingPage({
               listingId={listing.id}
               catalogue={catalogue}
               initial={shown.services}
-              published={published}
+              published={live}
             />
           </div>
           <div className="card">
             <DetailsForm
               listing={shown}
               categories={categories}
-              published={published}
+              published={live}
             />
           </div>
         </>
@@ -409,10 +443,11 @@ export default async function OwnListingPage({
         </>
       )}
 
-      {(editable || published) && !deletionPending && (
+      {(editable || live) && !deletionPending && (
         <DeleteListing
           listingId={listing.id}
           published={published}
+          suspended={suspended}
           hasPendingChange={listing.revision?.status === "PENDING"}
         />
       )}

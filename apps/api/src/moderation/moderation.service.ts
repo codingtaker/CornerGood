@@ -29,6 +29,8 @@ export interface QueuedListing {
   id: string;
   name: string;
   entityType: EntityType;
+  /** PENDING, or PUBLISHED / SUSPENDED with a photo or a change to check. */
+  status: PublicationStatus;
   category: string;
   commune: string | null;
   locationType: LocationType | null;
@@ -122,6 +124,7 @@ export class ModerationService {
         'establishments.id',
         'establishments.name',
         'establishments.entity_type',
+        'establishments.publication_status',
         'categories.name as category',
         'communes.name as commune',
         'locations.location_type',
@@ -167,13 +170,16 @@ export class ModerationService {
           )
           .as('pending_deletion'),
       ])
-      // Sent for validation, or published with something to check: an image
-      // (its icon) or a change proposed by its professional.
+      // Sent for validation, or published (or suspended) with something to
+      // check: an image or a change proposed by its professional.
       .where((eb) =>
         eb.or([
           eb('establishments.publication_status', '=', 'PENDING'),
           eb.and([
-            eb('establishments.publication_status', '=', 'PUBLISHED'),
+            eb('establishments.publication_status', 'in', [
+              'PUBLISHED',
+              'SUSPENDED',
+            ]),
             eb.or([
               eb.exists(
                 eb
@@ -203,6 +209,7 @@ export class ModerationService {
       id: row.id,
       name: row.name,
       entityType: row.entity_type,
+      status: row.publication_status,
       category: row.category,
       commune: row.commune,
       locationType: row.location_type,
@@ -366,6 +373,83 @@ export class ModerationService {
   }
 
   /**
+   * PUBLISHED → SUSPENDED (ADR-010, ADR-071: administrator only, checked on
+   * the route). The listing leaves search, the map and its public page at
+   * once; its professional reads the reason. A change it proposed keeps
+   * waiting: it may be the correction.
+   */
+  async suspend(
+    actorId: string,
+    id: string,
+    reason: string,
+  ): Promise<ModerationListing> {
+    await this.move(actorId, id, {
+      action: 'SUSPEND',
+      from: 'PUBLISHED',
+      to: 'SUSPENDED',
+      reason,
+      refusal:
+        "Seule une fiche publiée peut être suspendue : celle-ci n'est pas en ligne.",
+    });
+    return this.get(id);
+  }
+
+  /** SUSPENDED → PUBLISHED: back in search, as it was before. */
+  async reinstate(actorId: string, id: string): Promise<ModerationListing> {
+    await this.move(actorId, id, {
+      action: 'REINSTATE',
+      from: 'SUSPENDED',
+      to: 'PUBLISHED',
+      reason: null,
+      refusal: "Cette fiche n'est pas suspendue : rien à remettre en ligne.",
+    });
+    return this.get(id);
+  }
+
+  private async move(
+    actorId: string,
+    id: string,
+    step: {
+      action: 'SUSPEND' | 'REINSTATE';
+      from: PublicationStatus;
+      to: PublicationStatus;
+      reason: string | null;
+      refusal: string;
+    },
+  ): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      const listing = await trx
+        .selectFrom('establishments')
+        .select('publication_status')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!listing) {
+        throw new NotFoundException({ message: 'Fiche introuvable.' });
+      }
+      if (listing.publication_status !== step.from) {
+        throw invalidState(step.refusal);
+      }
+      await trx
+        .updateTable('establishments')
+        .set({ publication_status: step.to })
+        .where('id', '=', id)
+        .execute();
+      await trx
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          actor_id: actorId,
+          action: step.action,
+          from_status: step.from,
+          to_status: step.to,
+          reason: step.reason,
+        })
+        .execute();
+    });
+  }
+
+  /**
    * The change proposed for a published listing becomes its public content
    * (ADR-008, ADR-010: administrator only, checked on the route). Its parts
    * are checked again: the catalogue may have changed since it was proposed.
@@ -412,7 +496,9 @@ export class ModerationService {
         .where('status', '=', 'PENDING')
         .forUpdate()
         .executeTakeFirst();
-      if (!revision || listing.publication_status !== 'PUBLISHED') {
+      // A suspended listing may be corrected this way; it stays suspended.
+      const live = listing.publication_status;
+      if (!revision || (live !== 'PUBLISHED' && live !== 'SUSPENDED')) {
         throw invalidState(
           "Aucune modification n'attend de décision sur cette fiche : elle a été retirée ou déjà décidée.",
         );
@@ -442,8 +528,8 @@ export class ModerationService {
           revision_id: revision.id,
           actor_id: actorId,
           action: reason === null ? 'APPROVE' : 'REJECT',
-          from_status: 'PUBLISHED',
-          to_status: deleted ? 'ARCHIVED' : 'PUBLISHED',
+          from_status: live,
+          to_status: deleted ? 'ARCHIVED' : live,
           reason,
         })
         .execute();
@@ -487,7 +573,8 @@ export class ModerationService {
         throw new NotFoundException({ message: 'Photo introuvable.' });
       if (
         listing.publication_status !== 'PENDING' &&
-        listing.publication_status !== 'PUBLISHED'
+        listing.publication_status !== 'PUBLISHED' &&
+        listing.publication_status !== 'SUSPENDED'
       ) {
         throw invalidState(
           "Cette photo n'est pas envoyée pour validation : sa fiche est en cours de modification.",

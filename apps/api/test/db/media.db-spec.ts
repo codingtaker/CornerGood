@@ -275,7 +275,31 @@ describeWithDatabase('photos of a listing (S4)', () => {
     expect(await filesOf(id)).toHaveLength(6);
   });
 
-  it.each(['PENDING', 'SUSPENDED', 'ARCHIVED'] as const)(
+  it('lets the owner fix the photos of a suspended listing (ADR-071)', async () => {
+    const id = await listing();
+    const first: unknown = (await upload(id).expect(201)).body;
+    await db
+      .updateTable('establishments')
+      .set({
+        publication_status: 'SUSPENDED',
+        published_at: sql<Date>`now()`,
+      })
+      .where('id', '=', id)
+      .execute();
+    // A new photo waits for a moderator, like any other (ADR-019).
+    const added: unknown = (await upload(id).expect(201)).body;
+    expect((added as { photo: { status: string } }).photo.status).toBe(
+      'PENDING',
+    );
+    const photoId = (first as { photo: { id: string } }).photo.id;
+    await http()
+      .delete(`/api/v1/pro/listings/${id}/media/${photoId}`)
+      .set('Cookie', owner.cookie)
+      .expect(204);
+    expect(await photosOf(id)).toHaveLength(1);
+  });
+
+  it.each(['PENDING', 'ARCHIVED'] as const)(
     'changes nothing on a %s listing',
     async (status) => {
       const id = await listing();

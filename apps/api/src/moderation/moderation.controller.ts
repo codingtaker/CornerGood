@@ -75,6 +75,29 @@ export class ModerationController {
     return { listing: await this.moderation.reject(user.id, id, reason) };
   }
 
+  /** A published listing leaves the public side, with a reason (ADR-071). */
+  @Post('listings/:id/suspend')
+  @HttpCode(200)
+  @Roles('ADMIN')
+  async suspend(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const reason = readReason(body);
+    return { listing: await this.moderation.suspend(user.id, id, reason) };
+  }
+
+  @Post('listings/:id/reinstate')
+  @HttpCode(200)
+  @Roles('ADMIN')
+  async reinstate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+  ): Promise<{ listing: ModerationListing }> {
+    return { listing: await this.moderation.reinstate(user.id, id) };
+  }
+
   /** The change proposed for a published listing becomes public (ADR-008). */
   @Post('listings/:id/revision/approve')
   @HttpCode(200)

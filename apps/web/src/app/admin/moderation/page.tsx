@@ -35,6 +35,13 @@ export async function generateMetadata(): Promise<Metadata> {
 const PAGE_SIZE = 15;
 
 function Request({ listing, t }: { listing: QueuedListing; t: Translate }) {
+  if (listing.status === "SUSPENDED")
+    return (
+      <>
+        <Badge tone="danger">{t("Suspendue", "Suspended")}</Badge>{" "}
+        <Request listing={{ ...listing, status: "PUBLISHED" }} t={t} />
+      </>
+    );
   if (listing.pendingDeletion)
     return (
       <Badge tone="danger">
@@ -45,6 +52,8 @@ function Request({ listing, t }: { listing: QueuedListing; t: Translate }) {
     return (
       <Badge tone="warn">{t("Modification proposée", "Change proposed")}</Badge>
     );
+  // A listing already online with only a photo to check is not new.
+  if (listing.status && listing.status !== "PENDING") return null;
   return <Badge tone="accent">{t("Nouvelle fiche", "New listing")}</Badge>;
 }
 

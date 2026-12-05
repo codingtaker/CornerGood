@@ -70,6 +70,8 @@ export interface OwnListing {
   services: ListedService[];
   /** Why the listing was refused, until it is sent again. */
   rejection: { reason: string; at: string } | null;
+  /** Why an administrator suspended it, while it is suspended (ADR-071). */
+  suspension: { reason: string; at: string } | null;
   location: OwnLocation | null;
   /** The last change proposed once published (ADR-008), unless withdrawn. */
   revision: OwnRevision | null;
@@ -200,6 +202,8 @@ export interface QueuedListing {
   id: string;
   name: string;
   entityType: EntityType;
+  /** PENDING, or PUBLISHED / SUSPENDED with a photo or a change to check. */
+  status?: string;
   category: string;
   commune: string | null;
   locationType: LocationType | null;
@@ -242,6 +246,8 @@ export const ACTION_LABELS: Record<string, string> = {
   APPROVE_MEDIA: "Photo validée",
   REJECT_MEDIA: "Photo refusée",
   ARCHIVE: "Archivée",
+  SUSPEND: "Suspendue",
+  REINSTATE: "Remise en ligne",
 };
 export const ACTION_LABELS_EN: Record<string, string> = {
   SUBMIT: "Sent for approval",
@@ -251,6 +257,8 @@ export const ACTION_LABELS_EN: Record<string, string> = {
   APPROVE_MEDIA: "Photo approved",
   REJECT_MEDIA: "Photo refused",
   ARCHIVE: "Archived",
+  SUSPEND: "Suspended",
+  REINSTATE: "Back online",
 };
 
 /** The same actions, about a change of a published listing. */

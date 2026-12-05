@@ -37,6 +37,7 @@ import {
 import { ListingDecision } from "./listing-decision";
 import { PhotoReview } from "./photo-review";
 import { RevisionComparison } from "./revision-comparison";
+import { SuspensionControl } from "./suspension-control";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator((await getUi()).lang);
@@ -63,6 +64,8 @@ const LOG_DOTS: Record<string, string> = {
   APPROVE_MEDIA: "bg-ok",
   REJECT: "bg-danger",
   REJECT_MEDIA: "bg-danger",
+  SUSPEND: "bg-danger",
+  REINSTATE: "bg-ok",
   ARCHIVE: "bg-muted",
 };
 
@@ -126,11 +129,12 @@ export default async function ReviewPage({
   const admin = user.role === "ADMIN";
   const location = listing.location;
   const pending = listing.status === "PENDING";
-  const photosDecidable = pending || listing.status === "PUBLISHED";
+  const suspended = listing.status === "SUSPENDED";
+  // Published or suspended (ADR-071): its changes and photos wait for a decision.
+  const live = listing.status === "PUBLISHED" || suspended;
+  const photosDecidable = pending || live;
   const revision =
-    listing.status === "PUBLISHED" && listing.revision?.status === "PENDING"
-      ? listing.revision
-      : null;
+    live && listing.revision?.status === "PENDING" ? listing.revision : null;
   const pendingPhotos = listing.photos.filter(
     (photo) => photo.status === "PENDING",
   ).length;
@@ -161,8 +165,8 @@ export default async function ReviewPage({
     <Panel title={t("Modifications proposées", "Proposed changes")} tone="warn">
       <p className="text-sm text-muted">
         {t(
-          `Le professionnel a modifié ${changedParts(revision.proposed).join(", ")} le ${formatDate(revision.createdAt, lang)}. La fiche publique reste inchangée jusqu'à la décision.`,
-          `The professional changed ${changedParts(revision.proposed, "en").join(", ")} on ${formatDate(revision.createdAt, lang)}. The public listing stays unchanged until the decision.`,
+          `Le professionnel a modifié ${changedParts(revision.proposed).join(", ")} le ${formatDate(revision.createdAt, lang)}. ${suspended ? "Validées, elles s'appliquent à la fiche, qui reste suspendue jusqu'à sa remise en ligne." : "La fiche publique reste inchangée jusqu'à la décision."}`,
+          `The professional changed ${changedParts(revision.proposed, "en").join(", ")} on ${formatDate(revision.createdAt, lang)}. ${suspended ? "Once approved, they apply to the listing, which stays suspended until it is put back online." : "The public listing stays unchanged until the decision."}`,
         )}
       </p>
       {admin ? (
@@ -191,6 +195,48 @@ export default async function ReviewPage({
         </AdminOnly>
       </Panel>
     )
+  ) : null;
+
+  // The reason of the suspension in force: the latest one in the log.
+  const suspension = suspended
+    ? listing.log.find((entry) => entry.action === "SUSPEND")
+    : undefined;
+  const suspensionPanel = live ? (
+    <Panel
+      title={
+        suspended
+          ? t("Fiche suspendue", "Listing suspended")
+          : t("Suspendre la fiche", "Suspend the listing")
+      }
+      tone={suspended ? "danger" : undefined}
+    >
+      <p className="text-sm text-muted">
+        {suspended
+          ? t(
+              `Suspendue le ${suspension ? formatDate(suspension.at, lang) : "—"} : la fiche n'apparaît plus dans la recherche, sur la carte ni sur sa page publique. Le professionnel lit le motif et peut proposer une correction.`,
+              `Suspended on ${suspension ? formatDate(suspension.at, lang) : "—"}: the listing no longer appears in search, on the map or on its public page. The professional reads the reason and can propose a correction.`,
+            )
+          : t(
+              "Une information fausse ou un abus signalé ? La suspension retire la fiche du site tout de suite, sans la supprimer.",
+              "Wrong information or a reported abuse? Suspending takes the listing off the site at once, without deleting it.",
+            )}
+      </p>
+      {suspension?.reason && (
+        <p className="rounded-lg bg-foreground/5 px-3 py-2 text-sm whitespace-pre-line">
+          {suspension.reason}
+        </p>
+      )}
+      {admin ? (
+        <SuspensionControl listingId={listing.id} suspended={suspended} />
+      ) : (
+        <AdminOnly>
+          {t(
+            "La suspension et la remise en ligne reviennent à l'administrateur.",
+            "Suspending and putting back online are up to the administrator.",
+          )}
+        </AdminOnly>
+      )}
+    </Panel>
   ) : null;
 
   return (
@@ -402,6 +448,7 @@ export default async function ReviewPage({
         {/* On a phone, after the listing; on a computer, on the right. */}
         <aside className="flex flex-col gap-6 lg:sticky lg:top-24">
           {decision}
+          {suspensionPanel}
           <Panel title={t("Historique", "History")}>
             {listing.log.length === 0 ? (
               <p className="text-sm text-muted">

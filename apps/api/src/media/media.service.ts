@@ -32,6 +32,8 @@ const EDITABLE: readonly PublicationStatus[] = [
   'DRAFT',
   'REJECTED',
   'PUBLISHED',
+  // A suspended listing may need a photo removed or replaced (ADR-071).
+  'SUSPENDED',
 ];
 
 export interface OwnPhoto {
