@@ -16,6 +16,7 @@ import { APP_ROLE_GRANTS as GRANTS_0003 } from '../../src/database/migrations/00
 import { APP_ROLE_GRANTS as GRANTS_0004 } from '../../src/database/migrations/0004_auth_throttle';
 import { APP_ROLE_GRANTS as GRANTS_0005 } from '../../src/database/migrations/0005_otp_codes';
 import { APP_ROLE_GRANTS as GRANTS_0007 } from '../../src/database/migrations/0007_public_locations';
+import { APP_ROLE_GRANTS as GRANTS_0014 } from '../../src/database/migrations/0014_account_status_log';
 
 /** Grants of the API role, migration by migration: add each new one here. */
 const APP_ROLE_GRANTS = {
@@ -23,6 +24,7 @@ const APP_ROLE_GRANTS = {
   ...GRANTS_0004,
   ...GRANTS_0005,
   ...GRANTS_0007,
+  ...GRANTS_0014,
 };
 import { seedReferenceData } from '../../src/database/seeder';
 import {
@@ -769,6 +771,62 @@ describeWithDatabase('database schema', () => {
     });
   });
 
+  describe('account log (ADR-078)', () => {
+    it('keeps every line and wants a reason to deactivate', async () => {
+      const [pro, actor] = await Promise.all(
+        ['+22890000081', '+22890000082'].map(
+          async (phone, index) =>
+            (
+              await db
+                .insertInto('users')
+                .values({
+                  full_name: index === 0 ? 'Journal Pro' : 'Journal Modo',
+                  phone,
+                  password_hash: 'x',
+                  role: index === 0 ? 'PROFESSIONAL' : 'MODERATOR',
+                })
+                .returning('id')
+                .executeTakeFirstOrThrow()
+            ).id,
+        ),
+      );
+      await expect(
+        db
+          .insertInto('account_status_log')
+          .values({ user_id: pro, actor_id: actor, action: 'DEACTIVATE' })
+          .execute(),
+      ).rejects.toThrow(/deactivation_has_reason/);
+      const entry = await db
+        .insertInto('account_status_log')
+        .values({
+          user_id: pro,
+          actor_id: actor,
+          action: 'DEACTIVATE',
+          reason: 'Fausses fiches signalées.',
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await expect(
+        db
+          .updateTable('account_status_log')
+          .set({ reason: 'autre' })
+          .where('id', '=', entry.id)
+          .execute(),
+      ).rejects.toThrow(/append-only/);
+      await expect(
+        db
+          .deleteFrom('account_status_log')
+          .where('id', '=', entry.id)
+          .execute(),
+      ).rejects.toThrow(/append-only/);
+      // A reactivation needs no reason.
+      await db
+        .insertInto('account_status_log')
+        .values({ user_id: pro, actor_id: actor, action: 'REACTIVATE' })
+        .execute();
+    });
+  });
+
   describe('accounts (ADR-020)', () => {
     it('rejects a phone number that is not in international format', async () => {
       await expect(
@@ -1185,6 +1243,15 @@ describeWithDatabase('database schema', () => {
         'ALTER TABLE moderation_log DISABLE TRIGGER moderation_log_append_only',
         /must be owner/,
       );
+    });
+
+    it('cannot tamper with the account log either (ADR-078)', async () => {
+      await refused('DELETE FROM account_status_log', /permission denied/);
+      await refused(
+        'UPDATE account_status_log SET reason = NULL',
+        /permission denied/,
+      );
+      await refused('TRUNCATE account_status_log', /permission denied/);
     });
 
     it('cannot change the schema, the territory or the migration history', async () => {

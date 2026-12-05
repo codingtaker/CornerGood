@@ -248,6 +248,18 @@ export interface ModerationLogTable {
   created_at: CreatedAt;
 }
 
+export type AccountStatusAction = 'DEACTIVATE' | 'REACTIVATE';
+
+/** Deactivations and reactivations of accounts, append-only (0014, ADR-078). */
+export interface AccountStatusLogTable {
+  id: Generated<string>;
+  user_id: string;
+  actor_id: string;
+  action: AccountStatusAction;
+  reason: string | null;
+  created_at: CreatedAt;
+}
+
 export interface ReportsTable {
   id: Generated<string>;
   establishment_id: string;
@@ -297,4 +309,5 @@ export interface Database {
   public_locations: PublicLocationsView;
   auth_throttle: AuthThrottleTable;
   otp_codes: OtpCodesTable;
+  account_status_log: AccountStatusLogTable;
 }

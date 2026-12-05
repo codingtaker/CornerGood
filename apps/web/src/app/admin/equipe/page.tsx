@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { displayPhone } from "@/lib/contact-links";
 import { getT } from "@/lib/lang";
 import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
 import { AccessDenied } from "../access-denied";
+import { AdminOnly } from "../admin-only";
 import {
   AdminPage,
   Badge,
@@ -40,18 +40,13 @@ export default async function TeamPage() {
   // A moderator is in the team but does not manage it (the API says 403).
   if (user.role !== "ADMIN") {
     return (
-      <AdminPage>
-        <PageHeading title={t("Équipe", "Team")} />
-        <p className="notice-error" role="alert">
-          {t(
-            "La gestion de l'équipe est réservée à l'administrateur.",
-            "Managing the team is for the administrator only.",
-          )}
-        </p>
-        <Link href="/admin" className="font-semibold text-accent underline">
-          {t("Retour au tableau de bord", "Back to the dashboard")}
-        </Link>
-      </AdminPage>
+      <AdminOnly
+        title={t("Équipe", "Team")}
+        text={t(
+          "La gestion de l'équipe est réservée à l'administrateur.",
+          "Managing the team is for the administrator only.",
+        )}
+      />
     );
   }
 

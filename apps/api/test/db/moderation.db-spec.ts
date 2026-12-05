@@ -1620,6 +1620,155 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('professional accounts (ADR-078)', () => {
+    const person = { phone: '96 78 00 01', password: 'compte à gérer' };
+    let target: Account;
+    let published: string;
+    let pending: string;
+    let draft: string;
+
+    type Summary = {
+      id: string;
+      fullName: string;
+      isActive: boolean;
+      listings: number;
+    };
+    type Detail = Summary & {
+      listingsByStatus: Record<string, number>;
+      history: {
+        action: string;
+        reason: string | null;
+        actor: { name: string };
+      }[];
+    };
+    const accounts = async (query: string) =>
+      (await get(`admin/accounts?${query}`, admin).expect(200)).body as {
+        accounts: Summary[];
+        meta: { total: number };
+      };
+    const detail = async () =>
+      (
+        (await get(`admin/accounts/${target.id}`, admin).expect(200)).body as {
+          account: Detail;
+        }
+      ).account;
+    const signIn = () =>
+      http()
+        .post('/api/v1/auth/login')
+        .set('X-Forwarded-For', '203.0.113.178')
+        .send(person);
+
+    beforeAll(async () => {
+      const registered = await http()
+        .post('/api/v1/auth/register')
+        .set('X-Forwarded-For', '203.0.113.177')
+        .send({ acceptTerms: true, fullName: 'Kodjo Élégant', ...person })
+        .expect(201);
+      target = {
+        id: (registered.body as { user: { id: string } }).user.id,
+        cookie: cookieOf(registered),
+      };
+      published = await listing('PUBLISHED', 'Compte Publiée');
+      pending = await listing('PENDING', 'Compte En Attente');
+      draft = await listing('DRAFT', 'Compte Brouillon');
+      await db
+        .updateTable('establishments')
+        .set({ owner_id: target.id, created_by_id: target.id })
+        .where('id', 'in', [published, pending, draft])
+        .execute();
+    });
+
+    it('lists professional accounts, found by name or number', async () => {
+      const byName = await accounts('q=ELEGANT');
+      expect(byName.accounts).toEqual([
+        expect.objectContaining({
+          id: target.id,
+          fullName: 'Kodjo Élégant',
+          isActive: true,
+          listings: 2, // the draft is not counted
+        }),
+      ]);
+      const byPhone = await accounts('q=7800');
+      expect(byPhone.accounts.map((a) => a.id)).toEqual([target.id]);
+      // Staff accounts are not managed here.
+      expect((await accounts('q=Modo')).meta.total).toBe(0);
+      expect((await accounts('q=elegant&status=inactive')).meta.total).toBe(0);
+      const listings = (
+        await get(`admin/listings?owner=${target.id}`, moderator).expect(200)
+      ).body as { listings: { id: string }[] };
+      expect(listings.listings.map((l) => l.id).sort()).toEqual(
+        [published, pending].sort(),
+      );
+    });
+
+    it('is the administrator’s alone', async () => {
+      await get('admin/accounts', moderator).expect(403);
+      await get('admin/accounts', pro).expect(403);
+      await get('admin/accounts', null).expect(401);
+      await post(`accounts/${target.id}/deactivate`, moderator, {
+        reason: 'Essai',
+      }).expect(403);
+      // A staff account or an unknown id is not a professional account.
+      await get(`admin/accounts/${moderator.id}`, admin).expect(404);
+      await get(`admin/accounts/${randomUUID()}`, admin).expect(404);
+    });
+
+    it('deactivates: no access, published listings suspended, a line kept', async () => {
+      await post(`accounts/${target.id}/deactivate`, admin, {
+        reason: ' ',
+      }).expect(422);
+      const response = await post(`accounts/${target.id}/deactivate`, admin, {
+        reason: 'Fausses fiches signalées par trois visiteurs.',
+      }).expect(200);
+      expect(response.body).toMatchObject({
+        suspendedListings: 1,
+        account: { isActive: false },
+      });
+      // The open session stops at once, and the password no longer opens.
+      await get('auth/me', target).expect(401);
+      await signIn().expect(401);
+
+      expect((await statusOf(published)).publication_status).toBe('SUSPENDED');
+      expect((await statusOf(pending)).publication_status).toBe('PENDING');
+      expect((await statusOf(draft)).publication_status).toBe('DRAFT');
+      expect(await decisionsOf(published)).toEqual([
+        expect.objectContaining({
+          action: 'SUSPEND',
+          from_status: 'PUBLISHED',
+          to_status: 'SUSPENDED',
+          actor_id: admin.id,
+          reason: "Compte du professionnel désactivé par l'administrateur.",
+        }),
+      ]);
+      const account = await detail();
+      expect(account.history).toEqual([
+        expect.objectContaining({
+          action: 'DEACTIVATE',
+          reason: 'Fausses fiches signalées par trois visiteurs.',
+          actor: expect.objectContaining({ name: 'Admin Kodjo' }) as object,
+        }),
+      ]);
+      expect(account.listingsByStatus).toEqual({ SUSPENDED: 1, PENDING: 1 });
+      expect((await accounts('q=elegant&status=inactive')).meta.total).toBe(1);
+      await post(`accounts/${target.id}/deactivate`, admin, {
+        reason: 'Encore',
+      }).expect(409);
+    });
+
+    it('reactivates: access back, listings left suspended', async () => {
+      await post(`accounts/${target.id}/reactivate`, admin).expect(200);
+      await signIn().expect(200);
+      expect((await statusOf(published)).publication_status).toBe('SUSPENDED');
+      const account = await detail();
+      expect(account.isActive).toBe(true);
+      expect(account.history.map((h) => h.action)).toEqual([
+        'REACTIVATE',
+        'DEACTIVATE',
+      ]);
+      await post(`accounts/${target.id}/reactivate`, admin).expect(409);
+    });
+  });
+
   describe('photo decisions (ADR-019, ADR-039)', () => {
     const photoOf = (id: string) =>
       db
