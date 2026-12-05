@@ -8,17 +8,21 @@ import { changedParts, formatDate, type OwnRevision } from "@/lib/listings";
 /**
  * Where the last change of a published listing stands (ADR-008): waiting,
  * with a way to withdraw it; refused, with the reason; or approved. The same
- * for a request to delete it (approved, the listing is gone).
+ * for a request to delete it (approved, the listing is gone). A suspended
+ * listing (ADR-071) is corrected the same way, but stays off the site.
  */
 export function RevisionNotice({
   listingId,
   revision,
   showApproved = true,
+  suspended = false,
 }: {
   listingId: string;
   revision: OwnRevision;
   /** An approval is told for a while, then forgotten. */
   showApproved?: boolean;
+  /** Suspended by an administrator: not public, whatever the decision. */
+  suspended?: boolean;
 }) {
   const router = useRouter();
   const t = useT();
@@ -75,9 +79,18 @@ export function RevisionNotice({
         </p>
         <p>
           {t(
-            "L'équipe CornerGood va vérifier votre demande. En attendant, votre fiche reste visible par le public.",
-            "The CornerGood team will check your request. Meanwhile, your listing stays visible to the public.",
-          )}
+            "L'équipe CornerGood va vérifier votre demande.",
+            "The CornerGood team will check your request.",
+          )}{" "}
+          {suspended
+            ? t(
+                "Votre fiche est suspendue : le public ne la voit pas.",
+                "Your listing is suspended: the public does not see it.",
+              )
+            : t(
+                "En attendant, votre fiche reste visible par le public.",
+                "Meanwhile, your listing stays visible to the public.",
+              )}
         </p>
         <p className="text-xs">
           {t("Demandée le", "Requested on")} {date(revision.createdAt)}
@@ -119,7 +132,9 @@ export function RevisionNotice({
         </p>
         <p className="whitespace-pre-line">{revision.rejectionReason}</p>
         <p>
-          {t("Votre fiche reste publiée.", "Your listing stays published.")}
+          {suspended
+            ? t("Votre fiche reste suspendue.", "Your listing stays suspended.")
+            : t("Votre fiche reste publiée.", "Your listing stays published.")}
         </p>
       </div>
     );
@@ -139,9 +154,18 @@ export function RevisionNotice({
         </p>
         <p>
           {t(
-            `Vous avez modifié ${what}. L'équipe CornerGood va vérifier ; en attendant, le public voit votre fiche telle qu'elle était.`,
-            `You changed ${what}. The CornerGood team will check; meanwhile, the public sees your listing as it was.`,
-          )}
+            `Vous avez modifié ${what}. L'équipe CornerGood va vérifier.`,
+            `You changed ${what}. The CornerGood team will check.`,
+          )}{" "}
+          {suspended
+            ? t(
+                "Votre fiche reste suspendue jusqu'à ce que l'équipe la remette en ligne.",
+                "Your listing stays suspended until the team puts it back online.",
+              )
+            : t(
+                "En attendant, le public voit votre fiche telle qu'elle était.",
+                "Meanwhile, the public sees your listing as it was.",
+              )}
         </p>
         <p className="text-xs">
           {t("Envoyé le", "Sent on")} {date(revision.createdAt)}
@@ -179,10 +203,12 @@ export function RevisionNotice({
         </p>
         <p className="whitespace-pre-line">{revision.rejectionReason}</p>
         <p>
-          {t(
-            "Votre fiche reste publiée telle qu'elle était.",
-            "Your listing stays published as it was.",
-          )}
+          {suspended
+            ? t("Votre fiche reste suspendue.", "Your listing stays suspended.")
+            : t(
+                "Votre fiche reste publiée telle qu'elle était.",
+                "Your listing stays published as it was.",
+              )}
         </p>
       </div>
     );

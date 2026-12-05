@@ -122,6 +122,8 @@ export interface OwnListing extends ListingSummary {
   services: ListedService[];
   /** Why the listing was refused, until it is sent again (UC20). */
   rejection: { reason: string; at: Date } | null;
+  /** Why an administrator suspended it, while it is suspended (ADR-071). */
+  suspension: { reason: string; at: Date } | null;
   location: OwnLocation | null;
   /**
    * Its last change sent while published (ADR-008): waiting, approved or
@@ -258,6 +260,14 @@ async function logReopening(
 }
 
 /** Drafts and refused listings change directly; published ones by revision. */
+/**
+ * Published, or suspended by an administrator (ADR-071): its changes wait for
+ * a decision (ADR-008) instead of being written at once.
+ */
+function isLive(status: PublicationStatus): boolean {
+  return status === 'PUBLISHED' || status === 'SUSPENDED';
+}
+
 function assertEditable(status: PublicationStatus): void {
   if (status !== 'DRAFT' && status !== 'REJECTED') {
     throw new ConflictException({
@@ -420,7 +430,7 @@ export class ListingsService {
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
       await this.checkCategory(trx, input.categoryId, listing.entityType);
-      if (listing.status === 'PUBLISHED') {
+      if (isLive(listing.status)) {
         await this.propose(trx, userId, id, listing, { details: input });
         return;
       }
@@ -484,7 +494,7 @@ export class ListingsService {
     trx: Transaction<Database>,
     userId: string,
     id: string,
-    listing: { categoryId: string },
+    listing: { categoryId: string; status: PublicationStatus },
     part: ProposedChanges,
   ): Promise<void> {
     const pending = await trx
@@ -537,15 +547,16 @@ export class ListingsService {
         revision_id: revision.id,
         actor_id: userId,
         action: 'SUBMIT',
-        from_status: 'PUBLISHED',
-        to_status: 'PUBLISHED',
+        from_status: listing.status,
+        to_status: listing.status,
       })
       .execute();
   }
 
   /**
    * Deletes one's own listing. A draft or a refused listing was never seen
-   * by the public: it goes at once. A published one is deleted only once the
+   * by the public: it goes at once, and so does one suspended by an
+   * administrator (ADR-071), no longer public. A published one is deleted only once the
    * administrator agrees (ADR-010): the request waits like a change, in its
    * place if one waited, and the listing stays public meanwhile. Returns
    * null when the listing is gone.
@@ -557,7 +568,18 @@ export class ListingsService {
     let gone: string[] | null = null;
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
-      if (listing.status === 'DRAFT' || listing.status === 'REJECTED') {
+      if (
+        listing.status === 'DRAFT' ||
+        listing.status === 'REJECTED' ||
+        listing.status === 'SUSPENDED'
+      ) {
+        // A change waiting on a suspended listing goes with it.
+        await trx
+          .updateTable('establishment_revisions')
+          .set({ status: 'CANCELLED', decided_at: sql<Date>`now()` })
+          .where('establishment_id', '=', id)
+          .where('status', '=', 'PENDING')
+          .execute();
         gone = await this.archiveListing(trx, id);
         await trx
           .insertInto('moderation_log')
@@ -764,7 +786,7 @@ export class ListingsService {
   ): Promise<OwnListing> {
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
-      if (listing.status === 'PUBLISHED') {
+      if (isLive(listing.status)) {
         await this.propose(trx, userId, id, listing, { services });
         return;
       }
@@ -797,7 +819,7 @@ export class ListingsService {
     await this.checkLocation(location);
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
-      if (listing.status === 'PUBLISHED') {
+      if (isLive(listing.status)) {
         await this.propose(trx, userId, id, listing, { location });
         return;
       }
@@ -1156,6 +1178,17 @@ export class ListingsService {
       .orderBy('created_at', 'desc')
       .limit(1)
       .executeTakeFirst();
+    const suspension =
+      listing.publication_status === 'SUSPENDED'
+        ? await this.db
+            .selectFrom('moderation_log')
+            .select(['reason', 'created_at'])
+            .where('establishment_id', '=', id)
+            .where('action', '=', 'SUSPEND')
+            .orderBy('created_at', 'desc')
+            .limit(1)
+            .executeTakeFirst()
+        : undefined;
 
     return {
       id: listing.id,
@@ -1183,6 +1216,9 @@ export class ListingsService {
         lastDecision?.action === 'REJECT' && lastDecision.reason
           ? { reason: lastDecision.reason, at: lastDecision.created_at }
           : null,
+      suspension: suspension?.reason
+        ? { reason: suspension.reason, at: suspension.created_at }
+        : null,
       location: location
         ? {
             type: location.location_type,

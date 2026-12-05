@@ -7,16 +7,20 @@ import { useT } from "@/components/lang-provider";
 
 /**
  * "Supprimer cette fiche", with a plain confirmation first. A draft or a
- * refused listing goes at once; a published one waits for the
- * administrator's agreement and stays public meanwhile.
+ * refused listing goes at once, and so does a suspended one (ADR-071); a
+ * published one waits for the administrator's agreement and stays public
+ * meanwhile.
  */
 export function DeleteListing({
   listingId,
   published,
+  suspended = false,
   hasPendingChange = false,
 }: {
   listingId: string;
   published: boolean;
+  /** Off the site already: it goes at once, like a draft. */
+  suspended?: boolean;
   /** Changes waiting for validation, which the request replaces. */
   hasPendingChange?: boolean;
 }) {
@@ -112,10 +116,15 @@ export function DeleteListing({
         </>
       ) : (
         <p>
-          {t(
-            "La fiche et ses photos seront supprimées définitivement. Personne ne l'a encore vue.",
-            "The listing and its photos will be deleted for good. Nobody has seen it yet.",
-          )}
+          {suspended
+            ? t(
+                "La fiche et ses photos seront supprimées définitivement.",
+                "The listing and its photos will be deleted for good.",
+              )
+            : t(
+                "La fiche et ses photos seront supprimées définitivement. Personne ne l'a encore vue.",
+                "The listing and its photos will be deleted for good. Nobody has seen it yet.",
+              )}
         </p>
       )}
       {error && (
