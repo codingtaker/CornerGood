@@ -94,6 +94,21 @@ export default async function AdminPage() {
           "Ce qui attend l'équipe aujourd'hui.",
           "What awaits the team today.",
         )}
+        actions={
+          // Assisted creation (ADR-012): the administrator's alone.
+          user.role === "ADMIN" && (
+            <Link
+              href="/pro/fiches/nouvelle?pour=acteur"
+              className="btn-primary"
+            >
+              <Icon name="store" size={18} />
+              {t(
+                "Créer une fiche pour un acteur sans compte",
+                "Create a listing for an actor without an account",
+              )}
+            </Link>
+          )
+        }
       />
 
       {!overview && (

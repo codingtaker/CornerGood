@@ -106,6 +106,11 @@ export default async function ProPage({
                     </span>
                     <span className="flex min-w-0 items-center gap-2">
                       <StatusBadge status={listing.status} lang={ui.lang} />
+                      {listing.assisted && (
+                        <span className="shrink-0 rounded-full bg-foreground/5 px-2 py-0.5 text-xs font-medium">
+                          {t("Sans compte", "No account")}
+                        </span>
+                      )}
                       <span className="truncate text-sm text-muted">
                         {categoryName(ui, listing.category)}
                       </span>

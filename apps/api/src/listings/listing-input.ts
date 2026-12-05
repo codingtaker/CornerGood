@@ -73,6 +73,11 @@ export interface ListingDetailsInput {
 export interface DraftListingInput extends ListingDetailsInput {
   entityType: EntityType;
   location: DraftLocationInput;
+  /**
+   * For an actor without an account (ADR-012), with their consent: the
+   * administrator's choice alone, checked on the route.
+   */
+  assisted: boolean;
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -279,11 +284,19 @@ export function readDraftListing(body: unknown): DraftListingInput {
 
   const location = readLocation(raw.location, problems);
 
+  // Published without an account only with the actor's consent (ADR-012).
+  const assisted = raw.forActorWithoutAccount === true;
+  if (assisted && raw.actorConsent !== true) {
+    problems.actorConsent =
+      "Cochez l'accord de l'acteur : sans lui, sa fiche ne peut pas être publiée.";
+  }
+
   if (Object.keys(problems).length > 0) throw new InvalidInputError(problems);
   return {
     entityType: entityType as EntityType,
     ...details,
     location,
+    assisted,
   };
 }
 

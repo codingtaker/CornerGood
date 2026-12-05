@@ -1026,6 +1026,173 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('creating a listing for an actor without an account (ADR-012)', () => {
+    let point: { lat: number; lng: number };
+    beforeAll(async () => {
+      const { rows } = await sql<{ lat: number; lng: number }>`
+        SELECT ST_Y(p) AS lat, ST_X(p) AS lng FROM (
+          SELECT ST_PointOnSurface(boundary::geometry) AS p
+          FROM communes WHERE slug = 'golfe-1'
+        ) AS inside
+      `.execute(db);
+      point = rows[0];
+    });
+    const body = (name: string, extra: object = {}) => ({
+      entityType: 'BUSINESS',
+      categoryId,
+      name,
+      description: 'Couture sur mesure, retouches.',
+      phone: '90 44 55 66',
+      whatsapp: '',
+      location: {
+        type: 'FIXED',
+        communeId,
+        point,
+        source: 'DEVICE_GPS',
+        accuracyM: 12,
+        capturedAt: new Date().toISOString(),
+      },
+      forActorWithoutAccount: true,
+      actorConsent: true,
+      ...extra,
+    });
+    const create = (as: Account, payload: object) =>
+      http()
+        .post('/api/v1/pro/listings')
+        .set('Cookie', as.cookie)
+        .set('Origin', origin)
+        .send(payload);
+    type Created = {
+      listing: {
+        id: string;
+        status: string;
+        assisted: boolean;
+        teamEdit: unknown;
+      };
+    };
+    const rowOf = (id: string) =>
+      db
+        .selectFrom('establishments')
+        .select(['owner_id', 'created_by_id', 'publication_status'])
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+
+    it('lets the administrator create it with the actor’s consent, complete it and publish it through the queue', async () => {
+      const { body: created } = (await create(
+        admin,
+        body('Couture Mama Ablavi'),
+      ).expect(201)) as { body: Created };
+      const { id } = created.listing;
+      expect(created.listing).toMatchObject({
+        status: 'DRAFT',
+        assisted: true,
+        teamEdit: null,
+      });
+      expect(await rowOf(id)).toEqual({
+        owner_id: null,
+        created_by_id: admin.id,
+        publication_status: 'DRAFT',
+      });
+      // The consent is in the log, with who collected it.
+      const consent = await db
+        .selectFrom('moderation_log')
+        .select(['action', 'from_status', 'to_status', 'reason', 'actor_id'])
+        .where('establishment_id', '=', id)
+        .execute();
+      expect(consent).toEqual([
+        {
+          action: 'EDIT',
+          from_status: null,
+          to_status: 'DRAFT',
+          reason: expect.stringContaining('acteur sans compte') as string,
+          actor_id: admin.id,
+        },
+      ]);
+
+      // In the administrator's pro space, worked on like their own.
+      const mine = (
+        (await get('pro/listings', admin).expect(200)).body as {
+          listings: { id: string; assisted: boolean }[];
+        }
+      ).listings;
+      expect(mine).toContainEqual(
+        expect.objectContaining({ id, assisted: true }),
+      );
+      await http()
+        .patch(`/api/v1/pro/listings/${id}`)
+        .set('Cookie', admin.cookie)
+        .send({
+          name: 'Couture Mama Ablavi',
+          categoryId,
+          description: 'Couture sur mesure, retouches et uniformes scolaires.',
+          phone: '90 44 55 66',
+          whatsapp: '90 44 55 67',
+        })
+        .expect(200);
+      await get(`pro/listings/${id}/media`, admin).expect(200);
+      await http()
+        .post(`/api/v1/pro/listings/${id}/submit`)
+        .set('Cookie', admin.cookie)
+        .expect(200);
+      expect(await rowOf(id)).toMatchObject({ publication_status: 'PENDING' });
+
+      // Then decided like any other.
+      const review = (
+        (await get(`admin/listings/${id}`, moderator).expect(200)).body as {
+          listing: { owner: unknown; assisted: boolean };
+        }
+      ).listing;
+      expect(review).toMatchObject({ owner: null, assisted: true });
+      await post(`listings/${id}/approve`, admin).expect(200);
+      expect(await rowOf(id)).toMatchObject({
+        owner_id: null,
+        publication_status: 'PUBLISHED',
+      });
+    });
+
+    it('is the administrator’s alone, needs the consent, and stays out of other accounts', async () => {
+      const before = await db
+        .selectFrom('establishments')
+        .select((eb) => eb.fn.countAll<string>().as('n'))
+        .executeTakeFirstOrThrow();
+      await create(pro, body('Couture Pro')).expect(403);
+      await create(moderator, body('Couture Modo')).expect(403);
+      const missing = await create(
+        admin,
+        body('Couture Sans Accord', { actorConsent: false }),
+      ).expect(400);
+      expect(
+        (missing.body as { fields: Record<string, string> }).fields,
+      ).toHaveProperty('actorConsent');
+      const after = await db
+        .selectFrom('establishments')
+        .select((eb) => eb.fn.countAll<string>().as('n'))
+        .executeTakeFirstOrThrow();
+      expect(after.n).toBe(before.n);
+
+      // A professional's own listing is unchanged by the flags' absence.
+      const { body: own } = (await create(admin, {
+        ...body('Fiche De L’Administrateur'),
+        forActorWithoutAccount: undefined,
+        actorConsent: undefined,
+      }).expect(201)) as { body: Created };
+      expect(own.listing.assisted).toBe(false);
+      expect(await rowOf(own.listing.id)).toMatchObject({ owner_id: admin.id });
+
+      // Nobody else works on an assisted listing from their pro space.
+      const { body: assisted } = (await create(
+        admin,
+        body('Couture Hors De Portée'),
+      ).expect(201)) as { body: Created };
+      await get(`pro/listings/${assisted.listing.id}`, pro).expect(404);
+      await get(`pro/listings/${assisted.listing.id}`, moderator).expect(404);
+      await http()
+        .post(`/api/v1/pro/listings/${assisted.listing.id}/submit`)
+        .set('Cookie', pro.cookie)
+        .expect(404);
+    });
+  });
+
   describe('correcting a published listing (ADR-010, ADR-073)', () => {
     const note = 'Numéro corrigé après un signalement.';
     const details = (name: string, phone = '90 11 22 33') => ({

@@ -47,8 +47,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** The creation of an assisted listing, with the actor's consent (ADR-012). */
+function isAssistedCreation(entry: LogEntry): boolean {
+  return entry.action === "EDIT" && entry.fromStatus === null;
+}
+
 function logLabel(entry: LogEntry, lang: Lang): string {
   const en = lang === "en";
+  if (isAssistedCreation(entry)) {
+    return en
+      ? "Created for an actor without an account, with their consent"
+      : "Créée pour un acteur sans compte, avec son accord";
+  }
   return (
     (entry.deletion
       ? (en ? DELETION_ACTION_LABELS_EN : DELETION_ACTION_LABELS)[entry.action]
@@ -270,6 +280,9 @@ export default async function ReviewPage({
                 {t("Suppression demandée", "Deletion requested")}
               </Badge>
             )}
+            {listing.assisted && (
+              <Badge tone="neutral">{t("Sans compte", "No account")}</Badge>
+            )}
             {revision && !revision.proposed.deletion && (
               <Badge tone="warn">
                 {t("Modification proposée", "Change proposed")}
@@ -382,6 +395,13 @@ export default async function ReviewPage({
                         </span>
                       )}
                     </>
+                  ) : listing.assisted ? (
+                    <span className="text-muted">
+                      {t(
+                        "Sans compte : créée par l'administrateur",
+                        "No account: created by the administrator",
+                      )}
+                    </span>
                   ) : (
                     <span className="text-muted">
                       {t("Compte supprimé", "Account deleted")}
@@ -506,7 +526,7 @@ export default async function ReviewPage({
                       <span className="text-muted">
                         {formatDate(entry.at, lang)} · {entry.actor.name}
                       </span>
-                      {entry.reason && (
+                      {entry.reason && !isAssistedCreation(entry) && (
                         <span className="mt-1 rounded-lg bg-foreground/5 px-2 py-1 whitespace-pre-line">
                           {entry.reason}
                         </span>

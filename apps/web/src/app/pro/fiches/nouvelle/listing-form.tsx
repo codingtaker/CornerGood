@@ -16,6 +16,13 @@ import { PositionCapture, type LocatedPosition } from "./position-capture";
 interface ListingFormProps {
   communes: Commune[];
   categories: Category[];
+  /**
+   * The administrator may create it for an actor without an account
+   * (ADR-012), with their consent; the API checks the role again.
+   */
+  canAssist?: boolean;
+  /** Opened from the back-office: for an actor without an account at first. */
+  forActor?: boolean;
 }
 
 const CHOICES: {
@@ -68,9 +75,15 @@ const field = "field";
  * "Je suis devant mon activité" for a fixed place, then what it is. It saves
  * a draft; publishing comes later, after moderation.
  */
-export function ListingForm({ communes, categories }: ListingFormProps) {
+export function ListingForm({
+  communes,
+  categories,
+  canAssist = false,
+  forActor: initialForActor = false,
+}: ListingFormProps) {
   const router = useRouter();
   const t = useT();
+  const [forActor, setForActor] = useState(canAssist && initialForActor);
   const [locationType, setLocationType] = useState<LocationType | null>(null);
   const [position, setPosition] = useState<LocatedPosition | null>(null);
   const [communeId, setCommuneId] = useState("");
@@ -142,6 +155,12 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
             addressHint: text("addressHint"),
             servedCommuneIds: locationType === "MOBILE" ? served : [],
           },
+          ...(forActor
+            ? {
+                forActorWithoutAccount: true,
+                actorConsent: data.get("actorConsent") === "on",
+              }
+            : {}),
         }),
       });
       const body = (await response.json().catch(() => ({}))) as {
@@ -232,6 +251,12 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
           {t("Changer", "Change")}
         </button>
       </div>
+
+      {canAssist && (
+        <ForWhom forActor={forActor} onChange={setForActor}>
+          {error("actorConsent")}
+        </ForWhom>
+      )}
 
       <Step number={1} title={t("Emplacement", "Location")}>
         {locationType !== "MOBILE" && (
@@ -432,6 +457,88 @@ export function ListingForm({ communes, categories }: ListingFormProps) {
         )}
       </p>
     </form>
+  );
+}
+
+/**
+ * For the administrator: their own listing, or one for an actor without an
+ * account, whose consent is required (ADR-012).
+ */
+function ForWhom({
+  forActor,
+  onChange,
+  children,
+}: {
+  forActor: boolean;
+  onChange: (forActor: boolean) => void;
+  /** The consent's error, if any. */
+  children: ReactNode;
+}) {
+  const t = useT();
+  const options: { value: boolean; title: string; text: string }[] = [
+    {
+      value: false,
+      title: t("Pour moi", "For me"),
+      text: t("Ma propre activité", "My own activity"),
+    },
+    {
+      value: true,
+      title: t("Pour un acteur sans compte", "For an actor without an account"),
+      text: t("Création assistée", "Assisted creation"),
+    },
+  ];
+  return (
+    <section className="card flex flex-col gap-3">
+      <fieldset>
+        <legend className="mb-2 font-semibold">
+          {t("Pour qui est cette fiche ?", "Who is this listing for?")}
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          {options.map((option) => (
+            <label
+              key={String(option.value)}
+              className="flex cursor-pointer flex-col rounded-xl border border-line px-3 py-2 has-checked:border-accent has-checked:bg-cream has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            >
+              <input
+                type="radio"
+                name="forWhom"
+                className="sr-only"
+                checked={forActor === option.value}
+                onChange={() => onChange(option.value)}
+              />
+              <span className="text-sm font-medium text-brown">
+                {option.title}
+              </span>
+              <span className="text-xs text-muted">{option.text}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {forActor && (
+        <div className="flex flex-col gap-1">
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="actorConsent"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
+            />
+            <span>
+              {t(
+                "L'acteur a accepté que ses informations (nom, téléphone, lieu, photos) soient publiées sur CornerGood.",
+                "The actor agreed that their details (name, phone, place, photos) be published on CornerGood.",
+              )}
+            </span>
+          </label>
+          {children}
+          <p className="text-xs text-muted">
+            {t(
+              "La fiche reste dans votre espace pro : vous la complétez, puis l'envoyez pour validation comme les vôtres.",
+              "The listing stays in your pro space: you complete it, then send it for approval like your own.",
+            )}
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
 
