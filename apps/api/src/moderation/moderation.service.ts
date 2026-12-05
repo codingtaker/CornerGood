@@ -394,6 +394,27 @@ export class ModerationService {
     return this.get(id);
   }
 
+  /**
+   * PENDING → DRAFT (ADR-010, ADR-072: moderator or administrator). The
+   * listing goes back to its professional with what to correct; corrected,
+   * it is sent again. Lighter than a refusal: nothing is wrong for good.
+   */
+  async requestChanges(
+    actorId: string,
+    id: string,
+    reason: string,
+  ): Promise<ModerationListing> {
+    await this.move(actorId, id, {
+      action: 'REQUEST_CHANGES',
+      from: 'PENDING',
+      to: 'DRAFT',
+      reason,
+      refusal:
+        "Cette fiche n'est plus en attente de validation : une décision a déjà été prise.",
+    });
+    return this.get(id);
+  }
+
   /** SUSPENDED → PUBLISHED: back in search, as it was before. */
   async reinstate(actorId: string, id: string): Promise<ModerationListing> {
     await this.move(actorId, id, {
@@ -410,7 +431,7 @@ export class ModerationService {
     actorId: string,
     id: string,
     step: {
-      action: 'SUSPEND' | 'REINSTATE';
+      action: 'SUSPEND' | 'REINSTATE' | 'REQUEST_CHANGES';
       from: PublicationStatus;
       to: PublicationStatus;
       reason: string | null;

@@ -36,6 +36,7 @@ import {
 } from "../../admin-ui";
 import { ListingDecision } from "./listing-decision";
 import { PhotoReview } from "./photo-review";
+import { RequestChanges } from "./request-changes";
 import { RevisionComparison } from "./revision-comparison";
 import { SuspensionControl } from "./suspension-control";
 
@@ -64,6 +65,7 @@ const LOG_DOTS: Record<string, string> = {
   APPROVE_MEDIA: "bg-ok",
   REJECT: "bg-danger",
   REJECT_MEDIA: "bg-danger",
+  REQUEST_CHANGES: "bg-warn",
   SUSPEND: "bg-danger",
   REINSTATE: "bg-ok",
   ARCHIVE: "bg-muted",
@@ -181,20 +183,34 @@ export default async function ReviewPage({
       )}
     </Panel>
   ) : pending ? (
-    admin ? (
-      <Panel title={t("Décision", "Decision")} tone="warn">
+    <Panel title={t("Décision", "Decision")} tone={admin ? "warn" : undefined}>
+      {admin ? (
         <ListingDecision listingId={listing.id} />
-      </Panel>
-    ) : (
-      <Panel title={t("Décision", "Decision")}>
+      ) : (
         <AdminOnly>
           {t(
-            "Vous pouvez vérifier les photos. La publication ou le refus de la fiche revient à l'administrateur.",
-            "You can check the photos. Publishing or refusing the listing is up to the administrator.",
+            "Vous pouvez vérifier les photos et demander des corrections. La publication ou le refus de la fiche revient à l'administrateur.",
+            "You can check the photos and ask for corrections. Publishing or refusing the listing is up to the administrator.",
           )}
         </AdminOnly>
-      </Panel>
-    )
+      )}
+      {/* Lighter than a refusal, and the moderator's own decision (ADR-072). */}
+      <div
+        className="flex items-center gap-3 text-xs text-muted"
+        aria-hidden="true"
+      >
+        <span className="h-px flex-1 bg-line" />
+        {t("ou", "or")}
+        <span className="h-px flex-1 bg-line" />
+      </div>
+      <p className="text-sm text-muted">
+        {t(
+          "Il manque peu de chose ? Renvoyez la fiche au professionnel avec ce qu'il faut corriger : elle redevient un brouillon qu'il renverra.",
+          "Only a little is missing? Send the listing back to the professional with what to correct: it becomes a draft again, which they will send back.",
+        )}
+      </p>
+      <RequestChanges listingId={listing.id} />
+    </Panel>
   ) : null;
 
   // The reason of the suspension in force: the latest one in the log.

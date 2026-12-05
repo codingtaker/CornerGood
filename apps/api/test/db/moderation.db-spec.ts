@@ -920,6 +920,112 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('asking for corrections (ADR-010, ADR-072)', () => {
+    const asked = 'Ajoutez une photo de votre atelier et vos horaires.';
+    type Own = {
+      listing: {
+        status: string;
+        changeRequest: { reason: string } | null;
+        rejection: unknown;
+      };
+    };
+    const own = async (id: string) =>
+      ((await get(`pro/listings/${id}`, pro).expect(200)).body as Own).listing;
+    const queuedIds = async () =>
+      (
+        (await get('admin/moderation', moderator).expect(200)).body as {
+          listings: { id: string }[];
+        }
+      ).listings.map((item) => item.id);
+
+    it('lets a moderator send a listing back to its professional, who corrects and sends it again', async () => {
+      const id = await listing('PENDING', 'Atelier À Corriger');
+      expect(await queuedIds()).toContain(id);
+
+      const { body } = (await post(
+        `listings/${id}/request-changes`,
+        moderator,
+        { reason: `  ${asked}  ` },
+      ).expect(200)) as { body: { listing: { status: string } } };
+      expect(body.listing.status).toBe('DRAFT');
+      expect(await statusOf(id)).toMatchObject({ publication_status: 'DRAFT' });
+      expect(await decisionsOf(id)).toEqual([
+        expect.objectContaining({
+          action: 'REQUEST_CHANGES',
+          from_status: 'PENDING',
+          to_status: 'DRAFT',
+          reason: asked,
+          actor_id: moderator.id,
+        }),
+      ]);
+      expect(await queuedIds()).not.toContain(id);
+
+      // The professional reads what to correct, as a request, not a refusal.
+      expect(await own(id)).toMatchObject({
+        status: 'DRAFT',
+        changeRequest: { reason: asked },
+        rejection: null,
+      });
+      await http()
+        .patch(`/api/v1/pro/listings/${id}`)
+        .set('Cookie', pro.cookie)
+        .send({
+          name: 'Atelier À Corriger',
+          categoryId,
+          description: 'Réparation de téléphones, ouvert du lundi au samedi.',
+          phone: '90 00 00 01',
+          whatsapp: '',
+        })
+        .expect(200);
+      expect(await own(id)).toMatchObject({ changeRequest: { reason: asked } });
+      await http()
+        .post(`/api/v1/pro/listings/${id}/submit`)
+        .set('Cookie', pro.cookie)
+        .expect(200);
+      expect(await own(id)).toMatchObject({
+        status: 'PENDING',
+        changeRequest: null,
+      });
+      expect(await queuedIds()).toContain(id);
+    });
+
+    it('is open to the administrator too, needs a reason, and only fits a listing under review', async () => {
+      const id = await listing('PENDING', 'Atelier Règles Corrections');
+      await post(`listings/${id}/request-changes`, pro, {
+        reason: asked,
+      }).expect(403);
+      await post(`listings/${id}/request-changes`, null, {
+        reason: asked,
+      }).expect(401);
+      const missing = await post(`listings/${id}/request-changes`, moderator, {
+        reason: '',
+      }).expect(422);
+      expect((missing.body as { code: string }).code).toBe('REASON_REQUIRED');
+      expect(await statusOf(id)).toMatchObject({
+        publication_status: 'PENDING',
+      });
+      expect(await decisionsOf(id)).toEqual([]);
+
+      await post(`listings/${id}/request-changes`, admin, {
+        reason: asked,
+      }).expect(200);
+      // Already back with its professional: a second decision fails cleanly.
+      const late = await post(`listings/${id}/request-changes`, moderator, {
+        reason: asked,
+      }).expect(409);
+      expect((late.body as { code: string }).code).toBe('INVALID_STATE');
+      await post(`listings/${id}/approve`, admin).expect(409);
+
+      const published = await listing('PUBLISHED', 'Atelier Déjà Publié');
+      await post(`listings/${published}/request-changes`, moderator, {
+        reason: asked,
+      }).expect(409);
+      await post(`listings/${randomUUID()}/request-changes`, moderator, {
+        reason: asked,
+      }).expect(404);
+    });
+  });
+
   describe('suspending a published listing (ADR-010, ADR-071)', () => {
     const slugOf = async (id: string) =>
       (

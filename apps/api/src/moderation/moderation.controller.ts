@@ -30,7 +30,7 @@ const Uuid = () => new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 /*
  * Back-office (S4). Every route needs a session and the MODERATOR or ADMIN
  * role; approving or rejecting a listing is the administrator's alone
- * (ADR-010). A method's @Roles replaces the class one.
+ * (ADR-010), asking for corrections is the moderator's too. A method's @Roles replaces the class one.
  */
 @Controller('admin')
 @UseGuards(SessionGuard, RolesGuard)
@@ -73,6 +73,23 @@ export class ModerationController {
   ): Promise<{ listing: ModerationListing }> {
     const reason = readReason(body);
     return { listing: await this.moderation.reject(user.id, id, reason) };
+  }
+
+  /**
+   * Sends a listing under review back to its professional, with what to
+   * correct (ADR-072). The moderator's own decision: the class roles apply.
+   */
+  @Post('listings/:id/request-changes')
+  @HttpCode(200)
+  async requestChanges(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const reason = readReason(body);
+    return {
+      listing: await this.moderation.requestChanges(user.id, id, reason),
+    };
   }
 
   /** A published listing leaves the public side, with a reason (ADR-071). */
