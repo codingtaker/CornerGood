@@ -271,6 +271,27 @@ export default async function OwnListingPage({
         </p>
       )}
 
+      {listing.changeRequest && (
+        <div
+          role="status"
+          className="flex flex-col gap-1 rounded-xl bg-warn-bg px-3 py-2 text-sm text-warn"
+        >
+          <p className="font-semibold">
+            {t(
+              "L'équipe CornerGood vous demande quelques corrections :",
+              "The CornerGood team asks you for a few corrections:",
+            )}
+          </p>
+          <p className="whitespace-pre-line">{listing.changeRequest.reason}</p>
+          <p>
+            {t(
+              "Corrigez la fiche ci-dessous, puis renvoyez-la pour validation.",
+              "Correct the listing below, then send it again for approval.",
+            )}
+          </p>
+        </div>
+      )}
+
       {listing.rejection && (
         <div
           role="status"

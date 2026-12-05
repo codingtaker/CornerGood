@@ -70,6 +70,8 @@ export interface OwnListing {
   services: ListedService[];
   /** Why the listing was refused, until it is sent again. */
   rejection: { reason: string; at: string } | null;
+  /** What the team asked to correct, until it is sent again (ADR-072). */
+  changeRequest: { reason: string; at: string } | null;
   /** Why an administrator suspended it, while it is suspended (ADR-071). */
   suspension: { reason: string; at: string } | null;
   location: OwnLocation | null;
@@ -248,6 +250,7 @@ export const ACTION_LABELS: Record<string, string> = {
   ARCHIVE: "Archivée",
   SUSPEND: "Suspendue",
   REINSTATE: "Remise en ligne",
+  REQUEST_CHANGES: "Corrections demandées",
 };
 export const ACTION_LABELS_EN: Record<string, string> = {
   SUBMIT: "Sent for approval",
@@ -259,6 +262,7 @@ export const ACTION_LABELS_EN: Record<string, string> = {
   ARCHIVE: "Archived",
   SUSPEND: "Suspended",
   REINSTATE: "Back online",
+  REQUEST_CHANGES: "Corrections requested",
 };
 
 /** The same actions, about a change of a published listing. */

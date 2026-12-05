@@ -122,6 +122,11 @@ export interface OwnListing extends ListingSummary {
   services: ListedService[];
   /** Why the listing was refused, until it is sent again (UC20). */
   rejection: { reason: string; at: Date } | null;
+  /**
+   * What the team asked to correct, until it is sent again (ADR-072): the
+   * listing is a draft again.
+   */
+  changeRequest: { reason: string; at: Date } | null;
   /** Why an administrator suspended it, while it is suspended (ADR-071). */
   suspension: { reason: string; at: Date } | null;
   location: OwnLocation | null;
@@ -1167,12 +1172,12 @@ export class ListingsService {
           .execute()
       : [];
 
-    // The last refusal, unless the listing was sent again since.
+    // The last refusal or request for corrections, unless sent again since.
     const lastDecision = await this.db
       .selectFrom('moderation_log')
       .select(['action', 'reason', 'created_at'])
       .where('establishment_id', '=', id)
-      .where('action', 'in', ['REJECT', 'SUBMIT'])
+      .where('action', 'in', ['REJECT', 'REQUEST_CHANGES', 'SUBMIT'])
       // A refused change of a published listing is told by its revision.
       .where('revision_id', 'is', null)
       .orderBy('created_at', 'desc')
@@ -1214,6 +1219,10 @@ export class ListingsService {
       services: await loadServices(this.db, id),
       rejection:
         lastDecision?.action === 'REJECT' && lastDecision.reason
+          ? { reason: lastDecision.reason, at: lastDecision.created_at }
+          : null,
+      changeRequest:
+        lastDecision?.action === 'REQUEST_CHANGES' && lastDecision.reason
           ? { reason: lastDecision.reason, at: lastDecision.created_at }
           : null,
       suspension: suspension?.reason
