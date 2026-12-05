@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AccountsController } from './accounts/accounts.controller';
+import { AccountsService } from './accounts/accounts.service';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/env.validation';
@@ -52,6 +54,7 @@ import { TerritoryService } from './territory/territory.service';
     AdminReportsController,
     SearchController,
     SearchEvaluationController,
+    AccountsController,
   ],
   providers: [
     TerritoryService,
@@ -62,6 +65,7 @@ import { TerritoryService } from './territory/territory.service';
     ReportThrottleGuard,
     SearchService,
     SearchThrottleGuard,
+    AccountsService,
   ],
 })
 export class AppModule {}

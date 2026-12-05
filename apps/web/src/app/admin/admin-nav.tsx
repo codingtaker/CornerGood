@@ -34,6 +34,12 @@ const LINKS: {
     icon: "search",
   },
   {
+    href: "/admin/comptes",
+    label: ["Comptes", "Accounts"],
+    icon: "phone",
+    adminOnly: true,
+  },
+  {
     href: "/admin/equipe",
     label: ["Équipe", "Team"],
     icon: "user",
@@ -50,6 +56,7 @@ export function adminSection(pathname: string): string {
   if (pathname.startsWith("/admin/signalements")) return "/admin/signalements";
   if (pathname.startsWith("/admin/evaluation")) return "/admin/evaluation";
   if (pathname.startsWith("/admin/equipe")) return "/admin/equipe";
+  if (pathname.startsWith("/admin/comptes")) return "/admin/comptes";
   return "/admin";
 }
 

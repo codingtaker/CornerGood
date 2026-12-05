@@ -284,6 +284,9 @@ export class ModerationService {
     if (query.commune) {
       base = base.where('communes.slug', '=', query.commune);
     }
+    if (query.owner) {
+      base = base.where('establishments.owner_id', '=', query.owner);
+    }
 
     const [{ total }, rows] = await Promise.all([
       base

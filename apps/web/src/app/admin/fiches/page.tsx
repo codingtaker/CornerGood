@@ -50,6 +50,8 @@ interface Filters {
   q: string;
   categorie: string;
   commune: string;
+  /** The listings of one account (ADR-078), by its id. */
+  proprietaire: string;
 }
 
 /** The address of these filters at a page; empty filters and page 1 stay implicit. */
@@ -88,6 +90,9 @@ export default async function AllListingsPage({
     q: (params.q ?? "").trim().slice(0, 100),
     categorie: params.categorie ?? "",
     commune: params.commune ?? "",
+    proprietaire: /^[0-9a-f-]{36}$/i.test(params.proprietaire ?? "")
+      ? (params.proprietaire as string)
+      : "",
   };
   const page = /^\d{1,5}$/.test(params.page ?? "") ? Number(params.page) : 1;
 
@@ -96,6 +101,7 @@ export default async function AllListingsPage({
   if (filters.q) query.set("q", filters.q);
   if (filters.categorie) query.set("category", filters.categorie);
   if (filters.commune) query.set("commune", filters.commune);
+  if (filters.proprietaire) query.set("owner", filters.proprietaire);
   if (page > 1) query.set("page", String(page));
 
   const [response, categories, communes] = await Promise.all([
@@ -107,7 +113,11 @@ export default async function AllListingsPage({
     ? ((await response.json()) as DirectoryPage)
     : null;
   const filtered = Boolean(
-    filters.statut || filters.q || filters.categorie || filters.commune,
+    filters.statut ||
+    filters.q ||
+    filters.categorie ||
+    filters.commune ||
+    filters.proprietaire,
   );
   const view = result && {
     page: result.meta.page,
@@ -134,12 +144,35 @@ export default async function AllListingsPage({
         )}
       />
 
+      {filters.proprietaire && (
+        <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge tone="accent">
+            {t("Fiches d'un seul compte", "Listings of one account")}
+          </Badge>
+          {user.role === "ADMIN" && (
+            <Link
+              href={`/admin/comptes/${filters.proprietaire}`}
+              className="font-medium text-accent underline"
+            >
+              {t("Voir le compte", "See the account")}
+            </Link>
+          )}
+        </p>
+      )}
+
       <Panel>
         <form
           role="search"
           method="get"
           className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end"
         >
+          {filters.proprietaire && (
+            <input
+              type="hidden"
+              name="proprietaire"
+              value={filters.proprietaire}
+            />
+          )}
           <label className="flex flex-col gap-1">
             <span className="text-sm font-medium">{t("Nom", "Name")}</span>
             <input

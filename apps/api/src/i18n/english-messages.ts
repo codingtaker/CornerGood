@@ -110,6 +110,20 @@ const EXACT: Record<string, string> = {
     'Name too long: 100 characters at most.',
   'Catégorie inconnue.': 'Unknown category.',
   'Page invalide.': 'Invalid page.',
+  'Compte inconnu.': 'Unknown account.',
+  // Professional accounts (ADR-078).
+  'Compte introuvable.': 'Account not found.',
+  'Ce compte est déjà désactivé.': 'This account is already deactivated.',
+  'Ce compte est déjà actif.': 'This account is already active.',
+  'Recherche trop longue : 100 caractères au plus.':
+    'Search too long: 100 characters at most.',
+  'Expliquez la désactivation en 1 à 500 caractères.':
+    'Explain the deactivation in 1 to 500 characters.',
+  'Motif trop long : 500 caractères au plus.':
+    'Reason too long: 500 characters at most.',
+  'Motif trop long.': 'Reason too long.',
+  "Compte du professionnel désactivé par l'administrateur.":
+    "The professional's account was deactivated by the administrator.",
   "Cette catégorie n'existe pas pour ce type de fiche.":
     'This category does not exist for this kind of listing.',
   "Un service choisi n'existe pas pour la catégorie de cette fiche.":

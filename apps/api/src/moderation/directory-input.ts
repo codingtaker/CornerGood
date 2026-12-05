@@ -23,10 +23,13 @@ export interface DirectoryQuery {
   /** A category slug: the category itself or any of its subcategories. */
   category: string | null;
   commune: string | null;
+  /** The listings of one account (ADR-078), by its id. */
+  owner: string | null;
   page: number;
 }
 
 const SLUG = /^[a-z0-9-]{1,80}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function one(value: unknown): string | undefined {
   if (Array.isArray(value)) return one(value[0]);
@@ -54,6 +57,8 @@ export function readDirectoryQuery(
   if (category && !SLUG.test(category)) fields.category = 'Catégorie inconnue.';
   const commune = one(query.commune) || null;
   if (commune && !SLUG.test(commune)) fields.commune = 'Commune inconnue.';
+  const owner = one(query.owner) || null;
+  if (owner && !UUID.test(owner)) fields.owner = 'Compte inconnu.';
 
   const rawPage = one(query.page);
   let page = 1;
@@ -73,6 +78,7 @@ export function readDirectoryQuery(
     name,
     category,
     commune,
+    owner,
     page,
   };
 }
