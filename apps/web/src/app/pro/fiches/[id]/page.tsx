@@ -8,6 +8,7 @@ import { getUi } from "@/lib/lang";
 import { LINK_FIELDS, linkLabel, presentLinks, shortLink } from "@/lib/links";
 import { categoryName, translator, type Translate } from "@/lib/ui-text";
 import {
+  formatDate,
   LOCATION_LABELS,
   LOCATION_LABELS_EN,
   type CatalogueService,
@@ -289,6 +290,21 @@ export default async function OwnListingPage({
               "Correct the listing below, then send it again for approval.",
             )}
           </p>
+        </div>
+      )}
+
+      {listing.teamEdit && (
+        <div
+          role="status"
+          className="flex flex-col gap-1 rounded-xl bg-foreground/5 px-3 py-2 text-sm"
+        >
+          <p className="font-semibold">
+            {t(
+              `L'équipe CornerGood a corrigé votre fiche le ${formatDate(listing.teamEdit.at, ui.lang)} :`,
+              `The CornerGood team corrected your listing on ${formatDate(listing.teamEdit.at, ui.lang)}:`,
+            )}
+          </p>
+          <p className="whitespace-pre-line">{listing.teamEdit.reason}</p>
         </div>
       )}
 

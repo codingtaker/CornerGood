@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -6,10 +7,14 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import { InvalidInputError } from '../auth/account-input';
+import { readListingDetails } from '../listings/listing-input';
+import type { ListingDetailsInput } from '../listings/listing-input';
 import {
   CurrentUser,
   Roles,
@@ -27,10 +32,27 @@ import type {
 
 const Uuid = () => new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 
+/** The listing's details, refused field by field as on the professional's side. */
+function readDetails(body: unknown): ListingDetailsInput {
+  try {
+    return readListingDetails(body);
+  } catch (error) {
+    if (error instanceof InvalidInputError) {
+      throw new BadRequestException({
+        message: 'Vérifiez les champs indiqués.',
+        fields: error.problems,
+      });
+    }
+    throw error;
+  }
+}
+
 /*
  * Back-office (S4). Every route needs a session and the MODERATOR or ADMIN
  * role; approving or rejecting a listing is the administrator's alone
- * (ADR-010), asking for corrections is the moderator's too. A method's @Roles replaces the class one.
+ * (ADR-010), and so are suspending and correcting a published one; asking
+ * for corrections is the moderator's too. A method's @Roles replaces the
+ * class one.
  */
 @Controller('admin')
 @UseGuards(SessionGuard, RolesGuard)
@@ -113,6 +135,24 @@ export class ModerationController {
     @Param('id', Uuid()) id: string,
   ): Promise<{ listing: ModerationListing }> {
     return { listing: await this.moderation.reinstate(user.id, id) };
+  }
+
+  /**
+   * The administrator corrects a published or suspended listing at once,
+   * saying what was corrected (ADR-073).
+   */
+  @Patch('listings/:id')
+  @Roles('ADMIN')
+  async edit(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const details = readDetails(body);
+    const reason = readReason(body);
+    return {
+      listing: await this.moderation.editListing(user.id, id, details, reason),
+    };
   }
 
   /** The change proposed for a published listing becomes public (ADR-008). */

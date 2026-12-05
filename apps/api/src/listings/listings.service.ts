@@ -129,6 +129,11 @@ export interface OwnListing extends ListingSummary {
   changeRequest: { reason: string; at: Date } | null;
   /** Why an administrator suspended it, while it is suspended (ADR-071). */
   suspension: { reason: string; at: Date } | null;
+  /**
+   * What an administrator corrected on the listing (ADR-073), until its
+   * professional proposes a change of their own.
+   */
+  teamEdit: { reason: string; at: Date } | null;
   location: OwnLocation | null;
   /**
    * Its last change sent while published (ADR-008): waiting, approved or
@@ -1194,6 +1199,21 @@ export class ListingsService {
             .limit(1)
             .executeTakeFirst()
         : undefined;
+    // An administrator's correction (ADR-073), unless a change was proposed
+    // since. Reopening a refused listing is an EDIT too, but without reason.
+    const lastEdit = await this.db
+      .selectFrom('moderation_log')
+      .select(['action', 'reason', 'created_at'])
+      .where('establishment_id', '=', id)
+      .where((eb) =>
+        eb.or([
+          eb('action', '=', 'SUBMIT'),
+          eb.and([eb('action', '=', 'EDIT'), eb('reason', 'is not', null)]),
+        ]),
+      )
+      .orderBy('created_at', 'desc')
+      .limit(1)
+      .executeTakeFirst();
 
     return {
       id: listing.id,
@@ -1228,6 +1248,10 @@ export class ListingsService {
       suspension: suspension?.reason
         ? { reason: suspension.reason, at: suspension.created_at }
         : null,
+      teamEdit:
+        lastEdit?.action === 'EDIT' && lastEdit.reason
+          ? { reason: lastEdit.reason, at: lastEdit.created_at }
+          : null,
       location: location
         ? {
             type: location.location_type,

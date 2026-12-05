@@ -1026,6 +1026,146 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('correcting a published listing (ADR-010, ADR-073)', () => {
+    const note = 'Numéro corrigé après un signalement.';
+    const details = (name: string, phone = '90 11 22 33') => ({
+      name,
+      categoryId,
+      description: 'Réparation de téléphones et de tablettes.',
+      phone,
+      whatsapp: '',
+      reason: note,
+    });
+    const patch = (id: string, as: Account | null, body: object) =>
+      http()
+        .patch(`/api/v1/admin/listings/${id}`)
+        .set('Cookie', as?.cookie ?? '')
+        .set('Origin', origin)
+        .send(body);
+    const rowOf = (id: string) =>
+      db
+        .selectFrom('establishments')
+        .select(['name', 'slug', 'phone', 'publication_status', 'published_at'])
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+    const searched = async (q: string) =>
+      (
+        (await http().get('/api/v1/search').query({ q }).expect(200)).body as {
+          data: { name: string }[];
+        }
+      ).data.map((result) => result.name);
+    type Own = {
+      listing: { status: string; teamEdit: { reason: string } | null };
+    };
+    const own = async (id: string) =>
+      ((await get(`pro/listings/${id}`, pro).expect(200)).body as Own).listing;
+
+    it('lets the administrator correct it at once, keeping its address, and tells its professional', async () => {
+      const id = await listing('PUBLISHED', 'Garage Erroné Mensah');
+      const before = await rowOf(id);
+
+      const { body } = (await patch(
+        id,
+        admin,
+        details('Garage Corrigé Mensah'),
+      ).expect(200)) as {
+        body: { listing: { name: string; status: string } };
+      };
+      expect(body.listing).toMatchObject({
+        name: 'Garage Corrigé Mensah',
+        status: 'PUBLISHED',
+      });
+      // Public at once, at the same address, with its date of publication.
+      expect(await rowOf(id)).toEqual({
+        name: 'Garage Corrigé Mensah',
+        slug: before.slug,
+        phone: '+22890112233',
+        publication_status: 'PUBLISHED',
+        published_at: before.published_at,
+      });
+      expect(await searched('Corrigé Mensah')).toContain(
+        'Garage Corrigé Mensah',
+      );
+      expect(await decisionsOf(id)).toEqual([
+        expect.objectContaining({
+          action: 'EDIT',
+          from_status: 'PUBLISHED',
+          to_status: 'PUBLISHED',
+          reason: note,
+          actor_id: admin.id,
+        }),
+      ]);
+      // No revision: nothing waits for a decision.
+      const revisions = await db
+        .selectFrom('establishment_revisions')
+        .select('id')
+        .where('establishment_id', '=', id)
+        .execute();
+      expect(revisions).toEqual([]);
+
+      // Its professional reads what was corrected, until they propose a change.
+      expect(await own(id)).toMatchObject({ teamEdit: { reason: note } });
+      await http()
+        .patch(`/api/v1/pro/listings/${id}`)
+        .set('Cookie', pro.cookie)
+        .send({ ...details('Garage Mensah et Fils'), reason: undefined })
+        .expect(200);
+      expect(await own(id)).toMatchObject({ teamEdit: null });
+    });
+
+    it('is the administrator’s alone, needs a note, and waits for a pending change to be decided', async () => {
+      const id = await listing('PUBLISHED', 'Garage Règles Édition');
+      await patch(id, moderator, details('Autre nom')).expect(403);
+      await patch(id, pro, details('Autre nom')).expect(403);
+      await patch(id, null, details('Autre nom')).expect(401);
+      const missing = await patch(id, admin, {
+        ...details('Autre nom'),
+        reason: ' ',
+      }).expect(422);
+      expect((missing.body as { code: string }).code).toBe('REASON_REQUIRED');
+      const wrong = await patch(id, admin, {
+        ...details('Autre nom'),
+        phone: '12',
+      }).expect(400);
+      expect(
+        (wrong.body as { fields: Record<string, string> }).fields,
+      ).toHaveProperty('phone');
+      expect(await rowOf(id)).toMatchObject({ name: 'Garage Règles Édition' });
+      expect(await decisionsOf(id)).toEqual([]);
+
+      // A change of the professional waits: decided first.
+      await http()
+        .patch(`/api/v1/pro/listings/${id}`)
+        .set('Cookie', pro.cookie)
+        .send({ ...details('Garage Proposé'), reason: undefined })
+        .expect(200);
+      const waiting = await patch(id, admin, details('Autre nom')).expect(409);
+      expect((waiting.body as { code: string }).code).toBe('REVISION_PENDING');
+      await post(`listings/${id}/revision/approve`, admin).expect(200);
+      await patch(id, admin, details('Garage Revu')).expect(200);
+
+      // A suspended listing is corrected and stays suspended.
+      const suspended = await listing('SUSPENDED', 'Garage Suspendu Édité');
+      await patch(suspended, admin, details('Garage Suspendu Revu')).expect(
+        200,
+      );
+      expect(await rowOf(suspended)).toMatchObject({
+        name: 'Garage Suspendu Revu',
+        publication_status: 'SUSPENDED',
+      });
+
+      // The others are in their professional's hands.
+      for (const status of ['DRAFT', 'PENDING', 'REJECTED'] as const) {
+        const other = await listing(status, `Garage ${status}`);
+        const refused = await patch(other, admin, details('Autre nom')).expect(
+          409,
+        );
+        expect((refused.body as { code: string }).code).toBe('INVALID_STATE');
+      }
+      await patch(randomUUID(), admin, details('Autre nom')).expect(404);
+    });
+  });
+
   describe('suspending a published listing (ADR-010, ADR-071)', () => {
     const slugOf = async (id: string) =>
       (

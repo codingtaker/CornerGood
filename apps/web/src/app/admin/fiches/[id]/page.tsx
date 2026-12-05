@@ -326,6 +326,21 @@ export default async function ReviewPage({
                   )
                 : t("Informations", "Details")
             }
+            aside={
+              // Corrected at once by the administrator (ADR-073), once any
+              // change of the professional has been decided.
+              admin &&
+              live &&
+              !revision && (
+                <Link
+                  href={`/admin/fiches/${listing.id}/corriger`}
+                  className="btn-secondary"
+                >
+                  <Icon name="pencil" size={18} />
+                  {t("Corriger", "Correct")}
+                </Link>
+              )
+            }
           >
             {listing.description ? (
               <p className="leading-relaxed whitespace-pre-line">
