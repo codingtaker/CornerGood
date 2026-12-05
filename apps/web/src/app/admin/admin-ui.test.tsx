@@ -62,6 +62,7 @@ describe("adminSection", () => {
     ["/admin/signalements/xyz", "/admin/signalements"],
     ["/admin/equipe", "/admin/equipe"],
     ["/admin/comptes/abc", "/admin/comptes"],
+    ["/admin/statistiques", "/admin/statistiques"],
   ])("puts %s under %s", (path, section) => {
     expect(adminSection(path)).toBe(section);
   });

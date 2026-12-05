@@ -26,6 +26,8 @@ import {
 } from './search/search.controller';
 import { SearchService } from './search/search.service';
 import { SmsModule } from './sms/sms.module';
+import { StatisticsController } from './statistics/statistics.controller';
+import { StatisticsService } from './statistics/statistics.service';
 import { AdminController } from './spaces/spaces.controllers';
 import { TerritoryController } from './territory/territory.controller';
 import { TerritoryService } from './territory/territory.service';
@@ -55,6 +57,7 @@ import { TerritoryService } from './territory/territory.service';
     SearchController,
     SearchEvaluationController,
     AccountsController,
+    StatisticsController,
   ],
   providers: [
     TerritoryService,
@@ -66,6 +69,7 @@ import { TerritoryService } from './territory/territory.service';
     SearchService,
     SearchThrottleGuard,
     AccountsService,
+    StatisticsService,
   ],
 })
 export class AppModule {}
