@@ -36,6 +36,7 @@ import {
 import type { ListingLinks } from './links';
 import type { OpeningHours } from './opening-hours';
 import { missingForSubmission } from './submission';
+import { ACTOR_CONSENT_NOTE, ownedBy } from './ownership';
 
 /**
  * Unpublished listings one account may have: enough for real use, not for
@@ -85,6 +86,8 @@ export interface ListingSummary {
   coverPhotoId: string | null;
   /** The image imported for its icon, to show when avatar is 'image'. */
   iconImage: OwnIconImage | null;
+  /** Created by an administrator for an actor without an account (ADR-012). */
+  assisted: boolean;
 }
 
 export interface OwnIconImage {
@@ -324,6 +327,7 @@ export class ListingsService {
         'establishments.name',
         'establishments.publication_status',
         'establishments.avatar',
+        'establishments.owner_id',
         coverPhoto,
         iconImage('id'),
         iconImage('status'),
@@ -333,7 +337,7 @@ export class ListingsService {
         'categories.slug as category_slug',
         'parent.slug as parent_slug',
       ])
-      .where('establishments.owner_id', '=', userId)
+      .where(ownedBy(userId))
       // Deleted by its professional (or with their account): gone for them.
       .where('establishments.publication_status', '!=', 'ARCHIVED')
       .orderBy('establishments.created_at', 'desc')
@@ -351,13 +355,17 @@ export class ListingsService {
       avatar: row.avatar,
       coverPhotoId: row.cover_photo_id,
       iconImage: ownIconImage(row),
+      assisted: row.owner_id === null,
     }));
   }
 
   /**
    * Creates a DRAFT listing with its primary location (S3). Drafts may be
    * incomplete: the phone and description are checked at submission
-   * (submitted_listing_is_complete, ADR-045).
+   * (submitted_listing_is_complete, ADR-045). An administrator may create
+   * it for an actor without an account (ADR-012): no owner, and the actor's
+   * consent written in the log; the administrator then completes and sends
+   * it like their own.
    */
   async createDraft(
     userId: string,
@@ -371,7 +379,7 @@ export class ListingsService {
     const { drafts } = await this.db
       .selectFrom('establishments')
       .select((eb) => eb.fn.countAll<string>().as('drafts'))
-      .where('owner_id', '=', userId)
+      .where(ownedBy(userId))
       .where('publication_status', 'in', ['DRAFT', 'PENDING', 'REJECTED'])
       .executeTakeFirstOrThrow();
     if (Number(drafts) >= MAX_DRAFTS_PER_USER) {
@@ -384,7 +392,7 @@ export class ListingsService {
       const listing = await trx
         .insertInto('establishments')
         .values({
-          owner_id: userId,
+          owner_id: input.assisted ? null : userId,
           created_by_id: userId,
           category_id: input.categoryId,
           entity_type: input.entityType,
@@ -422,6 +430,18 @@ export class ListingsService {
         .returning('id')
         .executeTakeFirstOrThrow();
       await this.saveServedCommunes(trx, saved.id, location);
+      if (input.assisted) {
+        await trx
+          .insertInto('moderation_log')
+          .values({
+            establishment_id: listing.id,
+            actor_id: userId,
+            action: 'EDIT',
+            to_status: 'DRAFT',
+            reason: ACTOR_CONSENT_NOTE,
+          })
+          .execute();
+      }
       return listing.id;
     });
 
@@ -1053,7 +1073,7 @@ export class ListingsService {
         'whatsapp',
       ])
       .where('id', '=', id)
-      .where('owner_id', '=', userId)
+      .where(ownedBy(userId))
       .forUpdate()
       .executeTakeFirst();
     // Deleted (archived): gone for its professional.
@@ -1125,6 +1145,7 @@ export class ListingsService {
         'establishments.links',
         'establishments.opening_hours',
         'establishments.avatar',
+        'establishments.owner_id',
         coverPhoto,
         iconImage('id'),
         iconImage('status'),
@@ -1136,7 +1157,7 @@ export class ListingsService {
       ])
       .where('establishments.id', '=', id);
     if (ownerId !== null) {
-      query = query.where('establishments.owner_id', '=', ownerId);
+      query = query.where(ownedBy(ownerId));
     }
     const listing = await query.executeTakeFirst();
     // Same answer for "not yours" and "does not exist".
@@ -1200,7 +1221,8 @@ export class ListingsService {
             .executeTakeFirst()
         : undefined;
     // An administrator's correction (ADR-073), unless a change was proposed
-    // since. Reopening a refused listing is an EDIT too, but without reason.
+    // since. Only a live listing is corrected so: reopening a refused listing
+    // and creating an assisted one (ADR-012) are EDIT lines too.
     const lastEdit = await this.db
       .selectFrom('moderation_log')
       .select(['action', 'reason', 'created_at'])
@@ -1208,7 +1230,10 @@ export class ListingsService {
       .where((eb) =>
         eb.or([
           eb('action', '=', 'SUBMIT'),
-          eb.and([eb('action', '=', 'EDIT'), eb('reason', 'is not', null)]),
+          eb.and([
+            eb('action', '=', 'EDIT'),
+            eb('from_status', 'in', ['PUBLISHED', 'SUSPENDED']),
+          ]),
         ]),
       )
       .orderBy('created_at', 'desc')
@@ -1230,6 +1255,7 @@ export class ListingsService {
       avatar: listing.avatar,
       coverPhotoId: listing.cover_photo_id,
       iconImage: ownIconImage(listing),
+      assisted: listing.owner_id === null,
       description: listing.description,
       phone: listing.phone,
       whatsapp: listing.whatsapp,

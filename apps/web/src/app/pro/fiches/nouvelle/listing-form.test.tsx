@@ -310,4 +310,59 @@ describe("ListingForm", () => {
     // The description, hours and photos come later, on the listing page.
     expect(screen.queryByLabelText(/Description/)).toBeNull();
   });
+
+  it("lets the administrator create it for an actor without an account, with their consent (ADR-012)", async () => {
+    fetchMock.mockReturnValueOnce(json(201, { listing: { id: "listing-3" } }));
+    render(
+      <ListingForm
+        communes={communes}
+        categories={categories}
+        canAssist
+        forActor
+      />,
+    );
+    fireEvent.click(screen.getByText("Je travaille à domicile"));
+    expect(
+      (screen.getByLabelText(/Pour un acteur sans compte/) as HTMLInputElement)
+        .checked,
+    ).toBe(true);
+    fireEvent.click(screen.getByLabelText(/L'acteur a accepté/));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enregistrer le brouillon" }),
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(
+      JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string),
+    ).toMatchObject({ forActorWithoutAccount: true, actorConsent: true });
+  });
+
+  it("creates the administrator's own listing when they choose so", async () => {
+    fetchMock.mockReturnValueOnce(json(201, { listing: { id: "listing-4" } }));
+    render(
+      <ListingForm
+        communes={communes}
+        categories={categories}
+        canAssist
+        forActor
+      />,
+    );
+    fireEvent.click(screen.getByText("Je travaille à domicile"));
+    fireEvent.click(screen.getByLabelText(/Pour moi/));
+    expect(screen.queryByLabelText(/L'acteur a accepté/)).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enregistrer le brouillon" }),
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(
+      JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string),
+    ).not.toHaveProperty("forActorWithoutAccount");
+  });
+
+  it("never offers it to a professional", () => {
+    render(
+      <ListingForm communes={communes} categories={categories} forActor />,
+    );
+    fireEvent.click(screen.getByText("Je travaille à domicile"));
+    expect(screen.queryByText("Pour qui est cette fiche ?")).toBeNull();
+  });
 });

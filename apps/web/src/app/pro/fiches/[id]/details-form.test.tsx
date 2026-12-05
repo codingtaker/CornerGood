@@ -35,6 +35,7 @@ const listing: OwnListing = {
   rejection: null,
   changeRequest: null,
   teamEdit: null,
+  assisted: false,
   suspension: null,
   revision: null,
   avatar: null,

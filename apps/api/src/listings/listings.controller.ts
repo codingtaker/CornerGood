@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   Param,
@@ -65,6 +66,13 @@ export class ListingsController {
     @Body() body: unknown,
   ): Promise<{ listing: OwnListing }> {
     const input = read(readDraftListing, body);
+    // Creating for an actor without an account is the administrator's alone (ADR-012).
+    if (input.assisted && user.role !== 'ADMIN') {
+      throw new ForbiddenException({
+        message:
+          "Seul l'administrateur crée une fiche pour un acteur sans compte.",
+      });
+    }
     return { listing: await this.listings.createDraft(user.id, input) };
   }
 

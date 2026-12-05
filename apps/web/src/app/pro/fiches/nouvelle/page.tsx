@@ -13,9 +13,16 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function NewListingPage() {
+export default async function NewListingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pour?: string }>;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion?suivant=/pro/fiches/nouvelle");
+  // The administrator may create it for an actor without an account (ADR-012).
+  const canAssist = user.role === "ADMIN";
+  const forActor = (await searchParams).pour === "acteur";
   const t = await getT();
 
   const [communesResponse, categoriesResponse] = await Promise.all([
@@ -44,7 +51,12 @@ export default async function NewListingPage() {
           )}
         </p>
       ) : (
-        <ListingForm communes={communes} categories={categories} />
+        <ListingForm
+          communes={communes}
+          categories={categories}
+          canAssist={canAssist}
+          forActor={forActor}
+        />
       )}
     </main>
   );

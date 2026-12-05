@@ -39,6 +39,8 @@ export interface OwnListingSummary {
   coverPhotoId: string | null;
   /** The image imported for its icon, shown when avatar is "image". */
   iconImage: OwnIconImage | null;
+  /** Created by an administrator for an actor without an account (ADR-012). */
+  assisted: boolean;
 }
 
 export interface OwnIconImage {
@@ -60,6 +62,8 @@ export interface OwnListing {
   avatar: string | null;
   coverPhotoId: string | null;
   iconImage: OwnIconImage | null;
+  /** Created by an administrator for an actor without an account (ADR-012). */
+  assisted: boolean;
   description: string | null;
   phone: string | null;
   whatsapp: string | null;

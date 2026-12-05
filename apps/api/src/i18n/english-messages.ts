@@ -145,6 +145,12 @@ const EXACT: Record<string, string> = {
     'This listing is no longer awaiting approval: a decision has already been made.',
   "Seule une fiche publiée peut être suspendue : celle-ci n'est pas en ligne.":
     'Only a published listing can be suspended: this one is not online.',
+  'Fiche créée pour un acteur sans compte, qui a accepté que ses informations soient publiées sur CornerGood.':
+    'Listing created for an actor without an account, who agreed that their details be published on CornerGood.',
+  "Seul l'administrateur crée une fiche pour un acteur sans compte.":
+    'Only the administrator creates a listing for an actor without an account.',
+  "Cochez l'accord de l'acteur : sans lui, sa fiche ne peut pas être publiée.":
+    'Tick the actor’s consent: without it, their listing cannot be published.',
   'Seule une fiche publiée ou suspendue se corrige ici : les autres sont entre les mains de leur professionnel.':
     'Only a published or suspended listing is corrected here: the others are in their professional’s hands.',
   'Le professionnel attend une décision sur cette fiche : validez ou refusez sa demande avant de la corriger.':

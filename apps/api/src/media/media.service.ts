@@ -18,6 +18,7 @@ import { MEDIA_STORAGE, newMediaKey } from './media-storage';
 import type { MediaStorage } from './media-storage';
 import { cleanPhoto, UnsupportedPhotoError } from './photo-processor';
 import type { OwnIconImage } from '../listings/listings.service';
+import { ownedBy } from '../listings/ownership';
 
 /** Photos one listing may have (ADR-040). */
 export const MAX_PHOTOS_PER_LISTING = 6;
@@ -64,7 +65,7 @@ export class MediaService {
         'media.rejection_reason',
       ])
       .where('establishment_id', '=', listingId)
-      .where('establishments.owner_id', '=', userId)
+      .where(ownedBy(userId))
       .where('media.kind', '=', 'PHOTO')
       .orderBy('media.is_cover', 'desc')
       .orderBy('media.display_order')
@@ -188,7 +189,7 @@ export class MediaService {
       .select('media.storage_key')
       .where('media.id', '=', mediaId)
       .where('establishment_id', '=', listingId)
-      .where('establishments.owner_id', '=', userId)
+      .where(ownedBy(userId))
       .executeTakeFirst();
     const photo = row && (await this.storage.get(row.storage_key));
     if (!photo) throw new NotFoundException({ message: 'Photo introuvable.' });
@@ -287,7 +288,7 @@ export class MediaService {
       .selectFrom('establishments')
       .select('publication_status')
       .where('id', '=', listingId)
-      .where('owner_id', '=', userId);
+      .where(ownedBy(userId));
     if (db.isTransaction) query = query.forUpdate();
     const listing = await query.executeTakeFirst();
     if (!listing)
@@ -308,7 +309,7 @@ export class MediaService {
       .selectFrom('establishments')
       .select('publication_status')
       .where('id', '=', listingId)
-      .where('owner_id', '=', userId);
+      .where(ownedBy(userId));
     if (db.isTransaction) query = query.forUpdate();
     const listing = await query.executeTakeFirst();
     if (!listing)

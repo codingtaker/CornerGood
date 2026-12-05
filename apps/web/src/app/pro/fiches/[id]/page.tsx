@@ -272,6 +272,19 @@ export default async function OwnListingPage({
         </p>
       )}
 
+      {listing.assisted && (
+        <p
+          role="status"
+          className="flex gap-2 rounded-xl bg-foreground/5 px-3 py-2.5 text-sm"
+        >
+          <Icon name="user" size={18} className="mt-0.5 shrink-0 text-muted" />
+          {t(
+            "Fiche créée pour un acteur sans compte, avec son accord. Vous la complétez et la mettez à jour pour lui.",
+            "Listing created for an actor without an account, with their consent. You complete and update it for them.",
+          )}
+        </p>
+      )}
+
       {listing.changeRequest && (
         <div
           role="status"
