@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   // A self-contained server for the Docker image (deploy/web.Dockerfile).
   output: "standalone",
 
+  // The browser tests (e2e/, ADR-081) build into their own folder: they can
+  // run while the development server uses .next.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+
   // The browser calls the API through the web app's own origin (/api/v1/...).
   // The session cookie is then first-party, sent with page requests too, so
   // the server can check it; and the API needs no cross-site cookie.
