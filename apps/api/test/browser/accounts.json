@@ -1,0 +1,18 @@
+{
+  "_comment": "Test accounts of the browser tests (apps/web/e2e), created in cornergood_test only, wiped at each run. Never real accounts.",
+  "admin": {
+    "name": "Admin Navigateur",
+    "phone": "90 00 01 01",
+    "password": "admin navigateur e2e"
+  },
+  "moderator": {
+    "name": "Modo Navigateur",
+    "phone": "90 00 01 02",
+    "password": "modo navigateur e2e"
+  },
+  "professional": {
+    "name": "Pro Navigateur",
+    "phone": "90 00 01 03",
+    "password": "pro navigateur e2e"
+  }
+}
