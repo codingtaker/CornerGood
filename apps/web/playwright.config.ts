@@ -29,8 +29,10 @@ export default defineConfig({
   // One retry: the site's proxy to the API may once lose a reused connection
   // (ECONNRESET). A test passed on its retry is reported "flaky", not hidden.
   retries: 1,
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  // Generous: the development server compiles each page the first time it is
+  // opened, slower still on a busy machine.
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
   reporter: [["list"]],
   use: {
     baseURL: WEB,

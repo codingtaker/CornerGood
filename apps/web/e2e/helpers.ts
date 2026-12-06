@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
-import accounts from "../../api/test/browser/accounts.json";
+// Here, inside apps/web: the Docker image of the site copies nothing else.
+import accounts from "./accounts.json";
 
 export { accounts };
 export type Account = { name: string; phone: string; password: string };
