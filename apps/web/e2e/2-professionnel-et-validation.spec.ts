@@ -8,14 +8,19 @@ import { acceptDialogs, accounts, signIn } from "./helpers";
  */
 test.describe.configure({ mode: "serial" });
 
-const NAME = "Plomberie Navigateur Afi";
+// A number and a name of their own at each attempt: a retry (a new worker,
+// this file read again) runs the three steps again on the same database,
+// where the first attempt may already have signed up.
+const RUN = String(Math.floor(Math.random() * 1_000_000)).padStart(6, "0");
+const PHONE = `91 ${RUN.slice(0, 2)} ${RUN.slice(2, 4)} ${RUN.slice(4)}`;
+const NAME = `Plomberie Navigateur ${RUN}`;
 
 test("un professionnel s'inscrit et envoie sa fiche en validation", async ({
   page,
 }) => {
   await page.goto("/inscription");
   await page.getByLabel("Nom complet").fill("Afi Navigateur");
-  await page.getByLabel("Numéro de téléphone").fill("90 00 02 01");
+  await page.getByLabel("Numéro de téléphone").fill(PHONE);
   await page
     .getByRole("textbox", { name: /^Mot de passe/ })
     .fill("afi plombiere 2026");
@@ -43,7 +48,7 @@ test("un professionnel s'inscrit et envoie sa fiche en validation", async ({
   await sub.getByRole("button", { name: "Plomberie", exact: true }).click();
   await expect(sub).toBeHidden();
   await page.getByLabel("Nom", { exact: true }).fill(NAME);
-  await page.getByLabel("Téléphone", { exact: true }).fill("90 00 02 01");
+  await page.getByLabel("Téléphone", { exact: true }).fill(PHONE);
   await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
   await expect(page).toHaveURL(/\/pro\/fiches\/[0-9a-f-]{36}$/);
 

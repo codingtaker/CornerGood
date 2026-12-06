@@ -1,5 +1,5 @@
 {
-  "_comment": "Test accounts of the browser tests (apps/web/e2e), created in cornergood_test only, wiped at each run. Never real accounts.",
+  "_comment": "Test accounts of the browser tests (apps/web/e2e), created by apps/api/test/browser/run-api.ts in cornergood_test only, wiped at each run. Never real accounts.",
   "admin": {
     "name": "Admin Navigateur",
     "phone": "90 00 01 01",

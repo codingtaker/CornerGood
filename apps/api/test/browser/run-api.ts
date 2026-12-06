@@ -17,8 +17,9 @@ import {
 /*
  * The API of the browser tests (apps/web/e2e, ADR-081). Started by Playwright,
  * it first empties cornergood_test, migrates and seeds it, adds the test
- * accounts of accounts.json and two published listings, then serves on its own
- * port with the least-privilege role. The development database and the
+ * accounts of apps/web/e2e/accounts.json and two published listings, then
+ * serves on its own port with the least-privilege role. The development
+ * database and the
  * servers on 3000 and 3001 are never touched. Never run it at the same time
  * as the database tests: they share cornergood_test.
  */
@@ -28,7 +29,8 @@ export const WEB_ORIGIN = 'http://localhost:3200';
 
 type Account = { name: string; phone: string; password: string };
 const accounts = JSON.parse(
-  readFileSync(resolve(__dirname, 'accounts.json'), 'utf8'),
+  // Kept with the browser tests (apps/web/e2e), which sign in with them.
+  readFileSync(resolve(__dirname, '../../../web/e2e/accounts.json'), 'utf8'),
 ) as Record<'admin' | 'moderator' | 'professional', Account>;
 
 /** cornergood_test on the same server as the owner URL of the root .env. */
