@@ -229,6 +229,8 @@ export interface LogEntry {
   fromStatus: string | null;
   toStatus: string | null;
   reason: string | null;
+  /** VISIT or PHONE on a VERIFY or UNVERIFY line (ADR-080). */
+  verificationMethod?: string | null;
   mediaId: string | null;
   /** Set when the line is about a change of a published listing. */
   revisionId?: string | null;
@@ -242,9 +244,28 @@ export interface LogEntry {
 export interface ModerationListing extends OwnListing {
   owner: { name: string; phone: string | null } | null;
   publishedAt: string | null;
+  /** Checked by the team, apart from its publication (ADR-018, ADR-080). */
+  verification: { status: string; lastVerifiedAt: string | null };
   photos: OwnPhoto[];
   log: LogEntry[];
 }
+
+/** The states of the team's check of a listing (ADR-018, ADR-080). */
+export const VERIFICATION_LABELS: Record<string, [string, string]> = {
+  UNVERIFIED: ["Non vérifiée", "Not verified"],
+  VERIFIED: ["Vérifiée", "Verified"],
+  VERIFICATION_PENDING: ["Vérification à refaire", "To verify again"],
+};
+export const VERIFICATION_TONES: Record<string, "ok" | "warn" | "neutral"> = {
+  UNVERIFIED: "neutral",
+  VERIFIED: "ok",
+  VERIFICATION_PENDING: "warn",
+};
+/** How the team checked it. */
+export const VERIFICATION_METHOD_LABELS: Record<string, [string, string]> = {
+  VISIT: ["Visite sur place", "Visit on the spot"],
+  PHONE: ["Appel téléphonique", "Phone call"],
+};
 
 export const ACTION_LABELS: Record<string, string> = {
   SUBMIT: "Envoyée pour validation",
@@ -257,6 +278,8 @@ export const ACTION_LABELS: Record<string, string> = {
   SUSPEND: "Suspendue",
   REINSTATE: "Remise en ligne",
   REQUEST_CHANGES: "Corrections demandées",
+  VERIFY: "Vérifiée",
+  UNVERIFY: "Non confirmée",
 };
 export const ACTION_LABELS_EN: Record<string, string> = {
   SUBMIT: "Sent for approval",
@@ -269,6 +292,8 @@ export const ACTION_LABELS_EN: Record<string, string> = {
   SUSPEND: "Suspended",
   REINSTATE: "Back online",
   REQUEST_CHANGES: "Corrections requested",
+  VERIFY: "Verified",
+  UNVERIFY: "Not confirmed",
 };
 
 /** The same actions, about a change of a published listing. */
@@ -332,6 +357,8 @@ export interface PublicListing {
   openingHours: OpeningHours | null;
   services: ListedService[];
   verificationStatus: string;
+  /** Date of the team's last check, only while verified (ADR-080). */
+  verifiedAt?: string | null;
   /** The icon beside its name: null (its category's), "photo", "art:<key>". */
   avatar: string | null;
   publishedAt: string | null;

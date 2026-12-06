@@ -657,6 +657,8 @@ describeWithDatabase('database schema', () => {
               establishment_id: establishmentId,
               actor_id: ownerId,
               action,
+              // A check says how it was made (0015, ADR-080).
+              verification_method: action === 'EDIT' ? null : 'PHONE',
             })
             .execute(),
         ).resolves.toBeDefined();

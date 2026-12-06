@@ -25,7 +25,11 @@ import {
 import type { AuthenticatedUser } from '../auth/credentials';
 import { MediaService } from '../media/media.service';
 import { readDirectoryQuery } from './directory-input';
-import { ModerationService, readReason } from './moderation.service';
+import {
+  ModerationService,
+  readReason,
+  readVerification,
+} from './moderation.service';
 import type {
   DirectoryPage,
   ModerationListing,
@@ -123,6 +127,33 @@ export class ModerationController {
     return {
       listing: await this.moderation.requestChanges(user.id, id, reason),
     };
+  }
+
+  /**
+   * The team checked the listing by a visit or a call (ADR-080): moderators
+   * and the administrator, the class roles apply.
+   */
+  @Post('listings/:id/verify')
+  @HttpCode(200)
+  async verify(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const input = readVerification(body, false);
+    return { listing: await this.moderation.verify(user.id, id, input) };
+  }
+
+  /** The team could not confirm it: a note says why (ADR-080). */
+  @Post('listings/:id/unverify')
+  @HttpCode(200)
+  async unverify(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const input = readVerification(body, true);
+    return { listing: await this.moderation.unverify(user.id, id, input) };
   }
 
   /** A published listing leaves the public side, with a reason (ADR-071). */

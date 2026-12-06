@@ -160,6 +160,8 @@ export const fr = {
     midnight: "minuit",
     community: "Lieu communautaire",
     verified: "Informations vérifiées par CornerGood",
+    verifiedOn: (date: string) =>
+      `Informations vérifiées par CornerGood le ${date}`,
     mapTitle: "Localisation",
     servicesTitle: "Services",
     hoursTitle: "Horaires",
@@ -441,6 +443,8 @@ export const en: UiText = {
     midnight: "midnight",
     community: "Community place",
     verified: "Information checked by CornerGood",
+    verifiedOn: (date: string) =>
+      `Information checked by CornerGood on ${date}`,
     mapTitle: "Location",
     servicesTitle: "Services",
     hoursTitle: "Opening hours",

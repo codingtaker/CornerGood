@@ -1769,6 +1769,215 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('checking a listing (ADR-018, ADR-080)', () => {
+    const slugOf = async (id: string) =>
+      (
+        await db
+          .selectFrom('establishments')
+          .select('slug')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow()
+      ).slug;
+    const checkOf = (id: string) =>
+      db
+        .selectFrom('establishments')
+        .select([
+          'publication_status',
+          'verification_status',
+          'last_verified_at',
+        ])
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+    const checksOf = (id: string) =>
+      db
+        .selectFrom('moderation_log')
+        .select([
+          'action',
+          'from_status',
+          'to_status',
+          'reason',
+          'verification_method',
+          'actor_id',
+        ])
+        .where('establishment_id', '=', id)
+        .where('action', 'in', ['VERIFY', 'UNVERIFY'])
+        .orderBy('created_at')
+        .execute();
+    type Public = { verificationStatus: string; verifiedAt: string | null };
+    const publicOf = async (slug: string) =>
+      (
+        (await get(`listings/${slug}`, null).expect(200)).body as {
+          listing: Public;
+        }
+      ).listing;
+    type Detail = {
+      listing: {
+        verification: { status: string; lastVerifiedAt: string | null };
+        log: { action: string; verificationMethod: string | null }[];
+      };
+    };
+
+    it('a moderator marks it verified after a visit; visitors see the date', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Vérifié Kossi');
+      const slug = await slugOf(id);
+      expect(await publicOf(slug)).toMatchObject({
+        verificationStatus: 'UNVERIFIED',
+        verifiedAt: null,
+      });
+
+      const { body } = (await post(`listings/${id}/verify`, moderator, {
+        method: 'VISIT',
+        note: '  Atelier trouvé à l’adresse indiquée.  ',
+      }).expect(200)) as { body: Detail };
+      expect(body.listing.verification.status).toBe('VERIFIED');
+      expect(body.listing.verification.lastVerifiedAt).not.toBeNull();
+      expect(body.listing.log[0]).toMatchObject({
+        action: 'VERIFY',
+        verificationMethod: 'VISIT',
+      });
+      const row = await checkOf(id);
+      expect(row).toMatchObject({
+        publication_status: 'PUBLISHED',
+        verification_status: 'VERIFIED',
+      });
+      expect(row.last_verified_at).toBeInstanceOf(Date);
+      expect(await checksOf(id)).toEqual([
+        {
+          action: 'VERIFY',
+          from_status: 'PUBLISHED',
+          to_status: 'PUBLISHED',
+          reason: 'Atelier trouvé à l’adresse indiquée.',
+          verification_method: 'VISIT',
+          actor_id: moderator.id,
+        },
+      ]);
+      const seen = await publicOf(slug);
+      expect(seen.verificationStatus).toBe('VERIFIED');
+      expect(new Date(seen.verifiedAt as string).getTime()).toBe(
+        row.last_verified_at?.getTime(),
+      );
+    });
+
+    it('after a report, the team confirms again or says why it could not', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Signalé Abla');
+      const slug = await slugOf(id);
+      await post(`listings/${id}/verify`, moderator, {
+        method: 'PHONE',
+      }).expect(200);
+      const first = (await checkOf(id)).last_verified_at as Date;
+
+      await http()
+        .post(`/api/v1/listings/${slug}/reports`)
+        .set('Origin', origin)
+        .set('X-Forwarded-For', '10.80.0.1')
+        .send({
+          reason: 'CLOSED',
+          description: "L'atelier a fermé.",
+          reporterContact: '91 23 45 67',
+        })
+        .expect(201);
+      expect((await checkOf(id)).verification_status).toBe(
+        'VERIFICATION_PENDING',
+      );
+      expect((await publicOf(slug)).verifiedAt).toBeNull();
+
+      // Not confirmed: how, and why, are both required.
+      const refused = await post(`listings/${id}/unverify`, admin, {
+        method: 'VISIT',
+      }).expect(422);
+      const fieldsOf = (r: request.Response) =>
+        Object.keys((r.body as { fields: object }).fields);
+      expect(fieldsOf(refused)).toEqual(['note']);
+      const badMethod = await post(`listings/${id}/unverify`, admin, {
+        method: 'SMS',
+        note: 'Personne sur place.',
+      }).expect(422);
+      expect(fieldsOf(badMethod)).toEqual(['method']);
+      await post(`listings/${id}/unverify`, admin, {
+        method: 'VISIT',
+        note: 'x'.repeat(501),
+      }).expect(422);
+      expect((await checkOf(id)).verification_status).toBe(
+        'VERIFICATION_PENDING',
+      );
+
+      await post(`listings/${id}/unverify`, admin, {
+        method: 'VISIT',
+        note: 'Personne sur place, rideau baissé.',
+      }).expect(200);
+      const row = await checkOf(id);
+      expect(row.verification_status).toBe('UNVERIFIED');
+      // The last good check stays in base, but visitors no longer see it.
+      expect(row.last_verified_at?.getTime()).toBe(first.getTime());
+      expect(await publicOf(slug)).toMatchObject({
+        verificationStatus: 'UNVERIFIED',
+        verifiedAt: null,
+      });
+      await post(`listings/${id}/unverify`, admin, {
+        method: 'PHONE',
+        note: 'Toujours pas de réponse.',
+      }).expect(409);
+
+      // Confirmed again later: verified, with a new date.
+      await post(`listings/${id}/verify`, moderator, {
+        method: 'PHONE',
+        note: 'Rouvert après travaux.',
+      }).expect(200);
+      const again = await checkOf(id);
+      expect(again.verification_status).toBe('VERIFIED');
+      expect(again.last_verified_at?.getTime()).toBeGreaterThan(
+        first.getTime(),
+      );
+      expect((await checksOf(id)).map((c) => c.action)).toEqual([
+        'VERIFY',
+        'UNVERIFY',
+        'VERIFY',
+      ]);
+    });
+
+    it('only the team, only a listing out of its professional’s hands', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Gardé');
+      const draft = await listing('DRAFT', 'Brouillon Pas Prêt');
+      const pending = await listing('PENDING', 'Fiche En Attente Vue');
+      const visit = { method: 'VISIT' };
+
+      await post(`listings/${id}/verify`, null, visit).expect(401);
+      await post(`listings/${id}/verify`, pro, visit).expect(403);
+      await post(`listings/${randomUUID()}/verify`, moderator, visit).expect(
+        404,
+      );
+      await post(`listings/${draft}/verify`, moderator, visit).expect(409);
+      expect((await checkOf(draft)).verification_status).toBe('UNVERIFIED');
+      // Checked before publication (an assisted listing, say): status kept.
+      await post(`listings/${pending}/verify`, moderator, visit).expect(200);
+      expect(await checkOf(pending)).toMatchObject({
+        publication_status: 'PENDING',
+        verification_status: 'VERIFIED',
+      });
+      expect(await checksOf(id)).toEqual([]);
+    });
+
+    it('the base keeps the method on check lines only', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Contrainte');
+      const line = (action: 'VERIFY' | 'APPROVE', method: 'VISIT' | null) =>
+        db
+          .insertInto('moderation_log')
+          .values({
+            establishment_id: id,
+            actor_id: admin.id,
+            action,
+            verification_method: method,
+          })
+          .execute();
+      await expect(line('VERIFY', null)).rejects.toThrow(
+        /moderation_log_verification_method/,
+      );
+      await expect(line('APPROVE', 'VISIT')).rejects.toThrow(
+        /moderation_log_verification_method/,
+      );
+    });
+  });
+
   describe('photo decisions (ADR-019, ADR-039)', () => {
     const photoOf = (id: string) =>
       db

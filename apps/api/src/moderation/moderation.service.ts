@@ -16,6 +16,7 @@ import type {
   ModerationAction,
   PublicationStatus,
   UserRole,
+  VerificationMethod,
   VerificationStatus,
 } from '../database/database.types';
 import { ListingsService } from '../listings/listings.service';
@@ -85,6 +86,8 @@ export interface LogEntry {
   fromStatus: PublicationStatus | null;
   toStatus: PublicationStatus | null;
   reason: string | null;
+  /** How the team checked the listing, on a VERIFY or UNVERIFY line. */
+  verificationMethod: VerificationMethod | null;
   mediaId: string | null;
   /** Set when the line is about a change of a published listing. */
   revisionId: string | null;
@@ -98,6 +101,8 @@ export interface ModerationListing extends OwnListing {
   /** Null once the account is deleted. */
   owner: { name: string; phone: string | null } | null;
   publishedAt: Date | null;
+  /** Checked by the team, apart from its publication (ADR-018, ADR-080). */
+  verification: { status: VerificationStatus; lastVerifiedAt: Date | null };
   photos: ModerationPhoto[];
   log: LogEntry[];
 }
@@ -123,6 +128,54 @@ export function readReason(body: unknown): string {
   }
   return reason;
 }
+
+export const VERIFICATION_METHODS: readonly VerificationMethod[] = [
+  'VISIT',
+  'PHONE',
+];
+
+export interface VerificationInput {
+  method: VerificationMethod;
+  note: string | null;
+}
+
+/**
+ * What the team says when it checks a listing (ADR-080): how (a visit or a
+ * call), and a note of at most 500 characters, required when the listing is
+ * not confirmed (the next one to read it must know why).
+ */
+export function readVerification(
+  body: unknown,
+  noteRequired: boolean,
+): VerificationInput {
+  const raw =
+    typeof body === 'object' && body !== null
+      ? (body as { method?: unknown; note?: unknown })
+      : {};
+  const fields: Record<string, string> = {};
+  const method = VERIFICATION_METHODS.find((m) => m === raw.method);
+  if (!method) fields.method = 'Choisissez : visite sur place ou appel.';
+  const note = typeof raw.note === 'string' ? raw.note.trim() : '';
+  if (note.length > MAX_REASON_LENGTH) {
+    fields.note = `${MAX_REASON_LENGTH} caractères au plus.`;
+  } else if (noteRequired && note.length === 0) {
+    fields.note = "Dites ce qui n'a pas pu être confirmé.";
+  }
+  if (!method || Object.keys(fields).length > 0) {
+    throw new UnprocessableEntityException({
+      message: 'Vérifiez les champs indiqués.',
+      fields,
+    });
+  }
+  return { method, note: note.length > 0 ? note : null };
+}
+
+/** A listing still in the work of its professional is not checked yet. */
+const VERIFIABLE: readonly PublicationStatus[] = [
+  'PENDING',
+  'PUBLISHED',
+  'SUSPENDED',
+];
 
 /**
  * Decisions of the back-office (S4). Each one changes a status and writes its
@@ -343,6 +396,8 @@ export class ModerationService {
         .leftJoin('users', 'users.id', 'establishments.owner_id')
         .select([
           'establishments.published_at',
+          'establishments.verification_status',
+          'establishments.last_verified_at',
           'users.full_name as owner_name',
           'users.phone as owner_phone',
           'users.deleted_at as owner_deleted_at',
@@ -374,6 +429,7 @@ export class ModerationService {
           'moderation_log.from_status',
           'moderation_log.to_status',
           'moderation_log.reason',
+          'moderation_log.verification_method',
           'moderation_log.media_id',
           'moderation_log.revision_id',
           'moderation_log.created_at',
@@ -392,6 +448,10 @@ export class ModerationService {
           ? { name: extra.owner_name, phone: extra.owner_phone }
           : null,
       publishedAt: extra.published_at,
+      verification: {
+        status: extra.verification_status,
+        lastVerifiedAt: extra.last_verified_at,
+      },
       photos: photos.map((photo) => ({
         id: photo.id,
         kind: photo.kind,
@@ -405,6 +465,7 @@ export class ModerationService {
         fromStatus: entry.from_status,
         toStatus: entry.to_status,
         reason: entry.reason,
+        verificationMethod: entry.verification_method,
         mediaId: entry.media_id,
         revisionId: entry.revision_id,
         deletion: entry.deletion,
@@ -412,6 +473,89 @@ export class ModerationService {
         at: entry.created_at,
       })),
     };
+  }
+
+  /**
+   * The team checked the listing, by a visit or a call (ADR-080): it is
+   * VERIFIED from now, whatever it was, and the date of the check is kept
+   * (shown to visitors). Checking it again renews the date. Its publication
+   * does not change (ADR-018).
+   */
+  async verify(
+    actorId: string,
+    id: string,
+    input: VerificationInput,
+  ): Promise<ModerationListing> {
+    await this.check(actorId, id, 'VERIFY', input);
+    return this.get(id);
+  }
+
+  /**
+   * The team could not confirm the listing (ADR-080): UNVERIFIED, with why.
+   * The date of the last good check stays in base but is no longer shown.
+   */
+  async unverify(
+    actorId: string,
+    id: string,
+    input: VerificationInput,
+  ): Promise<ModerationListing> {
+    await this.check(actorId, id, 'UNVERIFY', input);
+    return this.get(id);
+  }
+
+  private async check(
+    actorId: string,
+    id: string,
+    action: 'VERIFY' | 'UNVERIFY',
+    input: VerificationInput,
+  ): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      const listing = await trx
+        .selectFrom('establishments')
+        .select(['publication_status', 'verification_status'])
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!listing) {
+        throw new NotFoundException({ message: 'Fiche introuvable.' });
+      }
+      const live = listing.publication_status;
+      if (!VERIFIABLE.includes(live)) {
+        throw invalidState(
+          'Seule une fiche en attente, publiée ou suspendue se vérifie : celle-ci est encore entre les mains de son professionnel.',
+        );
+      }
+      if (
+        action === 'UNVERIFY' &&
+        listing.verification_status === 'UNVERIFIED'
+      ) {
+        throw invalidState('Cette fiche est déjà marquée non vérifiée.');
+      }
+      await trx
+        .updateTable('establishments')
+        .set(
+          action === 'VERIFY'
+            ? {
+                verification_status: 'VERIFIED',
+                last_verified_at: sql<Date>`now()`,
+              }
+            : { verification_status: 'UNVERIFIED' },
+        )
+        .where('id', '=', id)
+        .execute();
+      await trx
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          actor_id: actorId,
+          action,
+          from_status: live,
+          to_status: live,
+          reason: input.note,
+          verification_method: input.method,
+        })
+        .execute();
+    });
   }
 
   /** PENDING → PUBLISHED (ADR-010: administrator only, checked on the route). */
