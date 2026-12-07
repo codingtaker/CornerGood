@@ -121,4 +121,4 @@ Never run `docker compose down -v`: `-v` deletes the volumes, so the database an
 
 - `TRUST_PROXY=172.30.0.0/24` names Caddy and the web app, on the internal network of `compose.yml`. The sign-in limits count each visitor by address; with another value, every visitor would share Caddy's.
 - `NEXT_PUBLIC_MAP_TILES_URL` is read when the `web` image is built: change it, then `docker compose up -d --build web`.
-- `BREVO_API_KEY`: Brevo blocks calls from unknown addresses. Authorise the server's address in Brevo (*Security > Authorised IPs*).
+- `AFRICASMS_SENDER` must be approved by AfricaSMS before it sends anything, and the account needs credit. `MAIL_FROM` must belong to a domain verified on Resend: with `onboarding@resend.dev`, Resend delivers only to the Resend account's own address.

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Kysely, sql, Transaction } from 'kysely';
 import { randomBytes } from 'node:crypto';
+import { TeamAlertsService } from '../alerts/team-alerts.service';
 import { KYSELY } from '../database/database.module';
 import type {
   Database,
@@ -315,6 +316,7 @@ export class ListingsService {
     @Inject(KYSELY) private readonly db: Kysely<Database>,
     private readonly territory: TerritoryService,
     private readonly media: MediaService,
+    private readonly alerts: TeamAlertsService,
   ) {}
 
   async listOwn(userId: string): Promise<ListingSummary[]> {
@@ -457,18 +459,21 @@ export class ListingsService {
     id: string,
     input: ListingDetailsInput,
   ): Promise<OwnListing> {
+    let opened = false;
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
       await this.checkCategory(trx, input.categoryId, listing.entityType);
       if (isLive(listing.status)) {
-        await this.propose(trx, userId, id, listing, { details: input });
+        opened = await this.propose(trx, userId, id, listing, {
+          details: input,
+        });
         return;
       }
       assertEditable(listing.status);
       await this.writeDetails(trx, id, listing, input, { draft: true });
       if (listing.status === 'REJECTED') await logReopening(trx, userId, id);
     });
-    return this.getOwn(userId, id);
+    return this.afterChange(userId, id, opened);
   }
 
   /**
@@ -526,7 +531,7 @@ export class ListingsService {
     id: string,
     listing: { categoryId: string; status: PublicationStatus },
     part: ProposedChanges,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const pending = await trx
       .selectFrom('establishment_revisions')
       .select(['id', 'proposed_changes'])
@@ -559,7 +564,7 @@ export class ListingsService {
         .set({ proposed_changes: storedChanges(changes) })
         .where('id', '=', pending.id)
         .execute();
-      return;
+      return false; // The team was told when it opened.
     }
     const revision = await trx
       .insertInto('establishment_revisions')
@@ -581,6 +586,27 @@ export class ListingsService {
         to_status: listing.status,
       })
       .execute();
+    return true;
+  }
+
+  /**
+   * The listing as its professional now sees it; when a change has just
+   * started to wait, the administrator is told (ADR-082), once it is saved.
+   */
+  private async afterChange(
+    userId: string,
+    id: string,
+    opened: boolean,
+  ): Promise<OwnListing> {
+    const listing = await this.getOwn(userId, id);
+    if (opened) {
+      this.alerts.notify({
+        kind: 'CHANGE_PROPOSED',
+        listingId: id,
+        listingName: listing.name,
+      });
+    }
+    return listing;
   }
 
   /**
@@ -596,6 +622,7 @@ export class ListingsService {
     id: string,
   ): Promise<OwnListing | null> {
     let gone: string[] | null = null;
+    let asked = false;
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
       if (
@@ -669,12 +696,21 @@ export class ListingsService {
           to_status: 'PUBLISHED',
         })
         .execute();
+      asked = true;
     });
     if (gone !== null) {
       await this.media.deleteFiles(gone);
       return null;
     }
-    return this.getOwn(userId, id);
+    const listing = await this.getOwn(userId, id);
+    if (asked) {
+      this.alerts.notify({
+        kind: 'DELETION_REQUESTED',
+        listingId: id,
+        listingName: listing.name,
+      });
+    }
+    return listing;
   }
 
   /**
@@ -814,10 +850,11 @@ export class ListingsService {
     id: string,
     services: ListingServiceInput[],
   ): Promise<OwnListing> {
+    let opened = false;
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
       if (isLive(listing.status)) {
-        await this.propose(trx, userId, id, listing, { services });
+        opened = await this.propose(trx, userId, id, listing, { services });
         return;
       }
       assertEditable(listing.status);
@@ -832,7 +869,7 @@ export class ListingsService {
         await logReopening(trx, userId, id);
       }
     });
-    return this.getOwn(userId, id);
+    return this.afterChange(userId, id, opened);
   }
 
   /**
@@ -847,10 +884,11 @@ export class ListingsService {
   ): Promise<OwnListing> {
     // Before the lock: it reads the territory, and a refusal costs nothing.
     await this.checkLocation(location);
+    let opened = false;
     await this.db.transaction().execute(async (trx) => {
       const listing = await this.lockOwn(trx, userId, id);
       if (isLive(listing.status)) {
-        await this.propose(trx, userId, id, listing, { location });
+        opened = await this.propose(trx, userId, id, listing, { location });
         return;
       }
       assertEditable(listing.status);
@@ -864,7 +902,7 @@ export class ListingsService {
         await logReopening(trx, userId, id);
       }
     });
-    return this.getOwn(userId, id);
+    return this.afterChange(userId, id, opened);
   }
 
   private async writeLocation(
@@ -1053,7 +1091,13 @@ export class ListingsService {
         })
         .execute();
     });
-    return this.getOwn(userId, id);
+    const listing = await this.getOwn(userId, id);
+    this.alerts.notify({
+      kind: 'LISTING_SUBMITTED',
+      listingId: id,
+      listingName: listing.name,
+    });
+    return listing;
   }
 
   private async lockOwn(

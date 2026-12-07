@@ -264,8 +264,14 @@ export default async function PrivacyPage() {
               </li>
               <li>
                 {t(
-                  "Brevo (France), qui envoie les SMS : il reçoit votre numéro et le message.",
-                  "Brevo (France), which sends the SMS: it receives your number and the message.",
+                  "AfricaSMS, qui envoie les SMS : il reçoit votre numéro et le message.",
+                  "AfricaSMS, which sends the SMS: it receives your number and the message.",
+                )}
+              </li>
+              <li>
+                {t(
+                  "Resend (États-Unis), qui envoie les alertes par e-mail à l'équipe CornerGood : il reçoit l'adresse du membre de l'équipe et le nom de la fiche concernée.",
+                  "Resend (United States), which sends the alerts by e-mail to the CornerGood team: it receives the team member's address and the name of the listing concerned.",
                 )}
               </li>
               <li>

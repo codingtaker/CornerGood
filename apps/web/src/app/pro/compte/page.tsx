@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { getT } from "@/lib/lang";
-import { getCurrentUser } from "@/lib/session";
+import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
 import { DeleteAccountForm } from "./delete-account-form";
+import { EmailForm } from "./email-form";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -16,18 +17,34 @@ export default async function AccountPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/connexion?suivant=/pro/compte");
   const t = await getT();
+  const team = ADMIN_ROLES.includes(user.role);
+  const answer = await apiFetch("/auth/me/email");
+  const email = answer.ok
+    ? ((await answer.json()) as { email: string | null }).email
+    : null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-6">
       <PageHeader
         title=""
-        backHref="/pro"
-        backLabel={t("Retour à mon espace pro", "Back to my pro space")}
+        backHref={team ? "/admin" : "/pro"}
+        backLabel={
+          team
+            ? t("Retour au back-office", "Back to the back-office")
+            : t("Retour à mon espace pro", "Back to my pro space")
+        }
       />
 
       <h1 className="text-xl font-semibold text-brown">
         {t("Mon compte et mes données", "My account and my data")}
       </h1>
+
+      <section
+        aria-label={t("Adresse e-mail", "Email address")}
+        className="card"
+      >
+        <EmailForm initial={email} team={team} />
+      </section>
 
       <Link
         href="/confidentialite"

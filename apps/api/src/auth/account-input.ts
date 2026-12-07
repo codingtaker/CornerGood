@@ -167,3 +167,23 @@ function asRecord(body: unknown): Record<string, unknown> {
     ? (body as Record<string, unknown>)
     : {};
 }
+
+/**
+ * The address of "Mon compte" (ADR-082): empty removes it. Lower-cased, as at
+ * sign-up, since the unique index compares lower(email).
+ */
+export function readEmailUpdate(raw: unknown): string | null {
+  const value =
+    typeof raw === 'object' && raw !== null
+      ? (raw as { email?: unknown }).email
+      : undefined;
+  if (value !== null && value !== undefined && typeof value !== 'string') {
+    throw new InvalidInputError({ email: 'Adresse e-mail invalide.' });
+  }
+  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (email === '') return null;
+  if (!EMAIL.test(email) || email.length > 254) {
+    throw new InvalidInputError({ email: 'Adresse e-mail invalide.' });
+  }
+  return email;
+}
