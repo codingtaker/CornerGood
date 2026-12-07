@@ -15,21 +15,27 @@ export interface AppEnvironment {
   OTP_SECRET: string;
   /** Who sends the SMS. "console" (development only) writes them in the logs. */
   SMS_PROVIDER: SmsProviderName;
-  /** Brevo API key (xkeysib-...); "" for another provider. */
-  BREVO_API_KEY: string;
-  /** Name the SMS come from with Brevo: 1 to 11 letters or digits. */
-  BREVO_SENDER: string;
-  /** eSMS Africa key (esms_live_... or esms_test_...); "" for another provider. */
-  ESMS_API_KEY: string;
-  /** Name the SMS come from, registered with eSMS Africa for Togo. */
-  ESMS_SENDER_ID: string;
+  /** AfricaSMS key, "key_id:key_secret" (ADR-082); "" with console. */
+  AFRICASMS_API_KEY: string;
+  /** Name the SMS come from, approved by AfricaSMS: 11 characters at most. */
+  AFRICASMS_SENDER: string;
+  /** Who sends the e-mails. "console" writes them in the logs. */
+  MAIL_PROVIDER: MailProviderName;
+  /** Resend API key (re_...); "" with console. */
+  RESEND_API_KEY: string;
+  /** The sender of the e-mails, e.g. "CornerGood <alertes@example.org>". */
+  MAIL_FROM: string;
   /** Folder of the photos (ADR-029), never served as is. */
   MEDIA_DIR: string;
 }
 
 /** Add a provider here and in sms/sms.module.ts. */
-export const SMS_PROVIDERS = ['console', 'brevo', 'esmsafrica'] as const;
+export const SMS_PROVIDERS = ['console', 'africasms'] as const;
 export type SmsProviderName = (typeof SMS_PROVIDERS)[number];
+
+/** Add a provider here and in mail/mail.module.ts. */
+export const MAIL_PROVIDERS = ['console', 'resend'] as const;
+export type MailProviderName = (typeof MAIL_PROVIDERS)[number];
 
 /**
  * Fails fast at startup when a required variable is missing or malformed,
@@ -91,63 +97,48 @@ export function validateEnvironment(
     );
   }
 
-  // Brevo (ADR-057), used first. The key is never written in an error.
-  const brevoApiKey =
-    typeof rawEnvironment.BREVO_API_KEY === 'string'
-      ? rawEnvironment.BREVO_API_KEY.trim()
-      : '';
-  const brevoSender =
-    typeof rawEnvironment.BREVO_SENDER === 'string' &&
-    rawEnvironment.BREVO_SENDER.trim() !== ''
-      ? rawEnvironment.BREVO_SENDER.trim()
-      : 'CornerGood';
-  if (smsProvider === 'brevo') {
-    if (brevoApiKey === '') {
-      errors.push('BREVO_API_KEY is required when SMS_PROVIDER=brevo');
-    } else if (!brevoApiKey.startsWith('xkeysib-')) {
-      // Brevo's other keys (SMTP, MCP) do not open the SMS API.
+  // AfricaSMS (ADR-082). The key is never written in an error message.
+  const africaSmsApiKey = readOptional(rawEnvironment, 'AFRICASMS_API_KEY');
+  const africaSmsSender =
+    readOptional(rawEnvironment, 'AFRICASMS_SENDER') || 'CornerGood';
+  if (smsProvider === 'africasms') {
+    if (africaSmsApiKey === '') {
+      errors.push('AFRICASMS_API_KEY is required when SMS_PROVIDER=africasms');
+    } else if (!/^[^\s:]+:[^\s:]+$/.test(africaSmsApiKey)) {
+      // The provider's header: Bearer {key_id}:{key_secret}.
       errors.push(
-        'BREVO_API_KEY must be an API v3 key, starting with xkeysib- (not an SMTP or MCP key)',
+        'AFRICASMS_API_KEY must be the key id and its secret joined by a colon (key_id:key_secret)',
       );
     }
-    // Brevo's rule for a named sender: letters and digits, 11 at most.
-    if (!/^[A-Za-z0-9]{1,11}$/.test(brevoSender)) {
+    if (!/^[A-Za-z0-9 ]{1,11}$/.test(africaSmsSender)) {
       errors.push(
-        'BREVO_SENDER must be 1 to 11 letters or digits (e.g. CornerGood)',
+        'AFRICASMS_SENDER must be 1 to 11 letters, digits or spaces (e.g. CornerGood)',
       );
     }
   }
 
-  // eSMS Africa (ADR-057). The key is never written in an error message.
-  const esmsApiKey =
-    typeof rawEnvironment.ESMS_API_KEY === 'string'
-      ? rawEnvironment.ESMS_API_KEY.trim()
-      : '';
-  const esmsSenderId =
-    typeof rawEnvironment.ESMS_SENDER_ID === 'string' &&
-    rawEnvironment.ESMS_SENDER_ID.trim() !== ''
-      ? rawEnvironment.ESMS_SENDER_ID.trim()
-      : 'CornerGood';
-  if (smsProvider === 'esmsafrica') {
-    if (esmsApiKey === '') {
-      errors.push('ESMS_API_KEY is required when SMS_PROVIDER=esmsafrica');
-    } else if (!/^esms_(live|test)_\S+$/.test(esmsApiKey)) {
-      errors.push('ESMS_API_KEY must start with esms_live_ or esms_test_');
-    } else if (
-      esmsApiKey.startsWith('esms_test_') &&
-      nodeEnv === 'production'
-    ) {
-      // A test key answers "sent" but reaches no phone: nobody gets a code.
-      errors.push(
-        'ESMS_API_KEY is a test key, which sends nothing to real phones: use a live key in production',
-      );
+  // E-mails (ADR-082): the team's alerts. Nothing secret in them, so the
+  // console is allowed everywhere; it only means nobody gets them.
+  const mailProvider =
+    readOptional(rawEnvironment, 'MAIL_PROVIDER') || 'console';
+  if (!(MAIL_PROVIDERS as readonly string[]).includes(mailProvider)) {
+    errors.push(`MAIL_PROVIDER must be one of: ${MAIL_PROVIDERS.join(', ')}`);
+  }
+  const resendApiKey = readOptional(rawEnvironment, 'RESEND_API_KEY');
+  const mailFrom =
+    readOptional(rawEnvironment, 'MAIL_FROM') ||
+    'CornerGood <onboarding@resend.dev>';
+  if (mailProvider === 'resend') {
+    if (resendApiKey === '') {
+      errors.push('RESEND_API_KEY is required when MAIL_PROVIDER=resend');
+    } else if (!/^re_\S+$/.test(resendApiKey)) {
+      errors.push('RESEND_API_KEY must start with re_');
     }
-    // The provider's rule: 3 to 11 letters, digits or hyphens.
-    if (!/^[A-Za-z0-9-]{3,11}$/.test(esmsSenderId)) {
-      errors.push(
-        'ESMS_SENDER_ID must be 3 to 11 letters, digits or hyphens (e.g. CornerGood)',
-      );
-    }
+  }
+  if (!/^([^<>]+<)?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/.test(mailFrom)) {
+    errors.push(
+      'MAIL_FROM must be an address, or a name and <address> (e.g. CornerGood <alertes@example.org>)',
+    );
   }
 
   // From apps/api, where the API runs: the git-ignored folder of the repository.
@@ -169,10 +160,11 @@ export function validateEnvironment(
     TRUST_PROXY: trustProxy,
     OTP_SECRET: otpSecret,
     SMS_PROVIDER: smsProvider as SmsProviderName,
-    BREVO_API_KEY: brevoApiKey,
-    BREVO_SENDER: brevoSender,
-    ESMS_API_KEY: esmsApiKey,
-    ESMS_SENDER_ID: esmsSenderId,
+    AFRICASMS_API_KEY: africaSmsApiKey,
+    AFRICASMS_SENDER: africaSmsSender,
+    MAIL_PROVIDER: mailProvider as MailProviderName,
+    RESEND_API_KEY: resendApiKey,
+    MAIL_FROM: mailFrom,
     MEDIA_DIR: mediaDir,
   };
 }
@@ -188,4 +180,12 @@ function readString(
     return '';
   }
   return value.trim();
+}
+
+function readOptional(
+  rawEnvironment: Record<string, unknown>,
+  key: string,
+): string {
+  const value = rawEnvironment[key];
+  return typeof value === 'string' ? value.trim() : '';
 }

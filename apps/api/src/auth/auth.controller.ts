@@ -9,6 +9,7 @@ import {
   HttpException,
   HttpStatus,
   Post,
+  Put,
   Req,
   Res,
   UnauthorizedException,
@@ -20,6 +21,7 @@ import { AppEnvironment } from '../config/env.validation';
 import {
   InvalidInputError,
   readOtpRequest,
+  readEmailUpdate,
   readPasswordReset,
   readSignIn,
   readSignUp,
@@ -224,6 +226,37 @@ export class AuthController {
   @UseGuards(SessionGuard)
   me(@CurrentUser() user: AuthenticatedUser): { user: AuthenticatedUser } {
     return { user };
+  }
+
+  /** The address of the signed-in account (ADR-082). */
+  @Get('me/email')
+  @UseGuards(SessionGuard)
+  async myEmail(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ email: string | null }> {
+    return { email: await this.auth.getEmail(user.id) };
+  }
+
+  /** Sets or removes it; the team receives its alerts there. */
+  @Put('me/email')
+  @UseGuards(SessionGuard)
+  async setMyEmail(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: unknown,
+  ): Promise<{ email: string | null }> {
+    let email: string | null;
+    try {
+      email = readEmailUpdate(body);
+    } catch (error) {
+      if (error instanceof InvalidInputError) {
+        throw new BadRequestException({
+          message: 'Vérifiez les champs indiqués.',
+          fields: error.problems,
+        });
+      }
+      throw error;
+    }
+    return { email: await this.auth.setEmail(user.id, email) };
   }
 
   /**

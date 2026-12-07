@@ -84,6 +84,39 @@ export class AuthService {
     return { id: user.id, role: user.role, fullName: user.full_name };
   }
 
+  /** The address of the account, or null (ADR-082). */
+  async getEmail(userId: string): Promise<string | null> {
+    const row = await this.db
+      .selectFrom('users')
+      .select('email')
+      .where('id', '=', userId)
+      .executeTakeFirst();
+    return row?.email ?? null;
+  }
+
+  /**
+   * Sets or removes the address of one's account. Team members receive the
+   * alerts there (ADR-082). An address of another account is refused.
+   */
+  async setEmail(userId: string, email: string | null): Promise<string | null> {
+    try {
+      await this.db
+        .updateTable('users')
+        .set({ email })
+        .where('id', '=', userId)
+        .execute();
+    } catch (error) {
+      if (
+        (error as { code?: string }).code === '23505' &&
+        (error as { constraint?: string }).constraint === 'users_email_unique'
+      ) {
+        throw this.alreadyUsed(false);
+      }
+      throw error;
+    }
+    return email;
+  }
+
   private alreadyUsed(phone: boolean): ConflictException {
     return new ConflictException({
       message: phone

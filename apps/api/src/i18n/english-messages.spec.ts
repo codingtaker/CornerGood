@@ -29,6 +29,8 @@ const NOT_ANSWERS = [
   'pour changer votre mot de passe',
   // The first half of the answer to a code request, checked whole below.
   'Si ce numéro a un compte, un code vient de lui être envoyé par SMS. ',
+  // The e-mails to the team (ADR-082), written in French, not answers.
+  'CornerGood · message automatique envoyé à l’équipe.',
 ];
 
 describe('englishMessage', () => {

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountsController } from './accounts/accounts.controller';
 import { AccountsService } from './accounts/accounts.service';
+import { TeamAlertsService } from './alerts/team-alerts.service';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/env.validation';
@@ -8,6 +9,7 @@ import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
 import { ListingsController } from './listings/listings.controller';
 import { ListingsService } from './listings/listings.service';
+import { MailModule } from './mail/mail.module';
 import { MediaModule } from './media/media.module';
 import { ModerationController } from './moderation/moderation.controller';
 import { ModerationService } from './moderation/moderation.service';
@@ -42,6 +44,7 @@ import { TerritoryService } from './territory/territory.service';
     }),
     DatabaseModule,
     SmsModule,
+    MailModule,
     AuthModule,
     MediaModule,
   ],
@@ -70,6 +73,7 @@ import { TerritoryService } from './territory/territory.service';
     SearchThrottleGuard,
     AccountsService,
     StatisticsService,
+    TeamAlertsService,
   ],
 })
 export class AppModule {}

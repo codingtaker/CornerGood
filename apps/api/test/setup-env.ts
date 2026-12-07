@@ -7,3 +7,6 @@ process.env.DATABASE_URL ??= 'postgres://test:test@localhost:5432/test';
 process.env.WEB_ORIGIN ??= 'http://localhost:3000';
 process.env.MEDIA_DIR = join(tmpdir(), 'cornergood-test-media');
 process.env.OTP_SECRET ??= 'test-only-otp-secret-0123456789abcdef';
+// Tests never reach a real provider, whatever the root .env says (ADR-082).
+process.env.SMS_PROVIDER = 'console';
+process.env.MAIL_PROVIDER = 'console';

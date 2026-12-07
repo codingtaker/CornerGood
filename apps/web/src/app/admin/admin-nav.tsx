@@ -50,6 +50,12 @@ const LINKS: {
     icon: "user",
     adminOnly: true,
   },
+  // Its own address, where the team's alerts arrive (ADR-082).
+  {
+    href: "/pro/compte",
+    label: ["Mon compte", "My account"],
+    icon: "mail",
+  },
 ];
 
 /** The section a back-office address belongs to. */

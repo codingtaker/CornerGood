@@ -17,149 +17,123 @@ describe('validateEnvironment', () => {
       TRUST_PROXY: 'loopback',
       OTP_SECRET: 'a-secret-of-at-least-32-characters!',
       SMS_PROVIDER: 'console',
-      BREVO_API_KEY: '',
-      BREVO_SENDER: 'CornerGood',
-      ESMS_API_KEY: '',
-      ESMS_SENDER_ID: 'CornerGood',
+      AFRICASMS_API_KEY: '',
+      AFRICASMS_SENDER: 'CornerGood',
+      MAIL_PROVIDER: 'console',
+      RESEND_API_KEY: '',
+      MAIL_FROM: 'CornerGood <onboarding@resend.dev>',
       MEDIA_DIR: '../../var/media',
     });
   });
 
-  describe('Brevo (ADR-057)', () => {
-    const brevo = {
+  describe('AfricaSMS (ADR-082)', () => {
+    const africa = {
       ...validEnvironment,
-      SMS_PROVIDER: 'brevo',
-      BREVO_API_KEY: 'xkeysib-0123456789',
+      SMS_PROVIDER: 'africasms',
+      AFRICASMS_API_KEY: 'sk_live_abc123:secret_xyz789',
     };
 
     it('reads the key and sends as CornerGood by default', () => {
-      const env = validateEnvironment(brevo);
-      expect(env.SMS_PROVIDER).toBe('brevo');
-      expect(env.BREVO_API_KEY).toBe('xkeysib-0123456789');
-      expect(env.BREVO_SENDER).toBe('CornerGood');
+      const env = validateEnvironment(africa);
+      expect(env.SMS_PROVIDER).toBe('africasms');
+      expect(env.AFRICASMS_API_KEY).toBe('sk_live_abc123:secret_xyz789');
+      expect(env.AFRICASMS_SENDER).toBe('CornerGood');
       expect(
-        validateEnvironment({ ...brevo, BREVO_SENDER: ' CornerTG ' })
-          .BREVO_SENDER,
-      ).toBe('CornerTG');
+        validateEnvironment({ ...africa, AFRICASMS_SENDER: ' Corner TG ' })
+          .AFRICASMS_SENDER,
+      ).toBe('Corner TG');
     });
 
     it('is accepted in production, where it really sends', () => {
       expect(
-        validateEnvironment({ ...brevo, NODE_ENV: 'production' }).SMS_PROVIDER,
-      ).toBe('brevo');
+        validateEnvironment({ ...africa, NODE_ENV: 'production' }).SMS_PROVIDER,
+      ).toBe('africasms');
     });
 
     it('requires the key', () => {
       expect(() =>
-        validateEnvironment({ ...brevo, BREVO_API_KEY: ' ' }),
-      ).toThrow('BREVO_API_KEY is required when SMS_PROVIDER=brevo');
+        validateEnvironment({ ...africa, AFRICASMS_API_KEY: ' ' }),
+      ).toThrow('AFRICASMS_API_KEY is required when SMS_PROVIDER=africasms');
     });
 
-    it('refuses a key that is not an API v3 key, without repeating it', () => {
+    it('wants the key id and its secret, without repeating them', () => {
       const run = () =>
-        validateEnvironment({
-          ...brevo,
-          BREVO_API_KEY: 'eyJhcGlfa2V5secret42',
-        });
-      expect(run).toThrow('BREVO_API_KEY must be an API v3 key');
+        validateEnvironment({ ...africa, AFRICASMS_API_KEY: 'secret42only' });
+      expect(run).toThrow(
+        'AFRICASMS_API_KEY must be the key id and its secret',
+      );
       expect(run).not.toThrow('secret42');
     });
 
-    it('checks the sender as Brevo does: 1 to 11 letters or digits', () => {
-      for (const bad of ['CornerGoodTG', 'Corner-Good', 'Corner Good']) {
+    it('checks the sender: 1 to 11 letters, digits or spaces', () => {
+      for (const bad of ['CornerGoodTG', 'Corner-Good', 'Corner_Good']) {
         expect(() =>
-          validateEnvironment({ ...brevo, BREVO_SENDER: bad }),
-        ).toThrow('BREVO_SENDER must be 1 to 11 letters or digits');
-      }
-      for (const good of ['C', 'CornerGood', 'CornerGood1']) {
-        expect(
-          validateEnvironment({ ...brevo, BREVO_SENDER: good }).BREVO_SENDER,
-        ).toBe(good);
+          validateEnvironment({ ...africa, AFRICASMS_SENDER: bad }),
+        ).toThrow('AFRICASMS_SENDER must be 1 to 11 letters, digits or spaces');
       }
     });
 
-    it('asks nothing of Brevo for another provider', () => {
+    it('asks nothing of AfricaSMS for another provider', () => {
       expect(() =>
-        validateEnvironment({
-          ...validEnvironment,
-          BREVO_SENDER: 'Corner-Good',
-        }),
+        validateEnvironment({ ...validEnvironment, AFRICASMS_SENDER: '-' }),
       ).not.toThrow();
     });
   });
 
-  describe('eSMS Africa (ADR-057)', () => {
-    const esms = {
+  describe('e-mails (ADR-082)', () => {
+    const resend = {
       ...validEnvironment,
-      SMS_PROVIDER: 'esmsafrica',
-      ESMS_API_KEY: 'esms_live_0123456789',
+      MAIL_PROVIDER: 'resend',
+      RESEND_API_KEY: 're_0123456789',
+      MAIL_FROM: 'CornerGood <alertes@example.org>',
     };
 
-    it('reads the key and sends as CornerGood by default', () => {
-      const env = validateEnvironment(esms);
-      expect(env.SMS_PROVIDER).toBe('esmsafrica');
-      expect(env.ESMS_API_KEY).toBe('esms_live_0123456789');
-      expect(env.ESMS_SENDER_ID).toBe('CornerGood');
+    it('reads the Resend key and the sender', () => {
+      const env = validateEnvironment(resend);
+      expect(env.MAIL_PROVIDER).toBe('resend');
+      expect(env.RESEND_API_KEY).toBe('re_0123456789');
+      expect(env.MAIL_FROM).toBe('CornerGood <alertes@example.org>');
+    });
+
+    it('allows the console in production: an alert holds no secret', () => {
       expect(
-        validateEnvironment({ ...esms, ESMS_SENDER_ID: ' Corner-TG ' })
-          .ESMS_SENDER_ID,
-      ).toBe('Corner-TG');
+        validateEnvironment({
+          ...validEnvironment,
+          SMS_PROVIDER: 'africasms',
+          AFRICASMS_API_KEY: 'id:secret',
+          NODE_ENV: 'production',
+        }).MAIL_PROVIDER,
+      ).toBe('console');
     });
 
-    it('requires the key', () => {
-      expect(() => validateEnvironment({ ...esms, ESMS_API_KEY: ' ' })).toThrow(
-        'ESMS_API_KEY is required when SMS_PROVIDER=esmsafrica',
-      );
-    });
-
-    it('refuses something that is not an eSMS Africa key, without repeating it', () => {
+    it('requires a Resend key, without repeating a wrong one', () => {
+      expect(() =>
+        validateEnvironment({ ...resend, RESEND_API_KEY: '' }),
+      ).toThrow('RESEND_API_KEY is required when MAIL_PROVIDER=resend');
       const run = () =>
-        validateEnvironment({ ...esms, ESMS_API_KEY: 'sk_live_secret42' });
-      expect(run).toThrow(
-        'ESMS_API_KEY must start with esms_live_ or esms_test_',
-      );
+        validateEnvironment({ ...resend, RESEND_API_KEY: 'xx_secret42' });
+      expect(run).toThrow('RESEND_API_KEY must start with re_');
       expect(run).not.toThrow('secret42');
     });
 
-    it('accepts a test key outside production only', () => {
-      const test = { ...esms, ESMS_API_KEY: 'esms_test_0123456789' };
-      expect(validateEnvironment(test).ESMS_API_KEY).toBe(
-        'esms_test_0123456789',
-      );
+    it('refuses an unknown provider and a sender that is no address', () => {
       expect(() =>
-        validateEnvironment({ ...test, NODE_ENV: 'production' }),
-      ).toThrow(
-        'ESMS_API_KEY is a test key, which sends nothing to real phones',
-      );
+        validateEnvironment({ ...validEnvironment, MAIL_PROVIDER: 'smtp' }),
+      ).toThrow('MAIL_PROVIDER must be one of: console, resend');
+      expect(() =>
+        validateEnvironment({ ...resend, MAIL_FROM: 'CornerGood' }),
+      ).toThrow('MAIL_FROM must be an address');
       expect(
-        validateEnvironment({ ...esms, NODE_ENV: 'production' }).NODE_ENV,
-      ).toBe('production');
-    });
-
-    it('checks the sender ID as the provider does: 3 to 11 letters, digits or hyphens', () => {
-      for (const bad of ['TG', 'CornerGoodTG', 'Corner Good', 'Corner_Good']) {
-        expect(() =>
-          validateEnvironment({ ...esms, ESMS_SENDER_ID: bad }),
-        ).toThrow('ESMS_SENDER_ID must be 3 to 11 letters, digits or hyphens');
-      }
-      for (const good of ['CG1', 'CornerGood', 'Corner-Good']) {
-        expect(
-          validateEnvironment({ ...esms, ESMS_SENDER_ID: good }).ESMS_SENDER_ID,
-        ).toBe(good);
-      }
-    });
-
-    it('asks nothing of eSMS Africa for another provider', () => {
-      expect(() =>
-        validateEnvironment({ ...validEnvironment, ESMS_SENDER_ID: 'x' }),
-      ).not.toThrow();
+        validateEnvironment({ ...resend, MAIL_FROM: 'alertes@example.org' })
+          .MAIL_FROM,
+      ).toBe('alertes@example.org');
     });
   });
 
   it('refuses an unknown SMS provider', () => {
     expect(() =>
       validateEnvironment({ ...validEnvironment, SMS_PROVIDER: 'twilio' }),
-    ).toThrow('SMS_PROVIDER must be one of: console, brevo, esmsafrica');
+    ).toThrow('SMS_PROVIDER must be one of: console, africasms');
   });
 
   it('requires an OTP_SECRET of 32 characters or more', () => {

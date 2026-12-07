@@ -6,6 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
+import { TeamAlertsService } from '../alerts/team-alerts.service';
 import { KYSELY } from '../database/database.module';
 import type {
   Database,
@@ -72,7 +73,10 @@ export function readNote(body: unknown): string {
  */
 @Injectable()
 export class ReportsService {
-  constructor(@Inject(KYSELY) private readonly db: Kysely<Database>) {}
+  constructor(
+    @Inject(KYSELY) private readonly db: Kysely<Database>,
+    private readonly alerts: TeamAlertsService,
+  ) {}
 
   /**
    * A report on a published listing. A listing VERIFIED becomes
@@ -83,10 +87,10 @@ export class ReportsService {
     if (!SLUG.test(slug)) {
       throw new NotFoundException({ message: 'Fiche introuvable.' });
     }
-    return this.db.transaction().execute(async (trx) => {
+    const created = await this.db.transaction().execute(async (trx) => {
       const listing = await trx
         .selectFrom('establishments')
-        .select(['id', 'verification_status'])
+        .select(['id', 'name', 'verification_status'])
         .where('slug', '=', slug)
         .where('publication_status', '=', 'PUBLISHED')
         .forUpdate()
@@ -111,8 +115,15 @@ export class ReportsService {
           .where('id', '=', listing.id)
           .execute();
       }
-      return { id: report.id };
+      return { id: report.id, listingName: listing.name };
     });
+    // The whole team checks reports (ADR-082), once the report is saved.
+    this.alerts.notify({
+      kind: 'REPORT_RECEIVED',
+      reportId: created.id,
+      listingName: created.listingName,
+    });
+    return { id: created.id };
   }
 
   /** Open reports first, then those in review, then closed; oldest first. */
