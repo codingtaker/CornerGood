@@ -361,6 +361,132 @@ describeWithDatabase('team alerts', () => {
     }
   });
 
+  describe('handing over to the administrator (UC24)', () => {
+    const escalate = (as: Member, id: string, body: object) =>
+      http()
+        .post(`/api/v1/admin/listings/${id}/escalate`)
+        .set('Cookie', as.cookie)
+        .set('Origin', origin)
+        .send(body);
+    async function pending(name: string): Promise<string> {
+      const { id } = await published(name);
+      await db
+        .updateTable('establishments')
+        .set({ publication_status: 'PENDING', published_at: null })
+        .where('id', '=', id)
+        .execute();
+      await db
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          actor_id: pro.id,
+          action: 'SUBMIT',
+          from_status: 'DRAFT',
+          to_status: 'PENDING',
+        })
+        .execute();
+      return id;
+    }
+    const queued = async (id: string) => {
+      const response = await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', admin.cookie)
+        .expect(200);
+      return (
+        response.body as {
+          listings: { id: string; escalation: object | null }[];
+        }
+      ).listings.find((listing) => listing.id === id);
+    };
+
+    it('lets a moderator hand a pending listing over, once, with a note', async () => {
+      const id = await pending('Forge Komla');
+      await sent();
+
+      await escalate(admin, id, { note: 'x' }).expect(403);
+      const empty = await escalate(moderator, id, { note: '  ' }).expect(422);
+      expect(empty.body).toMatchObject({ fields: { note: 'Note requise.' } });
+
+      const response = await escalate(moderator, id, {
+        note: 'Les photos montrent un autre atelier.',
+      }).expect(200);
+      expect(
+        (response.body as { listing: { status: string } }).listing.status,
+      ).toBe('PENDING'); // Only the log changes.
+      const log = await db
+        .selectFrom('moderation_log')
+        .select(['action', 'actor_id', 'reason', 'from_status', 'to_status'])
+        .where('establishment_id', '=', id)
+        .where('action', '=', 'ESCALATE')
+        .execute();
+      expect(log).toEqual([
+        {
+          action: 'ESCALATE',
+          actor_id: moderator.id,
+          reason: 'Les photos montrent un autre atelier.',
+          from_status: 'PENDING',
+          to_status: 'PENDING',
+        },
+      ]);
+
+      const { emails: mails } = await sent();
+      expect(mails.map((mail) => mail.to)).toEqual(['admin@example.org']);
+      expect(mails[0].subject).toBe(
+        "CornerGood · Transmise à l'administrateur : Forge Komla",
+      );
+      expect(mails[0].text).toContain('Note de Membre 97700002 :');
+      expect(mails[0].text).toContain('Les photos montrent un autre atelier.');
+
+      expect((await queued(id))?.escalation).toMatchObject({
+        by: 'Membre 97700002',
+        note: 'Les photos montrent un autre atelier.',
+      });
+      await escalate(quietModerator, id, { note: 'Encore.' }).expect(409);
+
+      // Sent again by its professional: a new hand-over is possible.
+      await db
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          actor_id: pro.id,
+          action: 'SUBMIT',
+          from_status: 'DRAFT',
+          to_status: 'PENDING',
+        })
+        .execute();
+      expect((await queued(id))?.escalation).toBeNull();
+    });
+
+    it('hands over the change of a published listing, nothing else', async () => {
+      const listing = await published('Quincaillerie Edem');
+      await escalate(moderator, listing.id, { note: 'À voir.' }).expect(409);
+
+      await http()
+        .patch(`/api/v1/pro/listings/${listing.id}`)
+        .set('Cookie', pro.cookie)
+        .send({
+          categoryId,
+          name: 'Quincaillerie Edem et fils',
+          description: 'Outils.',
+          phone: '90 12 34 56',
+          whatsapp: '',
+        })
+        .expect(200);
+      await escalate(moderator, listing.id, {
+        note: 'Le nouveau nom ressemble à une autre fiche.',
+      }).expect(200);
+      const line = await db
+        .selectFrom('moderation_log')
+        .select(['revision_id', 'from_status'])
+        .where('establishment_id', '=', listing.id)
+        .where('action', '=', 'ESCALATE')
+        .executeTakeFirstOrThrow();
+      expect(line.revision_id).not.toBeNull();
+      expect(line.from_status).toBe('PUBLISHED');
+      await sent();
+    });
+  });
+
   describe("the account's own address", () => {
     const put = (as: Member, body: object) =>
       http()

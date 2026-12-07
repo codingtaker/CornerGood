@@ -38,6 +38,12 @@ const LINKS: {
     label: ["Statistiques", "Statistics"],
     icon: "sliders",
   },
+  // Read by the whole team; the administrator changes it (ADR-083).
+  {
+    href: "/admin/catalogue",
+    label: ["Catalogue", "Catalogue"],
+    icon: "list",
+  },
   {
     href: "/admin/comptes",
     label: ["Comptes", "Accounts"],
@@ -68,6 +74,7 @@ export function adminSection(pathname: string): string {
   if (pathname.startsWith("/admin/evaluation")) return "/admin/evaluation";
   if (pathname.startsWith("/admin/equipe")) return "/admin/equipe";
   if (pathname.startsWith("/admin/comptes")) return "/admin/comptes";
+  if (pathname.startsWith("/admin/catalogue")) return "/admin/catalogue";
   if (pathname.startsWith("/admin/statistiques")) return "/admin/statistiques";
   return "/admin";
 }

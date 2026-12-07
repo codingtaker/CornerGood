@@ -27,6 +27,7 @@ import { MediaService } from '../media/media.service';
 import { readDirectoryQuery } from './directory-input';
 import {
   ModerationService,
+  readEscalationNote,
   readReason,
   readVerification,
 } from './moderation.service';
@@ -127,6 +128,22 @@ export class ModerationController {
     return {
       listing: await this.moderation.requestChanges(user.id, id, reason),
     };
+  }
+
+  /**
+   * A moderator hands what waits to the administrator, with a note (UC24,
+   * ADR-083). The administrator decides himself: no use for him.
+   */
+  @Post('listings/:id/escalate')
+  @HttpCode(200)
+  @Roles('MODERATOR')
+  async escalate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const note = readEscalationNote(body);
+    return { listing: await this.moderation.escalate(user.id, id, note) };
   }
 
   /**

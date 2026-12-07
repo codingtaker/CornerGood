@@ -8,7 +8,15 @@ export type TeamAlert =
   | { kind: 'LISTING_SUBMITTED'; listingId: string; listingName: string }
   | { kind: 'CHANGE_PROPOSED'; listingId: string; listingName: string }
   | { kind: 'DELETION_REQUESTED'; listingId: string; listingName: string }
-  | { kind: 'REPORT_RECEIVED'; reportId: string; listingName: string };
+  | { kind: 'REPORT_RECEIVED'; reportId: string; listingName: string }
+  | {
+      kind: 'ESCALATED';
+      listingId: string;
+      listingName: string;
+      /** The moderator who hands it over, and what to look at (UC24). */
+      by: string;
+      note: string;
+    };
 
 /** The administrator alone decides on listings (ADR-010); reports are everyone's. */
 export function alertRoles(alert: TeamAlert): ('ADMIN' | 'MODERATOR')[] {
@@ -37,6 +45,12 @@ const WORDING: Record<
     subject: 'Demande de suppression',
     sentence: 'fait l’objet d’une demande de suppression de son professionnel.',
     action: 'Examiner la demande',
+  },
+  ESCALATED: {
+    subject: "Transmise à l'administrateur",
+    sentence:
+      'vous est transmise par un modérateur, qui demande votre décision.',
+    action: 'Examiner la fiche',
   },
   REPORT_RECEIVED: {
     subject: 'Nouveau signalement',
@@ -71,10 +85,15 @@ export function alertEmail(
   const link = alertLink(alert, webOrigin);
   // One line: a name cannot add headers or lines to the subject.
   const name = alert.listingName.replace(/\s+/g, ' ').trim();
+  const note =
+    alert.kind === 'ESCALATED'
+      ? { by: alert.by.replace(/\s+/g, ' ').trim(), text: alert.note.trim() }
+      : null;
   const text = [
     'Bonjour,',
     '',
     `La fiche « ${name} » ${wording.sentence}`,
+    ...(note ? ['', `Note de ${note.by} :`, note.text] : []),
     '',
     `${wording.action} : ${link}`,
     '',
@@ -83,6 +102,12 @@ export function alertEmail(
   const html = [
     '<p>Bonjour,</p>',
     `<p>La fiche « <strong>${escapeHtml(name)}</strong> » ${escapeHtml(wording.sentence)}</p>`,
+    ...(note
+      ? [
+          `<p>Note de ${escapeHtml(note.by)} :</p>`,
+          `<blockquote style="white-space:pre-line">${escapeHtml(note.text)}</blockquote>`,
+        ]
+      : []),
     `<p><a href="${escapeHtml(link)}">${escapeHtml(wording.action)}</a></p>`,
     '<p style="color:#7a6a5a;font-size:13px">CornerGood · message automatique envoyé à l’équipe.</p>',
   ].join('\n');

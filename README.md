@@ -142,6 +142,7 @@ The commune found from the position is only proposed: the person confirms or cha
 | `GET /admin/listings/:id` | moderator, administrator | Everything needed to decide: private data and exact point, owner, photos, moderation log |
 | `POST /admin/listings/:id/approve` | **administrator** | `PENDING` → `PUBLISHED`, sets `published_at` |
 | `POST /admin/listings/:id/reject` | **administrator** | `PENDING` → `REJECTED`; body `reason` (1 to 500 characters), else `422 REASON_REQUIRED` |
+| `POST /admin/listings/:id/escalate` | **moderator** | Hands what waits (a new listing, a change, a deletion) to the administrator (UC24, ADR-083); body `note` (1 to 500 characters), else `422 NOTE_REQUIRED`; `409` when nothing waits or it was already handed over |
 | `GET /admin/media/:id` | moderator, administrator | One photo, never cached |
 | `POST /admin/media/:id/approve`, `…/reject` | moderator, administrator | A photo becomes `APPROVED`, or `REJECTED` with its `reason` |
 
@@ -151,6 +152,23 @@ The commune found from the position is only proposed: the person confirms or cha
 - Photos are decided only on a listing sent for validation or published: a draft is the professional's work in progress.
 - The professional reads the reason on `/pro/fiches/:id` (`rejection` in `GET /pro/listings/:id`, `rejectionReason` for a photo) until the listing is sent again, corrects it (details, photos, or the place with "Modifier le lieu"), and sends it again.
 - Screens: `/admin/moderation` (queue) and `/admin/fiches/:id` (decision page: "Publier", "Rejeter avec motif", photos one by one, history).
+- A moderator in doubt hands the listing to the administrator with a note (ADR-083). The status does not change: an `ESCALATE` line goes in `moderation_log`, the administrator is told by e-mail and SMS (team alerts), the queue shows « Transmise par … » and the decision page shows the note. A new submission by the professional starts again from zero.
+
+## Catalogue (UC12)
+
+| Route (`/api/v1`) | Access | Effect |
+|---|---|---|
+| `GET /admin/catalogue` | moderator, administrator | Categories, subcategories and services, switched off ones too, with the number of published or pending listings using each |
+| `POST /admin/catalogue/categories` | **administrator** | A category (body `name`, `applicableTo`) or a subcategory (body `name`, `parentId`); two levels only |
+| `PATCH /admin/catalogue/categories/:id` | **administrator** | Renames it (`name`) or switches it off or on (`isActive`) |
+| `POST /admin/catalogue/categories/:id/move` | **administrator** | Swaps it with its neighbour (`direction`: `up` or `down`) |
+| `POST /admin/catalogue/categories/:id/services` | **administrator** | A service of a first-level category (body `name`) |
+| `PATCH /admin/catalogue/services/:id` | **administrator** | Renames it or switches it off or on |
+
+- Nothing is deleted, so old listings keep their words (ADR-083). The slug is made from the name at creation and never changes, so links keep working after a rename.
+- Two entries of the same place cannot have the same name (`409 NAME_TAKEN`, accents and case ignored). An entry used by published or pending listings cannot be switched off (`409 IN_USE`, with `count`).
+- Every change answers with the whole catalogue. The public site may take up to an hour to show it (the web server keeps the categories, browsers keep `/categories` a day).
+- Screen: `/admin/catalogue`, read-only for moderators.
 
 ## Public page of a listing
 
