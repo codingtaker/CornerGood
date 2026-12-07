@@ -221,6 +221,8 @@ export interface QueuedListing {
   pendingRevision?: boolean;
   /** That change is a request to delete the listing. */
   pendingDeletion?: boolean;
+  /** Handed to the administrator by a moderator since it was sent (UC24). */
+  escalation?: { by: string; note: string; at: string } | null;
 }
 
 export interface LogEntry {
@@ -280,6 +282,7 @@ export const ACTION_LABELS: Record<string, string> = {
   REQUEST_CHANGES: "Corrections demandées",
   VERIFY: "Vérifiée",
   UNVERIFY: "Non confirmée",
+  ESCALATE: "Transmise à l'administrateur",
 };
 export const ACTION_LABELS_EN: Record<string, string> = {
   SUBMIT: "Sent for approval",
@@ -294,6 +297,7 @@ export const ACTION_LABELS_EN: Record<string, string> = {
   REQUEST_CHANGES: "Corrections requested",
   VERIFY: "Verified",
   UNVERIFY: "Not confirmed",
+  ESCALATE: "Handed to the administrator",
 };
 
 /** The same actions, about a change of a published listing. */

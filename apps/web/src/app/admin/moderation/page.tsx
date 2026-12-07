@@ -34,12 +34,29 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const PAGE_SIZE = 15;
 
+/** What is asked, and whether a moderator handed it over (UC24). */
 function Request({ listing, t }: { listing: QueuedListing; t: Translate }) {
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      <RequestKind listing={listing} t={t} />
+      {listing.escalation && (
+        <Badge tone="danger">
+          {t(
+            `Transmise par ${listing.escalation.by}`,
+            `Handed over by ${listing.escalation.by}`,
+          )}
+        </Badge>
+      )}
+    </span>
+  );
+}
+
+function RequestKind({ listing, t }: { listing: QueuedListing; t: Translate }) {
   if (listing.status === "SUSPENDED")
     return (
       <>
         <Badge tone="danger">{t("Suspendue", "Suspended")}</Badge>{" "}
-        <Request listing={{ ...listing, status: "PUBLISHED" }} t={t} />
+        <RequestKind listing={{ ...listing, status: "PUBLISHED" }} t={t} />
       </>
     );
   if (listing.pendingDeletion)

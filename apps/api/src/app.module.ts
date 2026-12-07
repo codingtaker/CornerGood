@@ -3,6 +3,8 @@ import { AccountsController } from './accounts/accounts.controller';
 import { AccountsService } from './accounts/accounts.service';
 import { TeamAlertsService } from './alerts/team-alerts.service';
 import { ConfigModule } from '@nestjs/config';
+import { CatalogueController } from './catalogue/catalogue.controller';
+import { CatalogueService } from './catalogue/catalogue.service';
 import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
@@ -61,6 +63,7 @@ import { TerritoryService } from './territory/territory.service';
     SearchEvaluationController,
     AccountsController,
     StatisticsController,
+    CatalogueController,
   ],
   providers: [
     TerritoryService,
@@ -74,6 +77,7 @@ import { TerritoryService } from './territory/territory.service';
     AccountsService,
     StatisticsService,
     TeamAlertsService,
+    CatalogueService,
   ],
 })
 export class AppModule {}

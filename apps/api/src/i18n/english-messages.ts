@@ -233,6 +233,30 @@ const EXACT: Record<string, string> = {
   'Cette fiche est déjà marquée non vérifiée.':
     'This listing is already marked not verified.',
 
+  // Handing over to the administrator (UC24, ADR-083).
+  "Rien n'attend de décision sur cette fiche : il n'y a rien à transmettre.":
+    'Nothing awaits a decision on this listing: there is nothing to hand over.',
+  "Cette fiche a déjà été transmise à l'administrateur.":
+    'This listing has already been handed to the administrator.',
+
+  // The catalogue (UC12, ADR-083).
+  'Catégorie parente introuvable.': 'Parent category not found.',
+  'Choisissez : activités économiques ou structures communautaires.':
+    'Choose: economic activities or community structures.',
+  'Valeur invalide.': 'Invalid value.',
+  'Rien à modifier.': 'Nothing to change.',
+  'Choisissez : monter ou descendre.': 'Choose: up or down.',
+  'Catégorie introuvable.': 'Category not found.',
+  "Une sous-catégorie ne peut pas en contenir d'autres : choisissez une catégorie du premier niveau.":
+    'A subcategory cannot contain others: choose a first-level category.',
+  'Catégorie du premier niveau requise.': 'First-level category required.',
+  'Les services appartiennent aux catégories du premier niveau ; une sous-catégorie propose ceux de sa catégorie.':
+    'Services belong to first-level categories; a subcategory offers those of its category.',
+  'Service introuvable.': 'Service not found.',
+  'Ce nom existe déjà à cet endroit du catalogue.':
+    'This name already exists at this place in the catalogue.',
+  'Nom déjà utilisé.': 'Name already used.',
+
   // Requests refused before reaching a route.
   'Requête refusée : elle ne vient pas de CornerGood.':
     'Request refused: it does not come from CornerGood.',
@@ -305,6 +329,19 @@ const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
   [
     /^Rayon de (\d+) à (\d+) mètres\.$/,
     (min, max) => `Radius of ${min} to ${max} metres.`,
+  ],
+  [
+    /^Dites à l'administrateur ce qu'il doit regarder, en 1 à (\d+) caractères\.$/,
+    (n) => `Tell the administrator what to look at, in 1 to ${n} characters.`,
+  ],
+  [
+    /^Indiquez un nom de 2 à (\d+) caractères\.$/,
+    (n) => `Give a name of 2 to ${n} characters.`,
+  ],
+  [
+    /^Fiches publiées ou en attente qui utilisent encore (cette catégorie|ce service) : (\d+)\. Changez d'abord leur catégorie ou leurs services\.$/,
+    (what, n) =>
+      `Published or pending listings still using ${what === 'ce service' ? 'this service' : 'this category'}: ${n}. Change their category or services first.`,
   ],
   [/^Page de 1 à (\d+)\.$/, (n) => `Page 1 to ${n}.`],
   [/^De 1 à (\d+) résultats par page\.$/, (n) => `1 to ${n} results per page.`],

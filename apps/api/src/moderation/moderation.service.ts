@@ -6,6 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
+import { TeamAlertsService } from '../alerts/team-alerts.service';
 import { KYSELY } from '../database/database.module';
 import type {
   Database,
@@ -49,6 +50,15 @@ export interface QueuedListing {
   pendingRevision: boolean;
   /** That waiting change is a request to delete the listing. */
   pendingDeletion: boolean;
+  /** Handed to the administrator by a moderator since it was sent (UC24). */
+  escalation: Escalation | null;
+}
+
+/** A moderator's hand-over to the administrator (UC24, ADR-083). */
+export interface Escalation {
+  by: string;
+  note: string;
+  at: Date;
 }
 
 /** One line of the list of all listings (ADR-077). */
@@ -110,6 +120,46 @@ export interface ModerationListing extends OwnListing {
 /** 409 with a stable code: a repeated or late decision fails cleanly. */
 function invalidState(message: string): ConflictException {
   return new ConflictException({ code: 'INVALID_STATE', message });
+}
+
+/** What the administrator should look at (UC24): required, bounded. */
+export function readEscalationNote(body: unknown): string {
+  const raw =
+    typeof body === 'object' && body !== null
+      ? (body as { note?: unknown }).note
+      : undefined;
+  const note = typeof raw === 'string' ? raw.trim() : '';
+  if (note.length === 0 || note.length > MAX_REASON_LENGTH) {
+    throw new UnprocessableEntityException({
+      code: 'NOTE_REQUIRED',
+      message: `Dites à l'administrateur ce qu'il doit regarder, en 1 à ${MAX_REASON_LENGTH} caractères.`,
+      fields: { note: 'Note requise.' },
+    });
+  }
+  return note;
+}
+
+/**
+ * The latest hand-over since the latest submission, as JSON, for a query on
+ * establishments: a new submission or change starts afresh.
+ */
+const ESCALATION = sql<{ by: string; note: string; at: string } | null>`(
+  SELECT json_build_object('by', u.full_name, 'note', esc.reason, 'at', esc.created_at)
+  FROM moderation_log esc JOIN users u ON u.id = esc.actor_id
+  WHERE esc.establishment_id = establishments.id AND esc.action = 'ESCALATE'
+    AND esc.created_at >= coalesce((
+      SELECT max(sub.created_at) FROM moderation_log sub
+      WHERE sub.establishment_id = establishments.id AND sub.action = 'SUBMIT'
+    ), '-infinity')
+  ORDER BY esc.created_at DESC LIMIT 1
+)`;
+
+function readEscalation(
+  value: { by: string; note: string; at: string } | null,
+): Escalation | null {
+  return value
+    ? { by: value.by, note: value.note, at: new Date(value.at) }
+    : null;
 }
 
 /** The reason of a refusal: required, trimmed, bounded (ADR-011). */
@@ -188,6 +238,7 @@ export class ModerationService {
     @Inject(KYSELY) private readonly db: Kysely<Database>,
     private readonly listings: ListingsService,
     private readonly media: MediaService,
+    private readonly alerts: TeamAlertsService,
   ) {}
 
   /** Listings awaiting a decision, the oldest submission first. */
@@ -250,6 +301,7 @@ export class ModerationService {
               ),
           )
           .as('pending_deletion'),
+        ESCALATION.as('escalation'),
       ])
       // Sent for validation, or published (or suspended) with something to
       // check: an image or a change proposed by its professional.
@@ -298,6 +350,7 @@ export class ModerationService {
       pendingPhotos: Number(row.pending_photos),
       pendingRevision: Boolean(row.pending_revision),
       pendingDeletion: Boolean(row.pending_deletion),
+      escalation: readEscalation(row.escalation),
     }));
   }
 
@@ -669,6 +722,76 @@ export class ModerationService {
       reason,
       refusal:
         "Cette fiche n'est plus en attente de validation : une décision a déjà été prise.",
+    });
+    return this.get(id);
+  }
+
+  /**
+   * A moderator hands a listing, or the change of a published one, to the
+   * administrator, who alone decides (UC24, ADR-010, ADR-083), with a note
+   * on what to look at. Only the log changes; the administrator is told by
+   * e-mail and SMS (ADR-082). Once per submission: a new one starts afresh.
+   */
+  async escalate(
+    actorId: string,
+    id: string,
+    note: string,
+  ): Promise<ModerationListing> {
+    const name = await this.db.transaction().execute(async (trx) => {
+      const listing = await trx
+        .selectFrom('establishments')
+        .select(['name', 'publication_status', ESCALATION.as('escalation')])
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!listing) {
+        throw new NotFoundException({ message: 'Fiche introuvable.' });
+      }
+      const revision =
+        listing.publication_status === 'PUBLISHED' ||
+        listing.publication_status === 'SUSPENDED'
+          ? await trx
+              .selectFrom('establishment_revisions')
+              .select('id')
+              .where('establishment_id', '=', id)
+              .where('status', '=', 'PENDING')
+              .executeTakeFirst()
+          : undefined;
+      if (listing.publication_status !== 'PENDING' && !revision) {
+        throw invalidState(
+          "Rien n'attend de décision sur cette fiche : il n'y a rien à transmettre.",
+        );
+      }
+      if (listing.escalation) {
+        throw invalidState(
+          "Cette fiche a déjà été transmise à l'administrateur.",
+        );
+      }
+      await trx
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          revision_id: revision?.id ?? null,
+          actor_id: actorId,
+          action: 'ESCALATE',
+          from_status: listing.publication_status,
+          to_status: listing.publication_status,
+          reason: note,
+        })
+        .execute();
+      return listing.name;
+    });
+    const actor = await this.db
+      .selectFrom('users')
+      .select('full_name')
+      .where('id', '=', actorId)
+      .executeTakeFirstOrThrow();
+    this.alerts.notify({
+      kind: 'ESCALATED',
+      listingId: id,
+      listingName: name,
+      by: actor.full_name,
+      note,
     });
     return this.get(id);
   }

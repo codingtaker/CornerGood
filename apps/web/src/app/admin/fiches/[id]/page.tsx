@@ -37,6 +37,7 @@ import {
   Panel,
   Unavailable,
 } from "../../admin-ui";
+import { EscalateControl } from "./escalate-control";
 import { ListingDecision } from "./listing-decision";
 import { PhotoReview } from "./photo-review";
 import { RequestChanges } from "./request-changes";
@@ -157,6 +158,39 @@ export default async function ReviewPage({
     (photo) => photo.status === "PENDING",
   ).length;
 
+  // A moderator's hand-over since the latest submission (UC24): the log
+  // is newest first, so stop at the latest SUBMIT.
+  const escalation = (() => {
+    for (const entry of listing.log) {
+      if (entry.action === "SUBMIT") return null;
+      if (entry.action === "ESCALATE") return entry;
+    }
+    return null;
+  })();
+  const handOver = escalation ? (
+    <div className="flex flex-col gap-1 rounded-lg bg-danger-bg/60 px-3 py-2 text-sm">
+      <p className="font-medium text-danger">
+        {t(
+          `Transmise à l'administrateur par ${escalation.actor.name} le ${formatDate(escalation.at, lang)}`,
+          `Handed to the administrator by ${escalation.actor.name} on ${formatDate(escalation.at, lang)}`,
+        )}
+      </p>
+      {escalation.reason && (
+        <p className="whitespace-pre-line">{escalation.reason}</p>
+      )}
+    </div>
+  ) : admin ? null : (
+    <>
+      <p className="text-sm text-muted">
+        {t(
+          "Un doute ? Transmettez à l'administrateur avec une note : il est prévenu par e-mail et SMS.",
+          "In doubt? Hand it to the administrator with a note: they are told by e-mail and SMS.",
+        )}
+      </p>
+      <EscalateControl listingId={listing.id} />
+    </>
+  );
+
   const decision = revision?.proposed.deletion ? (
     <Panel
       title={t("Demande de suppression", "Deletion request")}
@@ -178,6 +212,7 @@ export default async function ReviewPage({
           )}
         </AdminOnly>
       )}
+      {handOver}
     </Panel>
   ) : revision ? (
     <Panel title={t("Modifications proposées", "Proposed changes")} tone="warn">
@@ -197,6 +232,7 @@ export default async function ReviewPage({
           )}
         </AdminOnly>
       )}
+      {handOver}
     </Panel>
   ) : pending ? (
     <Panel title={t("Décision", "Decision")} tone={admin ? "warn" : undefined}>
@@ -210,6 +246,7 @@ export default async function ReviewPage({
           )}
         </AdminOnly>
       )}
+      {handOver}
       {/* Lighter than a refusal, and the moderator's own decision (ADR-072). */}
       <div
         className="flex items-center gap-3 text-xs text-muted"
