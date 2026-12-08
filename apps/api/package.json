@@ -26,6 +26,7 @@
     "eval:performance": "ts-node --transpile-only src/evaluation/performance-cli.ts",
     "admin:create": "ts-node --transpile-only src/admin/create-admin.ts",
     "admin:recover": "ts-node --transpile-only src/admin/recover-admin.ts",
+    "import:actors": "ts-node --transpile-only src/admin/import-actors.ts",
     "geo:boundaries": "ts-node --transpile-only src/database/geodata/generate-commune-boundaries.ts",
     "geo:web": "ts-node --transpile-only src/database/geodata/generate-web-boundaries.ts",
     "test:db": "jest --config ./test/jest-db.json --runInBand"

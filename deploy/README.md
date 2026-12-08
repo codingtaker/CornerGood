@@ -115,6 +115,22 @@ Also worth reading now and then: `tail /home/deploy/backup.log`, and `df -h /` (
 
 Never run `docker compose down -v`: `-v` deletes the volumes, so the database and the photos.
 
+## Importing the field survey actors (ADR-090)
+
+Prepared on a workstation (main README, *Field survey import*, steps 1 and 3): a folder with `entreprises.json`, `comptes.json` (the passwords) and the photos in `photos/`. On the server, after a backup (`/home/deploy/backup.sh`):
+
+```bash
+# From the workstation: copy the folder, readable by the deploy user only.
+scp -r Donnees-reelles deploy@<server>:/home/deploy/cornergood-import
+# On the server, in deploy/: the API image runs as "node" (uid 1000), which writes the report.
+sudo chown -R 1000:1000 /home/deploy/cornergood-import && sudo chmod -R go-rwx /home/deploy/cornergood-import
+docker compose run --rm -v /home/deploy/cornergood-import:/import api \
+  npm run import:actors -- run --data /import/entreprises.json --photos /import/photos \
+  --credentials /import/comptes.json --report /import/rapport.json --admin '+228XXXXXXXX'
+```
+
+`--admin` is the number of an administrator account, author of the listings and of their history. Bring `rapport.json` back to the workstation for the accounts document (step 3), then delete the folder from the server: it holds passwords.
+
 ## Settings
 
 `deploy/.env.example` lists them, with how to make each secret. Three need care:
