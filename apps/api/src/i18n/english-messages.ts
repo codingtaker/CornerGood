@@ -178,6 +178,8 @@ const EXACT: Record<string, string> = {
   'Méthode multicriteria ou keyword.': 'Method multicriteria or keyword.',
   'Tapez les mots de la requête de référence.':
     'Type the words of the reference query.',
+  'Les requêtes de référence sont illisibles. Vérifiez apps/api/evaluation/reference-queries.json.':
+    'The reference queries cannot be read. Check apps/api/evaluation/reference-queries.json.',
   "Seul l'administrateur crée une fiche pour un acteur sans compte.":
     'Only the administrator creates a listing for an actor without an account.',
   "Cochez l'accord de l'acteur : sans lui, sa fiche ne peut pas être publiée.":

@@ -6,15 +6,23 @@ import {
   Get,
   HttpException,
   Injectable,
+  Logger,
   Query,
   Res,
+  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import type { Request, Response } from 'express';
 import { InvalidInputError } from '../auth/account-input';
 import { Roles, RolesGuard, SessionGuard } from '../auth/auth.guard';
 import { clientKey, tooManyAttemptsMessage } from '../auth/throttle';
 import { ThrottleService } from '../auth/throttle.service';
+import {
+  readReferenceQueries,
+  type ReferenceQuery,
+} from '../evaluation/sensitivity';
 import { readSearchQuery } from './search-input';
 import type { SearchQuery } from './search-input';
 import { SearchService } from './search.service';
@@ -72,6 +80,15 @@ export class SearchController {
   }
 }
 
+/**
+ * The reference queries of H4, shared with the sensitivity analysis
+ * (ADR-034, ADR-086): apps/api/evaluation, from src/search or dist/search.
+ */
+export const REFERENCE_QUERIES_FILE = resolve(
+  __dirname,
+  '../../evaluation/reference-queries.json',
+);
+
 /** The two methods compared to measure H4 (ADR-016, ADR-075). */
 export const SEARCH_METHODS = ['multicriteria', 'keyword'] as const;
 export type SearchMethod = (typeof SEARCH_METHODS)[number];
@@ -85,7 +102,35 @@ export type SearchMethod = (typeof SEARCH_METHODS)[number];
 @UseGuards(SessionGuard, RolesGuard)
 @Roles('MODERATOR', 'ADMIN')
 export class SearchEvaluationController {
+  private readonly logger = new Logger(SearchEvaluationController.name);
+
   constructor(private readonly searchService: SearchService) {}
+
+  /**
+   * The reference queries, read at each call: the positions filled in after
+   * the survey show without restarting the API (ADR-086).
+   */
+  @Get('queries')
+  async queries(
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ queries: ReferenceQuery[] }> {
+    let queries: ReferenceQuery[];
+    try {
+      queries = readReferenceQueries(
+        JSON.parse(await readFile(REFERENCE_QUERIES_FILE, 'utf8')) as unknown,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Reference queries unreadable (${REFERENCE_QUERIES_FILE}): ${String(error)}`,
+      );
+      throw new ServiceUnavailableException({
+        message:
+          'Les requêtes de référence sont illisibles. Vérifiez apps/api/evaluation/reference-queries.json.',
+      });
+    }
+    response.setHeader('Cache-Control', 'no-store');
+    return { queries };
+  }
 
   @Get('search')
   async search(
