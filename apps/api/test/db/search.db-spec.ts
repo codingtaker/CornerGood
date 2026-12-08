@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Kysely, sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Pool } from 'pg';
@@ -25,6 +25,11 @@ import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
 import { randomGenerator } from '../../src/evaluation/performance';
+import {
+  readReferenceQueries,
+  type ReferenceQuery,
+} from '../../src/evaluation/sensitivity';
+import { REFERENCE_QUERIES_FILE } from '../../src/search/search.controller';
 import { insertSyntheticListings } from '../../src/evaluation/synthetic-listings';
 import { LocalDiskStorage } from '../../src/media/media-storage';
 import { readSearchQuery } from '../../src/search/search-input';
@@ -891,6 +896,32 @@ describeWithDatabase('public search', () => {
       expect(
         (noWords.body as { fields: Record<string, string> }).fields,
       ).toHaveProperty('q');
+    });
+
+    it('gives the team the reference queries of the sensitivity analysis (ADR-086)', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/admin/evaluation/queries')
+        .expect(401);
+      const pro = await staff('PROFESSIONAL', '96600013');
+      await request(app.getHttpServer())
+        .get('/api/v1/admin/evaluation/queries')
+        .set('Cookie', pro)
+        .expect(403);
+
+      const cookie = await staff('MODERATOR', '96600014');
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/admin/evaluation/queries')
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(response.headers['cache-control']).toBe('no-store');
+      // The very file the sensitivity analysis reads.
+      const file = readReferenceQueries(
+        JSON.parse(readFileSync(REFERENCE_QUERIES_FILE, 'utf8')) as unknown,
+      );
+      const { queries } = response.body as { queries: ReferenceQuery[] };
+      expect(queries).toEqual(file);
+      expect(queries).toHaveLength(20);
+      expect(queries[0].id).toBe('R01');
     });
   });
 });
