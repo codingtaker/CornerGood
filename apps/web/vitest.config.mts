@@ -6,6 +6,13 @@ import { defineConfig } from "vitest/config";
 // Components run in jsdom; proxy.ts and lib/ are plain functions.
 export default defineConfig({
   plugins: [tsconfigPaths(), react()],
+  // "server-only" (lib/discover.ts, lib/reference-data.ts) comes with Next.js.
+  resolve: {
+    alias: {
+      "server-only": new URL("./vitest.server-only.ts", import.meta.url)
+        .pathname,
+    },
+  },
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],

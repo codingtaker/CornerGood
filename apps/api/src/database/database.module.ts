@@ -27,6 +27,17 @@ export function createDatabasePool(connectionString: string): Pool {
     logger.error(`Idle database connection lost: ${error.message}`);
   });
 
+  // No JIT compilation (ADR-088). A search with a position is costed high
+  // by the planner (the distance functions), past the threshold where
+  // PostgreSQL compiles the query: about 120 ms lost on each search, for a
+  // query that runs in less. The API's queries are short; none gains from
+  // it. Sent first on each new connection, before any query of the API.
+  pool.on('connect', (client) => {
+    client.query('SET jit = off').catch((error: Error) => {
+      logger.error(`Could not turn JIT off: ${error.message}`);
+    });
+  });
+
   return pool;
 }
 

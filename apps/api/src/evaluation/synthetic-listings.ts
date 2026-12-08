@@ -1,6 +1,6 @@
 import { Kysely, sql } from 'kysely';
 import type { Database, LocationType } from '../database/database.types';
-import { pick, pointNear } from './performance';
+import { pick, pointNear, seededUuid } from './performance';
 
 /*
  * Fictitious published listings, to time the search at a given volume
@@ -139,7 +139,7 @@ export async function insertSyntheticListings(
         roll < 0.8 ? 'FIXED' : roll < 0.9 ? 'HOME_BASED' : 'MOBILE';
       const need = pick(random, needs);
       return {
-        id: crypto.randomUUID(),
+        id: seededUuid(random),
         n,
         category,
         commune,
@@ -238,7 +238,7 @@ export async function insertSyntheticListings(
         const media = photos.map((r) => ({
           establishment_id: r.id,
           // The shape the API accepts: listing id / photo id.
-          storage_key: `${r.id}/${crypto.randomUUID()}.webp`,
+          storage_key: `${r.id}/${seededUuid(random)}.webp`,
           mime_type: 'image/webp' as const,
           size_bytes: photoBytes,
           status: 'APPROVED' as const,

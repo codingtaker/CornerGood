@@ -17,9 +17,16 @@ import { useUi } from "@/components/lang-provider";
 export function ResultCard({
   result,
   className = "",
+  priority = false,
 }: {
   result: SearchResult;
   className?: string;
+  /**
+   * The first card of a page: its photo is often the largest thing on
+   * screen (LCP). Loaded at once and before the others (ADR-088); the rest
+   * wait until they come near the screen.
+   */
+  priority?: boolean;
 }) {
   const ui = useUi();
   const where =
@@ -40,7 +47,8 @@ export function ResultCard({
           <img
             src={result.coverPhotoUrl}
             alt=""
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             className="aspect-[16/10] w-full rounded-xl bg-line object-cover"
           />
         ) : (

@@ -5,6 +5,7 @@ import { Icon } from "@/components/icon";
 import { LegalLinks } from "@/components/legal-page";
 import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
+import { loadDiscover } from "@/lib/discover";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
 import { getUi } from "@/lib/lang";
 import { AroundMe } from "./around-me";
@@ -24,9 +25,10 @@ export default async function HomePage() {
   // still read again at most every hour (reference-data.ts).
   await connection();
   const ui = await getUi();
-  const [categories, communes] = await Promise.all([
+  const [categories, communes, discover] = await Promise.all([
     loadCategories(),
     loadCommunes(),
+    loadDiscover(),
   ]);
   // The cards name first-level categories; the search takes in their
   // subcategories (ADR-065).
@@ -88,7 +90,7 @@ export default async function HomePage() {
           moreHref="/recherche"
         />
 
-        <DiscoverStrip />
+        <DiscoverStrip results={discover} />
 
         {/* Professionals: one line; their space is under "Profil". */}
         <Link href="/inscription" className="card flex items-center gap-3 py-3">

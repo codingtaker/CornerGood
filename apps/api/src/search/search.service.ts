@@ -149,12 +149,17 @@ export class SearchService {
       ? sql`ST_SetSRID(ST_MakePoint(${near.point.lng}, ${near.point.lat}), 4326)::geography`
       : null;
 
-    // A word is found in the name, the category or an active service.
-    const serviceHas = (word: string) => sql`EXISTS (
+    // The active services that answer: looked up once per search (an array
+    // that does not depend on the listing), not again for each listing,
+    // which folded every service name for every listing (ADR-088).
+    const servicesWhere = (condition: RawBuilder<unknown>) =>
+      sql`ARRAY(SELECT s.id FROM services s WHERE s.is_active AND ${condition})`;
+    const offers = (services: RawBuilder<unknown>) => sql`EXISTS (
       SELECT 1 FROM establishment_services es
-      JOIN services s ON s.id = es.service_id AND s.is_active
-      WHERE es.establishment_id = e.id
-        AND search_fold(s.name) LIKE ${like(word)})`;
+      WHERE es.establishment_id = e.id AND es.service_id = ANY(${services}))`;
+    // A word is found in the name, the category or an active service.
+    const serviceHas = (word: string) =>
+      offers(servicesWhere(sql`search_fold(s.name) LIKE ${like(word)}`));
     const wordFilters = words.map(
       (word) => sql`(search_fold(e.name) LIKE ${like(word)}
         OR search_fold(c.name) LIKE ${like(word)}
@@ -247,10 +252,9 @@ export class SearchService {
     ) / 4.0`;
     const score = sql`(
       ${sql.lit(weights.category)} * (CASE WHEN ${categoryPart} THEN 1 ELSE 0 END)
-      + ${sql.lit(weights.service)} * (CASE WHEN EXISTS (
-          SELECT 1 FROM establishment_services es
-          JOIN services s ON s.id = es.service_id AND s.is_active
-          WHERE es.establishment_id = e.id AND ${serviceMatches('s')}) THEN 1 ELSE 0 END)
+      + ${sql.lit(weights.service)} * (CASE WHEN ${offers(
+        servicesWhere(serviceMatches('s')),
+      )} THEN 1 ELSE 0 END)
       + ${sql.lit(weights.proximity)} * ${proximityPart}
       + ${sql.lit(weights.completeness)} * ${completenessPart})`;
 

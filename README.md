@@ -289,6 +289,16 @@ The three technical tests of the dissertation (section 4.3.4). Each value is rep
 - **Install and offline use on an entry-level Android phone**: by hand, with the sheet `apps/web/evaluation/fiche-test-android.md` (one copy per phone).
 - Reports, in French for the dissertation (`.md`) and for a spreadsheet (`.csv`): `apps/api/evaluation/results/performance-recherche-<date>` and `apps/web/evaluation/results/performance-pages-<date>`. Made on one machine, they are not committed.
 - Both commands use `cornergood_test`, like the database and browser tests: never two of them at the same time.
+- The fictitious listings take their ids from the seed too, so two runs on two versions of the code see the same listings in the same order: compare them only on the same seed.
+
+## Optimisations (ADR-088)
+
+Measured before and after with the two commands above, on the same seed.
+
+- **No JIT compilation in the API** (`apps/api/src/database/database.module.ts`): each new connection of the pool sends `SET jit = off`. A search with a position is costed high by the planner, so PostgreSQL compiled it, about 120 ms each time for a query that runs in less.
+- **Services matched once per search** (`apps/api/src/search/search.service.ts`): the ids of the services whose name matches are read once (`ARRAY(SELECT …)`), instead of folding every service name again for each listing.
+- **"À découvrir" read by the server** (`apps/web/src/lib/discover.ts`, kept 60 s): the home page arrives with its listings, the first photo loads first (`fetchpriority="high"`) and the others wait their turn (`loading="lazy"`). At most one search a minute from the site's server, whatever the number of visits.
+- Not done, kept as leads: a trigram index (`pg_trgm`, a migration) for the words without a position, smaller photos for the cards, the results page still read by the browser (it keeps its offline copy).
 
 ## Search engines
 
