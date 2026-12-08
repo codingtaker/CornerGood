@@ -706,6 +706,62 @@ export class ModerationService {
   }
 
   /**
+   * PUBLISHED, SUSPENDED or REJECTED → ARCHIVED (ADR-087: administrator
+   * only, checked on the route). For good, as when a professional deletes
+   * a listing: it leaves the public side and its professional's list, its
+   * photos are deleted and a change waiting on it is cancelled. The log
+   * keeps the reason. A draft is its professional's work in progress, and a
+   * listing waiting for a decision is refused or sent back instead.
+   */
+  async archive(
+    actorId: string,
+    id: string,
+    reason: string,
+  ): Promise<ModerationListing> {
+    let files: string[] = [];
+    await this.db.transaction().execute(async (trx) => {
+      const listing = await trx
+        .selectFrom('establishments')
+        .select('publication_status')
+        .where('id', '=', id)
+        .forUpdate()
+        .executeTakeFirst();
+      if (!listing) {
+        throw new NotFoundException({ message: 'Fiche introuvable.' });
+      }
+      const from = listing.publication_status;
+      if (from === 'ARCHIVED') {
+        throw invalidState('Cette fiche est déjà archivée.');
+      }
+      if (from !== 'PUBLISHED' && from !== 'SUSPENDED' && from !== 'REJECTED') {
+        throw invalidState(
+          'Seule une fiche publiée, suspendue ou refusée peut être archivée. Celle-ci attend son professionnel ou une décision.',
+        );
+      }
+      await trx
+        .updateTable('establishment_revisions')
+        .set({ status: 'CANCELLED', decided_at: sql<Date>`now()` })
+        .where('establishment_id', '=', id)
+        .where('status', '=', 'PENDING')
+        .execute();
+      files = await this.listings.archiveListing(trx, id);
+      await trx
+        .insertInto('moderation_log')
+        .values({
+          establishment_id: id,
+          actor_id: actorId,
+          action: 'ARCHIVE',
+          from_status: from,
+          to_status: 'ARCHIVED',
+          reason,
+        })
+        .execute();
+    });
+    await this.media.deleteFiles(files);
+    return this.get(id);
+  }
+
+  /**
    * PENDING → DRAFT (ADR-010, ADR-072: moderator or administrator). The
    * listing goes back to its professional with what to correct; corrected,
    * it is sent again. Lighter than a refusal: nothing is wrong for good.

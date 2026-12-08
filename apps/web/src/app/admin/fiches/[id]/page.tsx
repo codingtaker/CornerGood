@@ -43,6 +43,7 @@ import { PhotoReview } from "./photo-review";
 import { RequestChanges } from "./request-changes";
 import { RevisionComparison } from "./revision-comparison";
 import { SuspensionControl } from "./suspension-control";
+import { ArchiveControl } from "./archive-control";
 import { VerificationControl } from "./verification-control";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -302,6 +303,52 @@ export default async function ReviewPage({
           {t(
             "La suspension et la remise en ligne reviennent à l'administrateur.",
             "Suspending and putting back online are up to the administrator.",
+          )}
+        </AdminOnly>
+      )}
+    </Panel>
+  ) : null;
+
+  // Archived for good (ADR-087), by its professional or the administrator.
+  const archived = listing.status === "ARCHIVED";
+  const archiving = archived
+    ? listing.log.find((entry) => entry.toStatus === "ARCHIVED")
+    : undefined;
+  const archivable = live || listing.status === "REJECTED";
+  const archivePanel = archived ? (
+    <Panel title={t("Fiche archivée", "Listing archived")} tone="danger">
+      <p className="text-sm text-muted">
+        {archiving
+          ? t(
+              `Archivée le ${formatDate(archiving.at, lang)} par ${archiving.actor.name} : elle n'apparaît plus sur le site ni dans la liste de son professionnel, et ses photos sont supprimées. L'historique est conservé.`,
+              `Archived on ${formatDate(archiving.at, lang)} by ${archiving.actor.name}: it no longer appears on the site or in its professional's list, and its photos are deleted. The history is kept.`,
+            )
+          : t(
+              "Elle n'apparaît plus sur le site ni dans la liste de son professionnel, et ses photos sont supprimées. L'historique est conservé.",
+              "It no longer appears on the site or in its professional's list, and its photos are deleted. The history is kept.",
+            )}
+      </p>
+      {archiving?.reason && (
+        <p className="rounded-lg bg-foreground/5 px-3 py-2 text-sm whitespace-pre-line">
+          {archiving.reason}
+        </p>
+      )}
+    </Panel>
+  ) : archivable ? (
+    <Panel title={t("Archiver la fiche", "Archive the listing")}>
+      <p className="text-sm text-muted">
+        {t(
+          "Activité fermée pour de bon, doublon, fiche abusive ? L'archivage est définitif : la fiche quitte le site et la liste de son professionnel, ses photos sont supprimées. Pour un retrait le temps d'une correction, suspendez plutôt.",
+          "Closed for good, a duplicate, an abusive listing? Archiving is final: the listing leaves the site and its professional's list, its photos are deleted. To take it off while it is corrected, suspend it instead.",
+        )}
+      </p>
+      {admin ? (
+        <ArchiveControl listingId={listing.id} />
+      ) : (
+        <AdminOnly>
+          {t(
+            "L'archivage revient à l'administrateur.",
+            "Archiving is up to the administrator.",
           )}
         </AdminOnly>
       )}
@@ -606,6 +653,7 @@ export default async function ReviewPage({
           {decision}
           {verificationPanel}
           {suspensionPanel}
+          {archivePanel}
           <Panel title={t("Historique", "History")}>
             {listing.log.length === 0 ? (
               <p className="text-sm text-muted">
