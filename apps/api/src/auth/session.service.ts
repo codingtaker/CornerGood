@@ -3,7 +3,7 @@ import { Kysely, sql } from 'kysely';
 import { createHash, randomBytes } from 'node:crypto';
 import { KYSELY } from '../database/database.module';
 import { Database } from '../database/database.types';
-import { AuthenticatedUser } from './credentials';
+import { AuthenticatedUser, toAuthenticatedUser } from './credentials';
 
 /*
  * Server-side sessions (ADR-021). The browser holds a random token in an
@@ -74,12 +74,17 @@ export class SessionService {
     const row = await this.db
       .selectFrom('sessions')
       .innerJoin('users', 'users.id', 'sessions.user_id')
-      .select(['users.id', 'users.role', 'users.full_name'])
+      .select([
+        'users.id',
+        'users.role',
+        'users.full_name',
+        'users.terms_version',
+      ])
       .where('sessions.token_hash', '=', hashToken(token))
       .where('sessions.expires_at', '>', sql<Date>`now()`)
       .where('users.is_active', '=', true)
       .executeTakeFirst();
-    return row ? { id: row.id, role: row.role, fullName: row.full_name } : null;
+    return row ? toAuthenticatedUser(row) : null;
   }
 
   async close(token: string): Promise<void> {

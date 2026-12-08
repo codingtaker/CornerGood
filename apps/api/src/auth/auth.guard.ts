@@ -75,6 +75,16 @@ export class RolesGuard implements CanActivate {
         message: "Vous n'avez pas accès à cet espace.",
       });
     }
+    // Consent first (ADR-089): a professional who has not accepted the
+    // conditions in force changes nothing. Sign-out and account deletion
+    // stay open, under the session guard alone.
+    if (user.termsPending) {
+      throw new ForbiddenException({
+        code: 'TERMS_REQUIRED',
+        message:
+          "Acceptez les conditions d'utilisation et la politique de confidentialité pour continuer.",
+      });
+    }
     return true;
   }
 }

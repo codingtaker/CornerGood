@@ -135,6 +135,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           id: expect.any(String) as string,
           role: 'PROFESSIONAL',
           fullName: 'Kossi Mensah',
+          termsPending: false,
         },
       });
       const header = (response.headers['set-cookie'] as unknown as string[])[0];
@@ -979,6 +980,113 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
 
       // Later tests create the first administrator themselves.
       await db.deleteFrom('users').where('id', '=', admin.id).execute();
+    });
+  });
+
+  describe('conditions accepted after sign-in (ADR-089)', () => {
+    const invited = { phone: '+22890777001', password: 'mot de passe remis' };
+    let cookie: string;
+
+    it('holds an account created by the team until its professional accepts', async () => {
+      // As the import of the field survey creates it: no consent recorded.
+      await db
+        .insertInto('users')
+        .values({
+          full_name: 'Boutique Invitée',
+          phone: invited.phone,
+          password_hash: await hashPassword(invited.password),
+          role: 'PROFESSIONAL',
+        })
+        .execute();
+
+      const login = await http()
+        .post('/api/v1/auth/login')
+        .send({ phone: '90777001', password: invited.password })
+        .expect(200);
+      expect(login.body).toMatchObject({ user: { termsPending: true } });
+      cookie = sessionCookie(login);
+
+      await http()
+        .get('/api/v1/auth/me')
+        .set('Cookie', cookie)
+        .expect(200)
+        .expect(({ body }) =>
+          expect(body).toMatchObject({ user: { termsPending: true } }),
+        );
+      const refused = await http()
+        .get('/api/v1/pro/listings')
+        .set('Cookie', cookie)
+        .expect(403);
+      expect(refused.body).toMatchObject({ code: 'TERMS_REQUIRED' });
+    });
+
+    it('records the consent only on an explicit true', async () => {
+      for (const acceptTerms of [undefined, false, 'true', 'on']) {
+        await http()
+          .post('/api/v1/auth/me/terms')
+          .set('Cookie', cookie)
+          .send({ acceptTerms })
+          .expect(400);
+      }
+      await http()
+        .post('/api/v1/auth/me/terms')
+        .send({ acceptTerms: true })
+        .expect(401);
+
+      const accepted = await http()
+        .post('/api/v1/auth/me/terms')
+        .set('Cookie', cookie)
+        .send({ acceptTerms: true })
+        .expect(200);
+      expect(accepted.body).toMatchObject({ user: { termsPending: false } });
+      const stored = await db
+        .selectFrom('users')
+        .select(['terms_accepted_at', 'terms_version'])
+        .where('phone', '=', invited.phone)
+        .executeTakeFirstOrThrow();
+      expect(stored).toEqual({
+        terms_accepted_at: expect.any(Date) as Date,
+        terms_version: TERMS_VERSION,
+      });
+      await http()
+        .get('/api/v1/pro/listings')
+        .set('Cookie', cookie)
+        .expect(200);
+    });
+
+    it('asks again when the conditions change', async () => {
+      await db
+        .updateTable('users')
+        .set({ terms_version: '2020-01-01' })
+        .where('phone', '=', invited.phone)
+        .execute();
+      await http()
+        .get('/api/v1/auth/me')
+        .set('Cookie', cookie)
+        .expect(({ body }) =>
+          expect(body).toMatchObject({ user: { termsPending: true } }),
+        );
+      await http()
+        .get('/api/v1/pro/listings')
+        .set('Cookie', cookie)
+        .expect(403);
+    });
+
+    it('never holds a team member, who accepted nothing at sign-up', async () => {
+      await db
+        .insertInto('users')
+        .values({
+          full_name: 'Modo Sans Conditions',
+          phone: '+22890777002',
+          password_hash: await hashPassword('mot de passe moderateur'),
+          role: 'MODERATOR',
+        })
+        .execute();
+      const login = await http()
+        .post('/api/v1/auth/login')
+        .send({ phone: '90777002', password: 'mot de passe moderateur' })
+        .expect(200);
+      expect(login.body).toMatchObject({ user: { termsPending: false } });
     });
   });
 

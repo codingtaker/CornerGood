@@ -10,6 +10,11 @@ export interface SessionUser {
   id: string;
   role: Role;
   fullName: string;
+  /**
+   * A professional who has not accepted the conditions in force (ADR-089):
+   * the professional space sends them to /accepter-les-conditions first.
+   */
+  termsPending: boolean;
 }
 
 /** Roles that may open /admin. The API checks it again on every call. */

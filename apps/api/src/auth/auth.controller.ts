@@ -228,6 +228,33 @@ export class AuthController {
     return { user };
   }
 
+  /**
+   * The professional accepts the conditions of use and the privacy policy in
+   * force (ADR-089), with an explicit true as at sign-up (ADR-031).
+   */
+  @Post('me/terms')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  async acceptTerms(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: unknown,
+  ): Promise<{ user: AuthenticatedUser }> {
+    if (
+      typeof body !== 'object' ||
+      body === null ||
+      (body as { acceptTerms?: unknown }).acceptTerms !== true
+    ) {
+      throw new BadRequestException({
+        message: 'Vérifiez les champs indiqués.',
+        fields: {
+          acceptTerms:
+            "Acceptez les conditions d'utilisation et la politique de confidentialité pour continuer.",
+        },
+      });
+    }
+    return { user: await this.auth.acceptTerms(user.id) };
+  }
+
   /** The address of the signed-in account (ADR-082). */
   @Get('me/email')
   @UseGuards(SessionGuard)

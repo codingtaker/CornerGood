@@ -1132,6 +1132,8 @@ describeWithDatabase('database schema', () => {
         id: expect.any(String) as string,
         role: 'PROFESSIONAL',
         fullName: 'Yawa Agbeko',
+        // Inserted here without consent, as by the team (ADR-089).
+        termsPending: true,
       });
     });
 
