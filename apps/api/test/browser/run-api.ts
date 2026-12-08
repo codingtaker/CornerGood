@@ -1,7 +1,8 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { sql } from 'kysely';
+import sharp from 'sharp';
 import { TERMS_VERSION } from '../../src/auth/account-input';
 import { hashPassword } from '../../src/auth/password-hasher';
 import { createDatabasePool } from '../../src/database/database.module';
@@ -9,6 +10,9 @@ import { createKysely } from '../../src/database/kysely';
 import { readOwnerDatabaseUrl } from '../../src/database/load-env';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
+import { randomGenerator } from '../../src/evaluation/performance';
+import { readReferenceQueries } from '../../src/evaluation/sensitivity';
+import { insertSyntheticListings } from '../../src/evaluation/synthetic-listings';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -18,9 +22,10 @@ import {
  * The API of the browser tests (apps/web/e2e, ADR-081). Started by Playwright,
  * it first empties cornergood_test, migrates and seeds it, adds the test
  * accounts of apps/web/e2e/accounts.json and two published listings, then
- * serves on its own port with the least-privilege role. The development
- * database and the
- * servers on 3000 and 3001 are never touched. Never run it at the same time
+ * serves on its own port with the least-privilege role. With
+ * E2E_SYNTHETIC_LISTINGS=<n>, n fictitious listings are added too, for the
+ * page measurements (ADR-085), 6 in 10 with a made-up cover photo. The
+ * development database and the servers on 3000 and 3001 are never touched. Never run it at the same time
  * as the database tests: they share cornergood_test.
  */
 
@@ -43,7 +48,34 @@ function testDatabaseUrl(): string {
   return testUrl;
 }
 
-async function prepare(testUrl: string): Promise<void> {
+/**
+ * A made-up cover photo for the fictitious listings: soft blotches of colour,
+ * 1280 × 960, WebP quality 80 as the API stores uploads (photo-processor.ts).
+ * About 68 kB, close to the median of the photos uploaded during development.
+ */
+async function syntheticPhoto(): Promise<Buffer> {
+  const blotches = await sharp({
+    create: {
+      width: 48,
+      height: 36,
+      channels: 3,
+      background: '#b07a50',
+      noise: { type: 'gaussian', mean: 128, sigma: 60 },
+    },
+  })
+    .png()
+    .toBuffer();
+  return sharp(blotches)
+    .resize(1280, 960, { kernel: 'cubic' })
+    .webp({ quality: 80 })
+    .toBuffer();
+}
+
+/** The cover photos to write once the photo folder exists. */
+type Photos = { keys: string[]; bytes: Buffer | null };
+
+async function prepare(testUrl: string): Promise<Photos> {
+  const photos: Photos = { keys: [], bytes: null };
   const pool = createDatabasePool(testUrl);
   const db = createKysely(pool);
   try {
@@ -136,14 +168,37 @@ async function prepare(testUrl: string): Promise<void> {
         })
         .execute();
     }
+
+    // Enough results for the search pages to weigh what they will weigh.
+    const synthetic = Number(process.env.E2E_SYNTHETIC_LISTINGS ?? 0);
+    if (synthetic > 0) {
+      const references = readReferenceQueries(
+        JSON.parse(
+          readFileSync(
+            resolve(__dirname, '../../evaluation/reference-queries.json'),
+            'utf8',
+          ),
+        ) as unknown,
+      );
+      photos.bytes = await syntheticPhoto();
+      photos.keys = await insertSyntheticListings(
+        db,
+        synthetic,
+        randomGenerator(20261208),
+        references.map((r) => r.q),
+        0,
+        photos.bytes.length,
+      );
+    }
   } finally {
     await db.destroy();
   }
+  return photos;
 }
 
 async function main(): Promise<void> {
   const testUrl = testDatabaseUrl();
-  await prepare(testUrl);
+  const photos = await prepare(testUrl);
 
   // The API itself: the least-privilege role, its own port and photo folder.
   const appUrl = new URL(testUrl);
@@ -154,6 +209,11 @@ async function main(): Promise<void> {
   process.env.SMS_PROVIDER = 'console';
   process.env.TRUST_PROXY = 'loopback';
   process.env.MEDIA_DIR = mkdtempSync(join(tmpdir(), 'cornergood-e2e-'));
+  for (const key of photos.keys) {
+    const file = join(process.env.MEDIA_DIR, key);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, photos.bytes!);
+  }
   // Loaded only now: main.ts starts the server as soon as it is read.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('../../src/main');
