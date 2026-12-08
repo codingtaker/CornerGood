@@ -10,9 +10,10 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      // Reference data (database), scripts run by hand (admin, in English)
-      // and this folder are not answers.
-      return ['database', 'admin', 'i18n'].includes(name)
+      // Reference data (database), scripts run by hand (admin, in English;
+      // evaluation, a report in French for the dissertation) and this folder
+      // are not answers.
+      return ['database', 'admin', 'evaluation', 'i18n'].includes(name)
         ? []
         : sourceFiles(path);
     }

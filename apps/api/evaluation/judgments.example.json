@@ -1,0 +1,7 @@
+{
+  "about": "Modèle du fichier des jugements (ADR-034). Copiez-le en judgments.json, à côté, après les jugements de H4 : pour chaque requête, les slugs des fiches jugées pertinentes (la fin de l'adresse d'une fiche, /fiche/<slug>). Une requête absente n'est pas jugée ; une liste vide veut dire qu'aucune fiche n'est pertinente.",
+  "relevant": {
+    "R01": ["atelier-kossi-reparation", "phone-plus-be"],
+    "R02": []
+  }
+}
