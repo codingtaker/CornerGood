@@ -46,7 +46,7 @@ The API never connects as the owner of the database. Two connections are configu
 
 | Variable | Role | Used by |
 |---|---|---|
-| `DATABASE_URL` | `cornergood_app`: reads and writes rows only, table by table (migration `0003`) | the API, `admin:create`, `admin:recover`, `geo:boundaries` |
+| `DATABASE_URL` | `cornergood_app`: reads and writes rows only, table by table (migration `0003`) | the API, `admin:create`, `admin:recover`, `import:actors`, `geo:boundaries` |
 | `DATABASE_OWNER_URL` | the owner (`POSTGRES_USER`) | `db:migrate`, `db:seed`, `db:app-role` |
 
 `cornergood_app` cannot change the schema, truncate a table, disable a trigger, delete accounts, listings or categories, modify the territory, or touch the moderation log except to add to it. Migration `0003` creates it without a password; `npm run db:app-role` gives it the password written in `DATABASE_URL` (16 characters or more), so that password is stored only in `.env` or in the host's secrets. A new table needs its grant in its migration: a database test fails otherwise.
@@ -388,6 +388,7 @@ ADR-068. A microphone button sits beside both search fields (home page, search p
 | `npm run geo:boundaries -- <pdf>` | Regenerate the commune boundaries from the ministry's GeoPDF (see *Data sources*); needs `DATABASE_URL` for PostGIS |
 | `npm run admin:create` | Create the first administrator (see below); refused once an administrator exists |
 | `npm run admin:recover` | Restore the administrator account when no administrator can sign in (see below) |
+| `npm run import:actors -- prepare\|run\|sheet …` | Import the actors of the field survey, with their accounts (see *Field survey import*) |
 | `npm run db:down` | Stop the database (data is kept in a Docker volume) |
 
 To create the test database once Docker is running:
@@ -417,6 +418,16 @@ If the only administrator was deactivated or has forgotten their password, resto
 2. Run `npm run admin:recover` in an interactive terminal and type the new password twice.
 
 The account is reactivated, gets the new password, and all its sessions are closed. The command refuses when another administrator is still active (that administrator does it from the application), when the account is not an administrator, or when `ADMIN_PASSWORD` is set. It needs access to the server and its database, so keep that access as restricted as the database itself.
+
+## Field survey import (ADR-090)
+
+The actors met during the field survey become listings verified by the visit, with a professional account at their mobile number. They agreed to be listed during the survey (ADR-012); the account holder accepts the conditions of use at their first sign-in (ADR-089). The data (`entreprises.json`: one actor each, with its category, services, description, numbers, position, hours and photo file names), the photos, the passwords and the report stay **off the repository**: they hold personal data.
+
+1. `npm run import:actors -- prepare --data entreprises.json --credentials comptes.json` chooses one password per account (12 characters in groups of 4, without the characters read alike), with no database. Run again, it keeps them.
+2. `npm run import:actors -- run --data entreprises.json --photos <folder> --credentials comptes.json --report rapport.json --admin <phone of an administrator>` writes to the database of `DATABASE_URL` and the photos to `MEDIA_DIR`, one transaction per actor: the account (no consent yet), the listing `PUBLISHED` and `VERIFIED`, its position read by the team (`position_source = ADMIN`), its services, its photos cleaned like an upload and approved (the first is the cover), and in the history the creation, the approval and the verification by visit, by that administrator. A community place, or an actor without a mobile number, gets no account: the listing stays in the administrator's hands (ADR-012). A business without any number cannot be published (`submitted_listing_is_complete`): it waits as a draft in the administrator's pro space, to complete and publish. Run again, it skips what is there; a number that already has an account is never given a listing; a failed actor leaves nothing behind.
+3. `npm run import:actors -- sheet --data entreprises.json --credentials comptes.json --report rapport.json --site https://<domain> --out comptes.xlsx` writes the accounts document: one row per account, with the link of its listing and a message ready to send. It holds passwords: delete it once the messages are sent.
+
+In production, copy the folder to the server and run step 2 in the API image, with the folder mounted (see `deploy/README.md`).
 
 ## Database conventions
 
