@@ -36,7 +36,7 @@ type Account = { name: string; phone: string; password: string };
 const accounts = JSON.parse(
   // Kept with the browser tests (apps/web/e2e), which sign in with them.
   readFileSync(resolve(__dirname, '../../../web/e2e/accounts.json'), 'utf8'),
-) as Record<'admin' | 'moderator' | 'professional', Account>;
+) as Record<'admin' | 'moderator' | 'professional' | 'invited', Account>;
 
 /** cornergood_test on the same server as the owner URL of the root .env. */
 function testDatabaseUrl(): string {
@@ -93,6 +93,8 @@ async function prepare(testUrl: string): Promise<Photos> {
       admin: 'ADMIN',
       moderator: 'MODERATOR',
       professional: 'PROFESSIONAL',
+      // Created by the team, as by the survey import: no consent yet (ADR-089).
+      invited: 'PROFESSIONAL',
     } as const;
     for (const key of Object.keys(roles) as (keyof typeof roles)[]) {
       const account = accounts[key];
@@ -103,8 +105,12 @@ async function prepare(testUrl: string): Promise<Photos> {
           phone: `+228${account.phone.replace(/ /g, '')}`,
           password_hash: await hashPassword(account.password),
           role: roles[key],
-          terms_accepted_at: sql<Date>`now()`,
-          terms_version: TERMS_VERSION,
+          ...(key === 'invited'
+            ? {}
+            : {
+                terms_accepted_at: sql<Date>`now()`,
+                terms_version: TERMS_VERSION,
+              }),
         })
         .returning('id')
         .executeTakeFirstOrThrow();

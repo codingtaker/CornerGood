@@ -14,5 +14,10 @@
     "name": "Pro Navigateur",
     "phone": "90 00 01 03",
     "password": "pro navigateur e2e"
+  },
+  "invited": {
+    "name": "Boutique Invitée Navigateur",
+    "phone": "90 00 01 04",
+    "password": "invite navigateur e2e"
   }
 }

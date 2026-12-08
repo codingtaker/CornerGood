@@ -46,6 +46,8 @@ const EXACT: Record<string, string> = {
     'Accept the terms of use and the privacy policy to create an account.',
   "Vous n'avez pas accès à cet espace.":
     'You do not have access to this space.',
+  "Acceptez les conditions d'utilisation et la politique de confidentialité pour continuer.":
+    'Accept the terms of use and the privacy policy to continue.',
 
   // Listings.
   'Icône inconnue.': 'Unknown icon.',

@@ -1,11 +1,41 @@
 import { Kysely } from 'kysely';
 import { Database, UserRole } from '../database/database.types';
+import { TERMS_VERSION } from './account-input';
 import { spendVerificationTime, verifyPassword } from './password-hasher';
 
 export interface AuthenticatedUser {
   id: string;
   role: UserRole;
   fullName: string;
+  /**
+   * A professional who has not accepted the conditions of use in force
+   * (ADR-089): an account created for them by the team, or one that
+   * accepted an older version. The professional space waits for it.
+   */
+  termsPending: boolean;
+}
+
+/** The columns that make an AuthenticatedUser. */
+export const AUTHENTICATED_USER_COLUMNS = [
+  'id',
+  'role',
+  'full_name',
+  'terms_version',
+] as const;
+
+export function toAuthenticatedUser(row: {
+  id: string;
+  role: UserRole;
+  full_name: string;
+  terms_version: string | null;
+}): AuthenticatedUser {
+  return {
+    id: row.id,
+    role: row.role,
+    fullName: row.full_name,
+    termsPending:
+      row.role === 'PROFESSIONAL' && row.terms_version !== TERMS_VERSION,
+  };
 }
 
 /**
@@ -27,7 +57,7 @@ export async function checkCredentials(
 ): Promise<AuthenticatedUser | null> {
   const user = await db
     .selectFrom('users')
-    .select(['id', 'role', 'full_name', 'is_active', 'password_hash'])
+    .select([...AUTHENTICATED_USER_COLUMNS, 'is_active', 'password_hash'])
     .where('phone', '=', phone)
     .executeTakeFirst();
 
@@ -38,9 +68,5 @@ export async function checkCredentials(
 
   const passwordMatches = await verifyPassword(password, user.password_hash);
   if (!passwordMatches || !user.is_active) return null;
-  return {
-    id: user.id,
-    role: user.role,
-    fullName: user.full_name,
-  };
+  return toAuthenticatedUser(user);
 }

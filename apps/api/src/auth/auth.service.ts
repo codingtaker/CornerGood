@@ -3,7 +3,12 @@ import { Kysely, sql } from 'kysely';
 import { KYSELY } from '../database/database.module';
 import { Database } from '../database/database.types';
 import { SignInInput, SignUpInput, TERMS_VERSION } from './account-input';
-import { AuthenticatedUser, checkCredentials } from './credentials';
+import {
+  AUTHENTICATED_USER_COLUMNS,
+  AuthenticatedUser,
+  checkCredentials,
+  toAuthenticatedUser,
+} from './credentials';
 import { hashPassword } from './password-hasher';
 
 @Injectable()
@@ -40,9 +45,9 @@ export class AuthService {
           terms_accepted_at: sql<Date>`now()`,
           terms_version: TERMS_VERSION,
         })
-        .returning(['id', 'role', 'full_name'])
+        .returning(AUTHENTICATED_USER_COLUMNS)
         .executeTakeFirstOrThrow();
-      return { id: user.id, role: user.role, fullName: user.full_name };
+      return toAuthenticatedUser(user);
     } catch (error) {
       // Two sign-ups with the same number at the same time: the unique
       // constraint decides, and the loser gets the same answer as above.
@@ -79,9 +84,27 @@ export class AuthService {
       .set({ password_hash: passwordHash, last_login_at: sql<Date>`now()` })
       .where('id', '=', userId)
       .where('is_active', '=', true)
-      .returning(['id', 'role', 'full_name'])
+      .returning(AUTHENTICATED_USER_COLUMNS)
       .executeTakeFirstOrThrow();
-    return { id: user.id, role: user.role, fullName: user.full_name };
+    return toAuthenticatedUser(user);
+  }
+
+  /**
+   * Records that the professional accepted the conditions in force
+   * (ADR-089): an account created by the team, or after a new version.
+   */
+  async acceptTerms(userId: string): Promise<AuthenticatedUser> {
+    const user = await this.db
+      .updateTable('users')
+      .set({
+        terms_accepted_at: sql<Date>`now()`,
+        terms_version: TERMS_VERSION,
+      })
+      .where('id', '=', userId)
+      .where('is_active', '=', true)
+      .returning(AUTHENTICATED_USER_COLUMNS)
+      .executeTakeFirstOrThrow();
+    return toAuthenticatedUser(user);
   }
 
   /** The address of the account, or null (ADR-082). */

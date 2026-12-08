@@ -10,6 +10,7 @@ import { SMS_INTERVAL_MS } from '../../src/alerts/team-alerts';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { hashPassword } from '../../src/auth/password-hasher';
+import { TERMS_VERSION } from '../../src/auth/account-input';
 import {
   createDatabasePool,
   DATABASE_POOL,
@@ -96,6 +97,10 @@ describeWithDatabase('team alerts', () => {
         email,
         password_hash: await hashPassword(password),
         role,
+        // A professional who signed up accepted the conditions (ADR-089).
+        ...(role === 'PROFESSIONAL'
+          ? { terms_accepted_at: new Date(), terms_version: TERMS_VERSION }
+          : {}),
       })
       .returning('id')
       .executeTakeFirstOrThrow();

@@ -40,6 +40,7 @@ export const PRIVATE_PATHS = [
   "/pro",
   "/api/",
   "/connexion",
+  "/accepter-les-conditions",
   "/mot-de-passe-oublie",
   "/compte-supprime",
   "/hors-ligne",
