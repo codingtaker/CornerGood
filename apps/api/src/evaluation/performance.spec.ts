@@ -2,6 +2,7 @@ import {
   percentile,
   pointNear,
   randomGenerator,
+  seededUuid,
   summariseDurations,
   timedQueries,
   timingCsv,
@@ -27,6 +28,21 @@ describe('randomGenerator', () => {
     expect(Array.from({ length: 50 }, () => b())).toEqual(draws);
     expect(draws.every((x) => x >= 0 && x < 1)).toBe(true);
     expect(randomGenerator(43)()).not.toBe(draws[0]);
+  });
+});
+
+describe('seededUuid', () => {
+  it('draws valid version 4 UUIDs, the same for the same seed (ADR-088)', () => {
+    const a = randomGenerator(5);
+    const b = randomGenerator(5);
+    const ids = Array.from({ length: 50 }, () => seededUuid(a));
+    expect(Array.from({ length: 50 }, () => seededUuid(b))).toEqual(ids);
+    expect(new Set(ids).size).toBe(50);
+    for (const id of ids) {
+      expect(id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+    }
   });
 });
 

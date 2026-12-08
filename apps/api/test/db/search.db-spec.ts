@@ -738,6 +738,19 @@ describeWithDatabase('public search', () => {
     });
   });
 
+  it('runs without JIT compilation, which cost a search with a position 120 ms (ADR-088)', async () => {
+    // Every connection of the pool, the first and the later ones.
+    const clients = await Promise.all([pool.connect(), pool.connect()]);
+    try {
+      for (const client of clients) {
+        const { rows } = await client.query<{ jit: string }>('SHOW jit');
+        expect(rows[0].jit).toBe('off');
+      }
+    } finally {
+      clients.forEach((client) => client.release());
+    }
+  });
+
   describe('fictitious listings, to time the search (ADR-085)', () => {
     it('are accepted by the database and found by the public search', async () => {
       await insertSyntheticListings(db, 60, randomGenerator(1), [
