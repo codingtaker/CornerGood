@@ -15,3 +15,6 @@
 var
 deploy/.env
 deploy/backup.env
+
+# The README video: not needed to build the images.
+docs

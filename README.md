@@ -2,6 +2,10 @@
 
 Geolocated discovery platform for small businesses, independent professionals and community places in Grand Lomé, Togo. Academic project (mémoire) and working prototype.
 
+## See it in 30 seconds
+
+[▶ Watch the video: CornerGood for a visitor](docs/media/cornergood-visiteur.mp4) (about 30 s): what the project is, and how a visitor uses it.
+
 ## Repository layout
 
 | Path | Content |
