@@ -278,6 +278,16 @@ Do the results depend much on the exact weights of the score? `npm run eval:sens
   - `results/sensibilite-<date>.md` (the report, in French, for the dissertation) and `.csv` (one line per set and query, for a spreadsheet). Made from a local database, they are not committed.
 - It only reads the database of `DATABASE_URL`; run it on a database that holds the real published listings, as the H4 protocol asks. Other files: `-- --queries <file> --judgments <file> --out <folder>`.
 
+## Technical measures (ADR-085)
+
+The three technical tests of the dissertation (section 4.3.4). Each value is reported with the conditions it was measured in, next to a published landmark, never as passed or failed (ADR-035).
+
+- **Search response time**: `npm run eval:performance` (in `apps/api`). It empties `cornergood_test`, migrates and seeds it, fills it with 1,000 then 10,000 fictitious listings (`src/evaluation/synthetic-listings.ts`, same seed, same listings), and times 300 searches per volume, called directly in the API process: the 20 reference queries of H4, each as often without a position as with one near a commune centre. Landmark: Nielsen (1993), 0.1 s feels instant, 1 s keeps the flow of thought. It refuses any database whose name does not end in `_test`.
+- **Weight and load of the pages**: `npm run eval:pages` (in `apps/web`). Playwright starts the test API (200 fictitious listings) and the production build of the site (port 3200, built into `.next-perf`), then loads the home page, a search, a listing and the map, 3 times each in a new browser (a first visit), on a simulated Pixel 7 with a CPU 4 times slower, through two networks: "3G lente" (400 kbit/s, 400 ms) and "4G lente" (1.6 Mbit/s down, 750 kbit/s up, 150 ms, Lighthouse's mobile network). It reports the median weight, number of requests, FCP, LCP and full load. Landmarks: web.dev's Core Web Vitals (FCP good ≤ 1.8 s, poor > 3 s; LCP good ≤ 2.5 s, poor > 4 s); no landmark for the weight. The map tiles come from OpenStreetMap, so this measure needs the internet.
+- **Install and offline use on an entry-level Android phone**: by hand, with the sheet `apps/web/evaluation/fiche-test-android.md` (one copy per phone).
+- Reports, in French for the dissertation (`.md`) and for a spreadsheet (`.csv`): `apps/api/evaluation/results/performance-recherche-<date>` and `apps/web/evaluation/results/performance-pages-<date>`. Made on one machine, they are not committed.
+- Both commands use `cornergood_test`, like the database and browser tests: never two of them at the same time.
+
 ## Search engines
 
 - **`/sitemap.xml`** lists the home page, `/recherche`, `/inscription` and every published listing (`/fiches/{slug}`, with the date it last changed), from `GET /listings` of the API (slug and date only, published listings only, cached one hour). If the API cannot answer, the public pages are still listed.

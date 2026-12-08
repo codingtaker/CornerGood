@@ -2,6 +2,9 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Kysely, sql } from 'kysely';
 import { randomUUID } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { App } from 'supertest/types';
@@ -21,6 +24,9 @@ import {
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
+import { randomGenerator } from '../../src/evaluation/performance';
+import { insertSyntheticListings } from '../../src/evaluation/synthetic-listings';
+import { LocalDiskStorage } from '../../src/media/media-storage';
 import { readSearchQuery } from '../../src/search/search-input';
 import {
   SCORE_WEIGHTS,
@@ -724,6 +730,56 @@ describeWithDatabase('public search', () => {
       expect(
         names(await found({ q: 'zorblux', lat: HERE.lat, lng: HERE.lng })),
       ).toEqual(['Zorblux nu', 'Zorblux complet']);
+    });
+  });
+
+  describe('fictitious listings, to time the search (ADR-085)', () => {
+    it('are accepted by the database and found by the public search', async () => {
+      await insertSyntheticListings(db, 60, randomGenerator(1), [
+        'plombier',
+        'pharmacie',
+      ]);
+      const { count } = await db
+        .selectFrom('establishments')
+        .select((eb) => eb.fn.countAll<string>().as('count'))
+        .where('publication_status', '=', 'PUBLISHED')
+        .executeTakeFirstOrThrow();
+      expect(Number(count)).toBe(60);
+      // Each name holds one of the two queries, so each listing is found at
+      // least once (a category or a service may match the other word too).
+      const plumbers = await found({ q: 'plombier', limit: 50 });
+      const pharmacies = await found({ q: 'pharmacie', limit: 50 });
+      expect(plumbers.meta.total).toBeGreaterThan(0);
+      expect(
+        plumbers.meta.total + pharmacies.meta.total,
+      ).toBeGreaterThanOrEqual(60);
+    });
+
+    it('give their cover photos keys the photo storage accepts', async () => {
+      // The page measurements write a photo under each key: a key of another
+      // shape made every photo of the search page fail (Invalid media key).
+      const keys = await insertSyntheticListings(
+        db,
+        20,
+        randomGenerator(2),
+        ['plombier'],
+        100,
+        68_000,
+      );
+      expect(keys.length).toBeGreaterThan(0);
+      const folder = mkdtempSync(join(tmpdir(), 'cornergood-keys-'));
+      try {
+        const storage = new LocalDiskStorage(folder);
+        for (const key of keys) await storage.put(key, Buffer.from('x'));
+      } finally {
+        rmSync(folder, { recursive: true, force: true });
+      }
+      const sizes = await db
+        .selectFrom('media')
+        .select('size_bytes')
+        .where('storage_key', 'in', keys)
+        .execute();
+      expect(sizes.map((m) => m.size_bytes)).toEqual(keys.map(() => 68_000));
     });
   });
 

@@ -36,3 +36,7 @@ deploy/backup.env
 # Sensitivity analysis results: made from a local database, copied into the
 # dissertation by hand (apps/api/evaluation).
 apps/api/evaluation/results/
+
+# Page measurements (ADR-085): the production build and the reports.
+apps/web/.next-perf/
+apps/web/evaluation/results/
