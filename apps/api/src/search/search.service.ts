@@ -38,6 +38,14 @@ export const SCORE_WEIGHTS = {
   completeness: 0.1,
 } as const;
 
+/** The weight of each part of the score; they add up to 1. */
+export interface ScoreWeights {
+  category: number;
+  service: number;
+  proximity: number;
+  completeness: number;
+}
+
 /** A mobile activity has no point: it is near when it serves the commune. */
 export const MOBILE_PROXIMITY = 0.5;
 
@@ -127,7 +135,14 @@ export class SearchService {
       ELSE NULL END`;
   }
 
-  async search(query: SearchQuery): Promise<SearchPage> {
+  /**
+   * The public search. The weights are those of ADR-015; another set is
+   * given only by the sensitivity analysis (ADR-034, apps/api/evaluation).
+   */
+  async search(
+    query: SearchQuery,
+    weights: ScoreWeights = SCORE_WEIGHTS,
+  ): Promise<SearchPage> {
     const { words, near } = query;
     const openNow = this.openNowColumn();
     const here = near
@@ -231,13 +246,13 @@ export class SearchService {
       + (CASE WHEN e.whatsapp IS NOT NULL OR e.email IS NOT NULL THEN 1 ELSE 0 END)
     ) / 4.0`;
     const score = sql`(
-      ${sql.lit(SCORE_WEIGHTS.category)} * (CASE WHEN ${categoryPart} THEN 1 ELSE 0 END)
-      + ${sql.lit(SCORE_WEIGHTS.service)} * (CASE WHEN EXISTS (
+      ${sql.lit(weights.category)} * (CASE WHEN ${categoryPart} THEN 1 ELSE 0 END)
+      + ${sql.lit(weights.service)} * (CASE WHEN EXISTS (
           SELECT 1 FROM establishment_services es
           JOIN services s ON s.id = es.service_id AND s.is_active
           WHERE es.establishment_id = e.id AND ${serviceMatches('s')}) THEN 1 ELSE 0 END)
-      + ${sql.lit(SCORE_WEIGHTS.proximity)} * ${proximityPart}
-      + ${sql.lit(SCORE_WEIGHTS.completeness)} * ${completenessPart})`;
+      + ${sql.lit(weights.proximity)} * ${proximityPart}
+      + ${sql.lit(weights.completeness)} * ${completenessPart})`;
 
     // Nearest first when asked; a mobile activity, without a point, last.
     const order = query.sortByDistance

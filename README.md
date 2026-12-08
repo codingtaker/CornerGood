@@ -266,6 +266,18 @@ ADR-031 (loi n° 2019-014). Three public pages, in French (the version that appl
 - **Position**: rounded to about 110 m in the address bar.
 - **Who asks the API**: the browser fetches the results through the `/api/v1` rewrite, so the API limits each visitor, not the web server.
 
+## Sensitivity analysis of the score (ADR-034)
+
+Do the results depend much on the exact weights of the score? `npm run eval:sensitivity` (in `apps/api`) runs the reference queries of H4 again with other weights and compares their first five results with those of the weights in use.
+
+- **Weights compared**: those in use (0.40 / 0.30 / 0.20 / 0.10), then each criterion up and down by 0.10, the three others keeping their proportions so that the total stays 1; then equal weights (0.25 each) and the score without proximity. The public search always keeps the weights in use.
+- **Measures**, for each set: the share of the first five results also found with the weights in use (whatever their order), how often the first result is the same, and how often the first five come in the same order. With judgments, the Precision@5 of each set too (ADR-016).
+- **Files** (`apps/api/evaluation`):
+  - `reference-queries.json`: the 20 queries of H4, each with its position (`lat`, `lng`, or `null`), radius and need; the positions are filled in after the survey.
+  - `judgments.json`, once the results are judged: for each query, the slugs of the relevant listings (model: `judgments.example.json`). Without it, only the stability is measured.
+  - `results/sensibilite-<date>.md` (the report, in French, for the dissertation) and `.csv` (one line per set and query, for a spreadsheet). Made from a local database, they are not committed.
+- It only reads the database of `DATABASE_URL`; run it on a database that holds the real published listings, as the H4 protocol asks. Other files: `-- --queries <file> --judgments <file> --out <folder>`.
+
 ## Search engines
 
 - **`/sitemap.xml`** lists the home page, `/recherche`, `/inscription` and every published listing (`/fiches/{slug}`, with the date it last changed), from `GET /listings` of the API (slug and date only, published listings only, cached one hour). If the API cannot answer, the public pages are still listed.

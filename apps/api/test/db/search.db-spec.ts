@@ -21,7 +21,12 @@ import {
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
-import { SearchService } from '../../src/search/search.service';
+import { readSearchQuery } from '../../src/search/search-input';
+import {
+  SCORE_WEIGHTS,
+  SearchService,
+  type ScoreWeights,
+} from '../../src/search/search.service';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -680,6 +685,46 @@ describeWithDatabase('public search', () => {
     }
     const blocked = await search({ q: 'couture' }).expect(429);
     expect(blocked.headers['retry-after']).toBeDefined();
+  });
+
+  describe('other weights, for the sensitivity analysis (ADR-034)', () => {
+    it('ranks with the weights given, the public search keeping ADR-015', async () => {
+      // Complete but 2.5 km away, against bare but here: the word is only
+      // in their names, so proximity and completeness decide.
+      const far = await listing({
+        name: 'Zorblux complet',
+        at: { lat: HERE.lat + 2500 / 111320, lng: HERE.lng },
+        services: ['reparation-ecran-telephone'],
+        hours: true,
+        whatsapp: true,
+        photo: 'APPROVED',
+      });
+      const near = await listing({ name: 'Zorblux nu', at: HERE });
+      const searchService = app.get(SearchService);
+      const query = readSearchQuery({
+        q: 'zorblux',
+        lat: String(HERE.lat),
+        lng: String(HERE.lng),
+      });
+      const slugs = async (weights?: ScoreWeights) =>
+        (await searchService.search(query, weights)).data.map((r) => r.slug);
+
+      // 0.20 × 1 for the near one; 0.20 × 1/6 + 0.10 × 1 for the far one.
+      expect(await slugs()).toEqual([near.slug, far.slug]);
+      expect(await slugs(SCORE_WEIGHTS)).toEqual([near.slug, far.slug]);
+      expect(
+        await slugs({
+          category: 0.4,
+          service: 0.3,
+          proximity: 0,
+          completeness: 0.3,
+        }),
+      ).toEqual([far.slug, near.slug]);
+      // The public search is unchanged.
+      expect(
+        names(await found({ q: 'zorblux', lat: HERE.lat, lng: HERE.lng })),
+      ).toEqual(['Zorblux nu', 'Zorblux complet']);
+    });
   });
 
   describe('the keyword-only method, to measure H4 (ADR-016, ADR-075)', () => {

@@ -1,0 +1,25 @@
+{
+  "about": "Requêtes de référence de H4 (ADR-016, ADR-034). Brouillon du 2026-12-05, à ajuster après l'enquête (collecte close le 11 décembre). lat et lng : position en degrés, ou null pour une requête sans position. radius : mètres autour de la position (null : 3000).",
+  "queries": [
+    { "id": "R01", "q": "réparer écran téléphone", "lat": null, "lng": null, "radius": null, "need": "Réparation d'écran de téléphone, près du Grand Marché (position à relever)" },
+    { "id": "R02", "q": "plombier", "lat": null, "lng": null, "radius": null, "need": "Un plombier qui intervient à Bè (position à relever)" },
+    { "id": "R03", "q": "couture sur mesure", "lat": null, "lng": null, "radius": null, "need": "Couturier ou couturière qui coud sur mesure" },
+    { "id": "R04", "q": "coiffure tresses", "lat": null, "lng": null, "radius": null, "need": "Salon de coiffure ou tresseuse près de Tokoin (position à relever)" },
+    { "id": "R05", "q": "mécanicien moto", "lat": null, "lng": null, "radius": null, "need": "Mécanique moto près d'Agoè (position à relever)" },
+    { "id": "R06", "q": "électricien", "lat": null, "lng": null, "radius": null, "need": "Électricité du bâtiment" },
+    { "id": "R07", "q": "manger poisson braisé", "lat": null, "lng": null, "radius": null, "need": "Maquis ou restaurant de poisson près de Bè (position à relever)" },
+    { "id": "R08", "q": "pharmacie", "lat": null, "lng": null, "radius": null, "need": "Pharmacie proche d'Adidogomé (position à relever)" },
+    { "id": "R09", "q": "école primaire", "lat": null, "lng": null, "radius": null, "need": "Établissement scolaire primaire à Agoè-Nyivé (position à relever)" },
+    { "id": "R10", "q": "photocopie impression", "lat": null, "lng": null, "radius": null, "need": "Secrétariat, photocopie près de l'Université de Lomé (position à relever)" },
+    { "id": "R11", "q": "menuisier meubles", "lat": null, "lng": null, "radius": null, "need": "Menuiserie, fabrication de meubles" },
+    { "id": "R12", "q": "charger batterie téléphone", "lat": null, "lng": null, "radius": null, "need": "Recharge de téléphone près du Grand Marché (position à relever)" },
+    { "id": "R13", "q": "gaz domestique", "lat": null, "lng": null, "radius": null, "need": "Vente de gaz domestique à Hédzranawoé (position à relever)" },
+    { "id": "R14", "q": "soudure portail", "lat": null, "lng": null, "radius": null, "need": "Soudure et ferronnerie" },
+    { "id": "R15", "q": "taxi moto", "lat": null, "lng": null, "radius": null, "need": "Zémidjan à Bè (position à relever)" },
+    { "id": "R16", "q": "friperie", "lat": null, "lng": null, "radius": null, "need": "Vente de friperie" },
+    { "id": "R17", "q": "cours de soutien", "lat": null, "lng": null, "radius": null, "need": "Formation ou répétiteur" },
+    { "id": "R18", "q": "clinique", "lat": null, "lng": null, "radius": null, "need": "Centre de santé ou clinique à Tokoin (position à relever)" },
+    { "id": "R19", "q": "pagnes tissus", "lat": null, "lng": null, "radius": null, "need": "Vente de pagnes et tissus au Grand Marché (position à relever)" },
+    { "id": "R20", "q": "réparation frigo", "lat": null, "lng": null, "radius": null, "need": "Électroménager, réparation de réfrigérateur" }
+  ]
+}
