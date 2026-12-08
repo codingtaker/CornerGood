@@ -1540,6 +1540,130 @@ describeWithDatabase('back-office (S4)', () => {
     });
   });
 
+  describe('archiving a listing (ADR-087)', () => {
+    const reason = 'Activité fermée pour de bon, confirmé par téléphone.';
+    const slugOf = async (id: string) =>
+      (
+        await db
+          .selectFrom('establishments')
+          .select('slug')
+          .where('id', '=', id)
+          .executeTakeFirstOrThrow()
+      ).slug;
+    const ownList = async () =>
+      (
+        (await get('pro/listings', pro).expect(200)).body as {
+          listings: { id: string }[];
+        }
+      ).listings.map((item) => item.id);
+
+    it('takes a published listing off for good, its photos deleted, the reason kept', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Archivé Kossi');
+      const slug = await slugOf(id);
+      const photoId = await photo(id);
+      const { storage_key } = await db
+        .selectFrom('media')
+        .select('storage_key')
+        .where('id', '=', photoId)
+        .executeTakeFirstOrThrow();
+
+      const archived = (
+        await post(`listings/${id}/archive`, admin, { reason }).expect(200)
+      ).body as {
+        listing: { status: string; log: { action: string; reason: string }[] };
+      };
+      expect(archived.listing.status).toBe('ARCHIVED');
+      expect(archived.listing.log[0]).toMatchObject({
+        action: 'ARCHIVE',
+        reason,
+      });
+      expect(await decisionsOf(id)).toEqual([
+        expect.objectContaining({
+          action: 'ARCHIVE',
+          from_status: 'PUBLISHED',
+          to_status: 'ARCHIVED',
+          reason,
+          actor_id: admin.id,
+        }),
+      ]);
+      // Gone for the public and for its professional; its photos too.
+      await get(`listings/${slug}`, null).expect(404);
+      await get(`pro/listings/${id}`, pro).expect(404);
+      expect(await ownList()).not.toContain(id);
+      expect(
+        await db
+          .selectFrom('media')
+          .select('id')
+          .where('establishment_id', '=', id)
+          .execute(),
+      ).toEqual([]);
+      expect(await storage.get(storage_key)).toBeNull();
+      // The team still reads it, with its history.
+      await get(`admin/listings/${id}`, moderator).expect(200);
+    });
+
+    it('archives a suspended or refused listing, and cancels a waiting change', async () => {
+      const suspended = await listing('PUBLISHED', 'Garage Archivé Ama');
+      await post(`listings/${suspended}/suspend`, admin, {
+        reason: 'Numéro faux.',
+      }).expect(200);
+      await http()
+        .patch(`/api/v1/pro/listings/${suspended}`)
+        .set('Cookie', pro.cookie)
+        .set('Origin', origin)
+        .send({
+          categoryId,
+          name: 'Garage Archivé Ama',
+          description: 'Mécanique et vidange.',
+          phone: '90 12 34 57',
+        })
+        .expect(200);
+      await post(`listings/${suspended}/archive`, admin, { reason }).expect(
+        200,
+      );
+      expect(
+        await db
+          .selectFrom('establishment_revisions')
+          .select('status')
+          .where('establishment_id', '=', suspended)
+          .execute(),
+      ).toEqual([{ status: 'CANCELLED' }]);
+
+      const refused = await listing('REJECTED', 'Garage Refusé Edem');
+      await post(`listings/${refused}/archive`, admin, { reason }).expect(200);
+      expect(await statusOf(refused)).toMatchObject({
+        publication_status: 'ARCHIVED',
+      });
+    });
+
+    it('is the administrator’s alone, needs a reason, and only fits its status', async () => {
+      const id = await listing('PUBLISHED', 'Atelier Règles Afi');
+      await post(`listings/${id}/archive`, moderator, { reason }).expect(403);
+      await post(`listings/${id}/archive`, pro, { reason }).expect(403);
+      await post(`listings/${id}/archive`, null, { reason }).expect(401);
+      const missing = await post(`listings/${id}/archive`, admin, {
+        reason: '  ',
+      }).expect(422);
+      expect((missing.body as { code: string }).code).toBe('REASON_REQUIRED');
+      expect(await decisionsOf(id)).toEqual([]);
+
+      // A draft is its professional's; a pending one is decided instead.
+      for (const status of ['DRAFT', 'PENDING'] as const) {
+        const other = await listing(status, `Atelier ${status} Afi`);
+        const refusal = await post(`listings/${other}/archive`, admin, {
+          reason,
+        }).expect(409);
+        expect((refusal.body as { code: string }).code).toBe('INVALID_STATE');
+      }
+
+      await post(`listings/${id}/archive`, admin, { reason }).expect(200);
+      await post(`listings/${id}/archive`, admin, { reason }).expect(409);
+      await post(`listings/${randomUUID()}/archive`, admin, {
+        reason,
+      }).expect(404);
+    });
+  });
+
   describe('the list of all listings (ADR-077)', () => {
     type Line = {
       id: string;

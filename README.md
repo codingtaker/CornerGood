@@ -149,6 +149,7 @@ The commune found from the position is only proposed: the person confirms or cha
 | `POST /admin/listings/:id/approve` | **administrator** | `PENDING` → `PUBLISHED`, sets `published_at` |
 | `POST /admin/listings/:id/reject` | **administrator** | `PENDING` → `REJECTED`; body `reason` (1 to 500 characters), else `422 REASON_REQUIRED` |
 | `POST /admin/listings/:id/escalate` | **moderator** | Hands what waits (a new listing, a change, a deletion) to the administrator (UC24, ADR-083); body `note` (1 to 500 characters), else `422 NOTE_REQUIRED`; `409` when nothing waits or it was already handed over |
+| `POST /admin/listings/:id/archive` | **administrator** | `PUBLISHED`, `SUSPENDED` or `REJECTED` → `ARCHIVED`, for good (ADR-087): off the site and the professional's list, photos deleted, a waiting change cancelled; body `reason` (1 to 500 characters), else `422 REASON_REQUIRED`; `409` for a draft, a listing waiting for a decision or one already archived |
 | `GET /admin/media/:id` | moderator, administrator | One photo, never cached |
 | `POST /admin/media/:id/approve`, `…/reject` | moderator, administrator | A photo becomes `APPROVED`, or `REJECTED` with its `reason` |
 
@@ -158,6 +159,7 @@ The commune found from the position is only proposed: the person confirms or cha
 - Photos are decided only on a listing sent for validation or published: a draft is the professional's work in progress.
 - The professional reads the reason on `/pro/fiches/:id` (`rejection` in `GET /pro/listings/:id`, `rejectionReason` for a photo) until the listing is sent again, corrects it (details, photos, or the place with "Modifier le lieu"), and sends it again.
 - Screens: `/admin/moderation` (queue) and `/admin/fiches/:id` (decision page: "Publier", "Rejeter avec motif", photos one by one, history).
+- The administrator archives a listing closed for good, a duplicate or an abusive one from its decision page (« Archiver la fiche », a reason, a confirmation). Unlike a suspension it cannot be undone; the page then shows « Fiche archivée » with the date, who and why, and the log keeps everything (ADR-087).
 - A moderator in doubt hands the listing to the administrator with a note (ADR-083). The status does not change: an `ESCALATE` line goes in `moderation_log`, the administrator is told by e-mail and SMS (team alerts), the queue shows « Transmise par … » and the decision page shows the note. A new submission by the professional starts again from zero.
 
 ## Catalogue (UC12)

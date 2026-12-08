@@ -186,6 +186,22 @@ export class ModerationController {
     return { listing: await this.moderation.suspend(user.id, id, reason) };
   }
 
+  /**
+   * A published, suspended or refused listing is archived for good, its
+   * photos deleted, with a reason kept in the log (ADR-087).
+   */
+  @Post('listings/:id/archive')
+  @HttpCode(200)
+  @Roles('ADMIN')
+  async archive(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const reason = readReason(body);
+    return { listing: await this.moderation.archive(user.id, id, reason) };
+  }
+
   @Post('listings/:id/reinstate')
   @HttpCode(200)
   @Roles('ADMIN')

@@ -176,6 +176,9 @@ const EXACT: Record<string, string> = {
   'Fiche créée pour un acteur sans compte, qui a accepté que ses informations soient publiées sur CornerGood.':
     'Listing created for an actor without an account, who agreed that their details be published on CornerGood.',
   'Méthode multicriteria ou keyword.': 'Method multicriteria or keyword.',
+  'Cette fiche est déjà archivée.': 'This listing is already archived.',
+  'Seule une fiche publiée, suspendue ou refusée peut être archivée. Celle-ci attend son professionnel ou une décision.':
+    'Only a published, suspended or refused listing can be archived. This one is waiting for its professional or for a decision.',
   'Tapez les mots de la requête de référence.':
     'Type the words of the reference query.',
   "Seul l'administrateur crée une fiche pour un acteur sans compte.":
