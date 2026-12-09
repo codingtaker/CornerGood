@@ -136,6 +136,10 @@ export const fr = {
       "La carte ne peut pas s'afficher sur cet appareil ou sans réseau. Utilisez la liste.",
     see: "Voir la fiche",
     homeSector: "À domicile (secteur)",
+    osmUnverified: "Lieu OpenStreetMap, non vérifié par CornerGood.",
+    osmClaim: "Votre activité ? Créez sa fiche",
+    osmLegend:
+      "Petit rond blanc, en zoomant : lieu connu d'OpenStreetMap, pas encore sur CornerGood. Touchez-le pour l'itinéraire.",
   },
   listing: {
     back: "Retour",
@@ -420,6 +424,10 @@ export const en: UiText = {
       "The map cannot be shown on this device or without network. Use the list.",
     see: "View listing",
     homeSector: "Home-based (area)",
+    osmUnverified: "OpenStreetMap place, not checked by CornerGood.",
+    osmClaim: "Your business? Create its listing",
+    osmLegend:
+      "Small white circle, when zoomed in: a place known by OpenStreetMap, not on CornerGood yet. Tap it for directions.",
   },
   listing: {
     back: "Back",

@@ -113,8 +113,8 @@ export default async function LegalNoticePage() {
           </li>
           <li>
             {t(
-              "Fond de carte : © les contributeurs d'OpenStreetMap, sous licence ODbL.",
-              "Map: © OpenStreetMap contributors, under the ODbL licence.",
+              "Fond de carte et lieux non inscrits sur CornerGood : © les contributeurs d'OpenStreetMap, sous licence ODbL. La liste de ces lieux est publiée sous la même licence.",
+              "Map and places not listed on CornerGood: © OpenStreetMap contributors, under the ODbL licence. The list of these places is published under the same licence.",
             )}
           </li>
         </ul>

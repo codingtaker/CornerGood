@@ -162,6 +162,7 @@ The commune found from the position is only proposed: the person confirms or cha
 - Screens: `/admin/moderation` (queue) and `/admin/fiches/:id` (decision page: "Publier", "Rejeter avec motif", photos one by one, history).
 - The administrator archives a listing closed for good, a duplicate or an abusive one from its decision page (« Archiver la fiche », a reason, a confirmation). Unlike a suspension it cannot be undone; the page then shows « Fiche archivée » with the date, who and why, and the log keeps everything (ADR-087).
 - A moderator in doubt hands the listing to the administrator with a note (ADR-083). The status does not change: an `ESCALATE` line goes in `moderation_log`, the administrator is told by e-mail and SMS (team alerts), the queue shows « Transmise par … » and the decision page shows the note. A new submission by the professional starts again from zero.
+- The menus (ADR-093): « Tableau de bord », « Fiches à examiner » and « Mon compte » in the top bar, the other sections in a menu on the left (`apps/web/src/app/admin/admin-nav.tsx`). On a computer it can be reduced to its icons, remembered in that browser; on a phone a button opens it over the page.
 
 ## Catalogue (UC12)
 
@@ -455,6 +456,12 @@ In production, copy the folder to the server and run step 2 in the API image, wi
 | Boundaries of the 13 communes | MATDCL, map *Communes du Grand Lomé* (25 April 2019), GeoPDF distributed by [pS-Eau](https://www.pseau.org/outils/ouvrages/tg_matdcl_communes_du_grand_lome_2019.pdf), layer `Limites_Commune__GrandLome` | Official publication, no licence stated: credit the ministry |
 
 The boundaries are the vector polygons of the ministry's GeoPDF, converted to WGS 84 by `npm run geo:boundaries -- <path to the PDF>` (see `apps/api/src/database/geodata`). The web app draws a lighter copy, `apps/web/public/data/communes.geojson` (48 KB, 13 KB gzipped, against 137 KB), made by `npm run geo:web` with a topological simplification: neighbours keep exactly the same border, and borders move by 23 m at most. Locating a point stays on the server, on the full boundaries. The script refuses any file other than the reviewed edition (checked by SHA-256). The PDF names the communes without numbering them: the number of each commune was checked against citypopulation.de for all 13 communes and is documented in `seed-data/territory.ts`; the decree that sets the chief towns remains the primary source to find. **Any map that shows these boundaries must credit "MATDCL, 2019".**
+
+### OpenStreetMap places (ADR-094)
+
+Zoomed in (level 15 and above), the map of `/recherche` shows the places OpenStreetMap already knows as small white circles, under the listings: name, kind, « Itinéraire », and an invitation to create the listing. They are not listings: not checked, never in the search nor in the H4 evaluation. A listing on the map hides the place of a similar name within 80 m (`apps/web/src/lib/osm-places.ts`).
+
+The site keeps its own copy, `apps/web/public/data/osm-places.json` (named places of the 13 communes, about 360 KB, 137 KB gzipped, fetched only when a visitor zooms in), so no other service learns which area is looked at. Phone numbers are left out. To refresh it, now and then: `npm run geo:places` (one request to overpass-api.de), then commit the file. Data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/): the file is a derived database, published under the same licence. **Any page that shows it must credit OpenStreetMap.**
 
 ## Licence
 
