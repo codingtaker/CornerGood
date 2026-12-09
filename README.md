@@ -15,6 +15,7 @@ What the project is, and how a visitor uses it (about 30 s). The same video is i
 | `apps/api` | REST API — NestJS, TypeScript, PostgreSQL + PostGIS |
 | `apps/web` | Progressive Web App — Next.js, TypeScript, Tailwind CSS |
 | `docker-compose.yml` | Local PostgreSQL + PostGIS database |
+| `apps/android` | Android app for Google Play: a Trusted Web Activity that opens the web app ([deploy/README.md](deploy/README.md), *Android*) |
 | `deploy/` | Production on one server: Docker images, Caddy (HTTPS), settings template, guide ([deploy/README.md](deploy/README.md)) |
 
 The two applications live in one repository and share a single `package-lock.json` (npm workspaces). In production they run as two containers behind Caddy (`deploy/`).
