@@ -12,6 +12,8 @@ import {
   importActors,
   ImportOutcome,
   readActorsFile,
+  recatalogueActors,
+  RecatalogueOutcome,
 } from './actors-import';
 import { workbook } from './xlsx';
 
@@ -27,6 +29,9 @@ import { workbook } from './xlsx';
  *   npm run import:actors -- sheet --data <file> --credentials <file> --report <file>
  *                              --site <https://…> --out <comptes.xlsx>
  *     The accounts document, with a message ready to send to each actor.
+ *   npm run import:actors -- recatalogue --data <file> --report <file> --admin <phone>
+ *     After the catalogue grew (ADR-063, ADR-065): the subcategory and the
+ *     services of the file, on the imported listings nobody has touched yet.
  *
  * The credentials file and the document hold passwords: off the repository.
  */
@@ -78,18 +83,7 @@ async function run(args: string[]): Promise<void> {
   const mediaDir = process.env.MEDIA_DIR?.trim() || '../../var/media';
   const db = createKysely(createDatabasePool(databaseUrl));
   try {
-    const admin = await db
-      .selectFrom('users')
-      .select('id')
-      .where('phone', '=', adminPhone)
-      .where('role', '=', 'ADMIN')
-      .where('is_active', '=', true)
-      .executeTakeFirst();
-    if (!admin) {
-      throw new ActorsFileError(
-        `No active administrator has the number ${adminPhone}.`,
-      );
-    }
+    const admin = await findAdmin(db, adminPhone);
     const outcomes = await importActors(db, {
       actors,
       photosDir,
@@ -120,6 +114,56 @@ async function run(args: string[]): Promise<void> {
   }
 }
 
+async function findAdmin(
+  db: ReturnType<typeof createKysely>,
+  phone: string,
+): Promise<{ id: string }> {
+  const admin = await db
+    .selectFrom('users')
+    .select('id')
+    .where('phone', '=', phone)
+    .where('role', '=', 'ADMIN')
+    .where('is_active', '=', true)
+    .executeTakeFirst();
+  if (!admin) {
+    throw new ActorsFileError(
+      `No active administrator has the number ${phone}.`,
+    );
+  }
+  return admin;
+}
+
+async function recatalogue(args: string[]): Promise<void> {
+  const actors = readActorsFile(readJson(option(args, 'data')));
+  const reportPath = option(args, 'report');
+  const adminPhone = normalisePhone(option(args, 'admin'));
+  if (!adminPhone) throw new ActorsFileError('--admin must be a phone number.');
+
+  const db = createKysely(createDatabasePool(readDatabaseUrl()));
+  try {
+    const admin = await findAdmin(db, adminPhone);
+    const outcomes = await recatalogueActors(db, actors, admin.id);
+    writeFileSync(
+      resolve(reportPath),
+      `${JSON.stringify(outcomes, null, 2)}
+`,
+    );
+    const count = (status: RecatalogueOutcome['status']) =>
+      outcomes.filter((o) => o.status === status).length;
+    console.log(
+      `Updated ${count('UPDATED')}, unchanged ${count('UNCHANGED')}, taken over by their professional ${count('OWNER_ACTIVE')}, not found ${count('NOT_FOUND')}, failed ${count('FAILED')}. Report: ${reportPath}`,
+    );
+    for (const o of outcomes.filter(
+      (o) => o.status !== 'UPDATED' && o.status !== 'UNCHANGED',
+    )) {
+      console.log(`- ${o.key}: ${o.status}${o.error ? ` (${o.error})` : ''}`);
+    }
+    if (count('FAILED') > 0) process.exitCode = 1;
+  } finally {
+    await db.destroy();
+  }
+}
+
 function sheet(args: string[]): void {
   const actors = readActorsFile(readJson(option(args, 'data')));
   const credentials = readJson(option(args, 'credentials')) as Record<
@@ -143,9 +187,10 @@ async function main(): Promise<void> {
     if (step === 'prepare') prepare(args);
     else if (step === 'run') await run(args);
     else if (step === 'sheet') sheet(args);
+    else if (step === 'recatalogue') await recatalogue(args);
     else {
       throw new ActorsFileError(
-        'Usage: npm run import:actors -- prepare|run|sheet … (see src/admin/import-actors.ts)',
+        'Usage: npm run import:actors -- prepare|run|sheet|recatalogue … (see src/admin/import-actors.ts)',
       );
     }
   } catch (error) {

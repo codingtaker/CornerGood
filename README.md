@@ -194,7 +194,7 @@ The commune found from the position is only proposed: the person confirms or cha
 
 - **Categories in two levels** (ADR-065, **provisional**):
   - the first level stays the answer lists of the Kobo questionnaires, so that survey and listings compare;
-  - under it, `npm run db:seed` creates 162 subcategories (`apps/api/src/database/seed-data/subcategories.ts`), from Google Business Profile and Go Africa Online, translated and adapted to Lomé;
+  - under it, `npm run db:seed` creates 165 subcategories (`apps/api/src/database/seed-data/subcategories.ts`), from Google Business Profile and Go Africa Online, translated and adapted to Lomé, then completed from the 39 actors of the field survey (2026-12-09: piscine, articles de sport, transport en commun);
   - a listing picks a subcategory, or the category alone ("Restauration (autre)");
   - its services are those of the first-level category;
   - a search by category takes in its subcategories;
@@ -388,7 +388,7 @@ ADR-068. A microphone button sits beside both search fields (home page, search p
 | `npm run geo:boundaries -- <pdf>` | Regenerate the commune boundaries from the ministry's GeoPDF (see *Data sources*); needs `DATABASE_URL` for PostGIS |
 | `npm run admin:create` | Create the first administrator (see below); refused once an administrator exists |
 | `npm run admin:recover` | Restore the administrator account when no administrator can sign in (see below) |
-| `npm run import:actors -- prepare\|run\|sheet …` | Import the actors of the field survey, with their accounts (see *Field survey import*) |
+| `npm run import:actors -- prepare\|run\|sheet\|recatalogue …` | Import the actors of the field survey, with their accounts (see *Field survey import*) |
 | `npm run db:down` | Stop the database (data is kept in a Docker volume) |
 
 To create the test database once Docker is running:
@@ -426,6 +426,7 @@ The actors met during the field survey become listings verified by the visit, wi
 1. `npm run import:actors -- prepare --data entreprises.json --credentials comptes.json` chooses one password per account (12 characters in groups of 4, without the characters read alike), with no database. Run again, it keeps them.
 2. `npm run import:actors -- run --data entreprises.json --photos <folder> --credentials comptes.json --report rapport.json --admin <phone of an administrator>` writes to the database of `DATABASE_URL` and the photos to `MEDIA_DIR`, one transaction per actor: the account (no consent yet), the listing `PUBLISHED` and `VERIFIED`, its position read by the team (`position_source = ADMIN`), its services, its photos cleaned like an upload and approved (the first is the cover), and in the history the creation, the approval and the verification by visit, by that administrator. A community place, or an actor without a mobile number, gets no account: the listing stays in the administrator's hands (ADR-012). A business without any number cannot be published (`submitted_listing_is_complete`): it waits as a draft in the administrator's pro space, to complete and publish. Run again, it skips what is there; a number that already has an account is never given a listing; a failed actor leaves nothing behind.
 3. `npm run import:actors -- sheet --data entreprises.json --credentials comptes.json --report rapport.json --site https://<domain> --out comptes.xlsx` writes the accounts document: one row per account, with the link of its listing and a message ready to send. It holds passwords: delete it once the messages are sent.
+4. After the catalogue grew (ADR-063, ADR-065: `npm run db:seed` adds only what is missing), correct the subcategories and services in `entreprises.json`, then `npm run import:actors -- recatalogue --data entreprises.json --report recatalogue.json --admin <phone of the administrator of step 2>`. It changes the subcategory and the services of an imported listing, with one `EDIT` line in its history, only when nobody else can have changed it: managed by the team, or whose professional has not yet accepted the conditions (ADR-089). Otherwise it reports `OWNER_ACTIVE` and leaves it. The status, the photos and the rest stay. Run again, it reports `UNCHANGED`.
 
 In production, copy the folder to the server and run step 2 in the API image, with the folder mounted (see `deploy/README.md`).
 
