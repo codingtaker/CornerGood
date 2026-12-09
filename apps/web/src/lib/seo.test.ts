@@ -43,6 +43,7 @@ describe("robots", () => {
       "/recherche",
       "/fiches",
       "/inscription",
+      "/installer",
       "/mentions-legales",
       "/confidentialite",
       "/conditions",
@@ -68,13 +69,14 @@ describe("sitemap", () => {
       BASE,
       `${BASE}/recherche`,
       `${BASE}/inscription`,
+      `${BASE}/installer`,
       `${BASE}/mentions-legales`,
       `${BASE}/confidentialite`,
       `${BASE}/conditions`,
       `${BASE}/fiches/atelier-afi`,
       `${BASE}/fiches/salon-ama`,
     ]);
-    expect(entries[6].lastModified).toEqual(
+    expect(entries[7].lastModified).toEqual(
       new Date("2026-12-01T10:00:00.000Z"),
     );
     expect(entries[0].priority).toBe(1);
@@ -94,6 +96,7 @@ describe("sitemap", () => {
       BASE,
       `${BASE}/recherche`,
       `${BASE}/inscription`,
+      `${BASE}/installer`,
       `${BASE}/mentions-legales`,
       `${BASE}/confidentialite`,
       `${BASE}/conditions`,
@@ -102,6 +105,6 @@ describe("sitemap", () => {
       BASE,
       vi.fn<typeof fetch>(() => Promise.reject(new Error("offline"))),
     );
-    expect(unreachable).toHaveLength(6);
+    expect(unreachable).toHaveLength(7);
   });
 });

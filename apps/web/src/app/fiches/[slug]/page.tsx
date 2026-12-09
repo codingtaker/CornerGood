@@ -4,6 +4,7 @@ import { cache } from "react";
 import { CategoryArt } from "@/components/category-art";
 import { ListingIcon } from "@/components/listing-icon";
 import { Icon } from "@/components/icon";
+import { InstallCard } from "@/components/install-app";
 import { PageHeader } from "@/components/page-header";
 import { API_URL } from "@/lib/api-url";
 import {
@@ -349,6 +350,8 @@ export default async function PublicListingPage({
             formatDate(listing.updatedAt, ui.lang === "en" ? "en-GB" : "fr-FR"),
           )}
         </p>
+        {/* Reached from a shop's poster (ADR-091), or a shared link. */}
+        <InstallCard />
         <ReportForm slug={listing.slug} />
       </main>
     </>

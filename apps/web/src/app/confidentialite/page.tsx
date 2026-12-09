@@ -353,8 +353,8 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {t(
-              "Dans la mémoire du téléphone : le thème clair ou sombre, et le fait d'avoir vu l'accueil.",
-              "In the phone's storage: the light or dark theme, and whether you have seen the welcome screens.",
+              "Dans la mémoire du téléphone : le thème clair ou sombre, le fait d'avoir vu l'accueil, et celui d'avoir fermé la proposition d'installer l'application.",
+              "In the phone's storage: the light or dark theme, whether you have seen the welcome screens, and whether you closed the offer to install the app.",
             )}
           </li>
         </ul>

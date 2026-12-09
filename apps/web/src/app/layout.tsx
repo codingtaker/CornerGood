@@ -10,6 +10,7 @@ import {
   THEME_COLOR,
 } from "@/lib/brand";
 import { getLang } from "@/lib/lang";
+import { INSTALL_SCRIPT } from "@/lib/install";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { OfflineSupport } from "./offline-support";
 import "./globals.css";
@@ -50,6 +51,7 @@ export default async function RootLayout({
     <html lang={lang} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />
       </head>
       <body className="antialiased">
         <LangProvider lang={lang}>

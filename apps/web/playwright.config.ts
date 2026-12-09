@@ -31,8 +31,9 @@ export default defineConfig({
   retries: 1,
   // Generous: the development server compiles each page the first time it is
   // opened, slower still on a busy machine.
-  timeout: 90_000,
-  expect: { timeout: 20_000 },
+  timeout: 150_000,
+  // A first compilation alone was measured at 20 to 22 s (2026-12-09).
+  expect: { timeout: 45_000 },
   reporter: [["list"]],
   use: {
     baseURL: WEB,

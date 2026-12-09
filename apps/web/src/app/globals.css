@@ -297,3 +297,17 @@ body {
     Arial,
     sans-serif;
 }
+
+/* Posters (ADR-091): white paper whatever the theme, one A4 page. */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+  body:has(.poster) {
+    background: #ffffff;
+  }
+  .poster {
+    break-inside: avoid;
+  }
+}
