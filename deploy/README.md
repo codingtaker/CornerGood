@@ -117,7 +117,7 @@ Never run `docker compose down -v`: `-v` deletes the volumes, so the database an
 
 ## Importing the field survey actors (ADR-090)
 
-Prepared on a workstation (main README, *Field survey import*, steps 1 and 3): a folder with `entreprises.json`, `comptes.json` (the passwords) and the photos in `photos/`. On the server, after a backup (`/home/deploy/backup.sh`):
+Prepared on a workstation (main README, *Field survey import*, steps 1 and 3): a folder with `entreprises.json`, `comptes.json` (the passwords) and the photos in `photos/`. On the server, after a backup (`/opt/cornergood/deploy/backup.sh`):
 
 ```bash
 # From the workstation: copy the folder, readable by the deploy user only.
