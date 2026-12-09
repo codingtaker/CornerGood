@@ -238,6 +238,12 @@ export default async function OwnListingPage({
               {t("Voir la page publique", "See the public page")}
             </Link>
           )}
+          {published && (
+            <Link href={`${editHref}/affiche`} className="btn-secondary">
+              <Icon name="photo" size={18} />
+              {t("Mon affiche avec QR code", "My poster with a QR code")}
+            </Link>
+          )}
         </div>
       )}
 

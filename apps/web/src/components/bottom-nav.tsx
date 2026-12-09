@@ -54,10 +54,10 @@ export function BottomNav() {
   return (
     <>
       {/* Room under the page, so the bar never hides its end. */}
-      <div aria-hidden="true" className="h-24" />
+      <div aria-hidden="true" className="h-24 print:hidden" />
       <nav
         aria-label={ui.nav.label}
-        className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="fixed inset-x-0 bottom-0 z-40 px-3 print:hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <ul className="mx-auto flex max-w-md items-center gap-1 rounded-2xl border border-line bg-surface p-1.5 shadow-[0_4px_16px_-6px_rgb(84_43_28/0.25)]">
           {ITEMS.map((item) => {

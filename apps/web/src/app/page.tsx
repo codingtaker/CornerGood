@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { CategoryTabs } from "@/components/category-tabs";
 import { Icon } from "@/components/icon";
+import { InstallCard } from "@/components/install-app";
 import { LegalLinks } from "@/components/legal-page";
 import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
@@ -92,6 +93,8 @@ export default async function HomePage() {
 
         <DiscoverStrip results={discover} />
 
+        <InstallCard />
+
         {/* Professionals: one line; their space is under "Profil". */}
         <Link href="/inscription" className="card flex items-center gap-3 py-3">
           <Icon name="store" size={20} className="shrink-0 text-accent" />
@@ -104,7 +107,13 @@ export default async function HomePage() {
           <Icon name="arrowRight" size={18} className="text-accent" />
         </Link>
 
-        <footer>
+        <footer className="flex flex-col items-center">
+          <Link
+            href="/installer"
+            className="inline-flex min-h-10 items-center text-sm font-medium text-accent underline underline-offset-2"
+          >
+            {ui.home.install}
+          </Link>
           <LegalLinks />
         </footer>
       </main>
