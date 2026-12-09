@@ -188,6 +188,182 @@ export async function importActors(
   return outcomes;
 }
 
+/**
+ * The (sub)category and the services of an actor, checked against the
+ * active catalogue: the category exists, is for this kind of actor, and every
+ * service belongs to its first level.
+ */
+async function resolveCatalogue(
+  trx: Kysely<Database>,
+  actor: ActorSeed,
+): Promise<{ category: { id: string }; services: { id: string }[] }> {
+  const category = await trx
+    .selectFrom('categories as c')
+    .leftJoin('categories as parent', 'parent.id', 'c.parent_id')
+    .select(['c.id', 'parent.slug as parent_slug'])
+    .where('c.slug', '=', actor.subcategory ?? actor.category)
+    .where('c.is_active', '=', true)
+    .executeTakeFirst();
+  const topSlug = actor.subcategory ? category?.parent_slug : actor.category;
+  if (!category || topSlug !== actor.category) {
+    throw new Error(
+      `unknown category ${actor.category}/${actor.subcategory ?? ''}`,
+    );
+  }
+  const top = await trx
+    .selectFrom('categories')
+    .select(['id', 'applicable_to'])
+    .where('slug', '=', actor.category)
+    .executeTakeFirstOrThrow();
+  if (top.applicable_to !== actor.entityType) {
+    throw new Error(`${actor.category} is not for ${actor.entityType}`);
+  }
+  const services =
+    actor.services.length === 0
+      ? []
+      : await trx
+          .selectFrom('services')
+          .select(['id', 'slug'])
+          .where('category_id', '=', top.id)
+          .where('is_active', '=', true)
+          .where('slug', 'in', actor.services)
+          .execute();
+  if (services.length !== actor.services.length) {
+    const found = new Set(services.map((s) => s.slug));
+    throw new Error(
+      `unknown services: ${actor.services.filter((s) => !found.has(s)).join(', ')}`,
+    );
+  }
+  return { category, services };
+}
+
+export const RECATALOGUE_NOTE =
+  "Sous-catégorie et services ajustés d'après l'enquête de terrain (ADR-063, ADR-065).";
+
+export type RecatalogueStatus =
+  'UPDATED' | 'UNCHANGED' | 'NOT_FOUND' | 'OWNER_ACTIVE' | 'FAILED';
+
+export interface RecatalogueOutcome {
+  key: string;
+  name: string;
+  status: RecatalogueStatus;
+  error: string | null;
+}
+
+/**
+ * Puts the subcategory and the services of entreprises.json on the listings
+ * already imported, after the catalogue grew (ADR-063, ADR-065). Only on a
+ * listing nobody else has touched: managed by the team, or whose professional
+ * has not yet accepted the conditions, so cannot have changed anything
+ * (ADR-089). The status and everything else stay; one line in the log.
+ */
+export async function recatalogueActors(
+  db: Kysely<Database>,
+  actors: ActorSeed[],
+  adminId: string,
+): Promise<RecatalogueOutcome[]> {
+  const outcomes: RecatalogueOutcome[] = [];
+  for (const actor of actors) {
+    const outcome = { key: actor.key, name: actor.name, error: null };
+    try {
+      const status = await db
+        .transaction()
+        .execute((trx) => recatalogueOne(trx, actor, adminId));
+      outcomes.push({ ...outcome, status });
+    } catch (error) {
+      outcomes.push({
+        ...outcome,
+        status: 'FAILED',
+        error: (error as Error).message,
+      });
+    }
+  }
+  return outcomes;
+}
+
+async function recatalogueOne(
+  trx: Kysely<Database>,
+  actor: ActorSeed,
+  adminId: string,
+): Promise<RecatalogueStatus> {
+  // The same listing as "already imported" finds, locked while it changes.
+  const listing = await trx
+    .selectFrom('establishments')
+    .select(['id', 'owner_id', 'category_id', 'publication_status'])
+    .where('name', '=', actor.name)
+    .where('created_by_id', '=', adminId)
+    .where('publication_status', '<>', 'ARCHIVED')
+    .forUpdate()
+    .executeTakeFirst();
+  if (!listing) return 'NOT_FOUND';
+  if (listing.owner_id) {
+    const owner = await trx
+      .selectFrom('users')
+      .select('terms_accepted_at')
+      .where('id', '=', listing.owner_id)
+      .executeTakeFirstOrThrow();
+    if (owner.terms_accepted_at !== null) return 'OWNER_ACTIVE';
+  }
+  const waiting = await trx
+    .selectFrom('establishment_revisions')
+    .select('id')
+    .where('establishment_id', '=', listing.id)
+    .where('status', '=', 'PENDING')
+    .executeTakeFirst();
+  if (waiting) return 'OWNER_ACTIVE';
+
+  const { category, services } = await resolveCatalogue(trx, actor);
+  const current = await trx
+    .selectFrom('establishment_services')
+    .select('service_id')
+    .where('establishment_id', '=', listing.id)
+    .execute();
+  const same = (a: string[], b: string[]) =>
+    a.length === b.length && a.every((id) => b.includes(id));
+  if (
+    listing.category_id === category.id &&
+    same(
+      current.map((s) => s.service_id),
+      services.map((s) => s.id),
+    )
+  ) {
+    return 'UNCHANGED';
+  }
+
+  await trx
+    .updateTable('establishments')
+    .set({ category_id: category.id })
+    .where('id', '=', listing.id)
+    .execute();
+  await trx
+    .deleteFrom('establishment_services')
+    .where('establishment_id', '=', listing.id)
+    .execute();
+  if (services.length > 0) {
+    await trx
+      .insertInto('establishment_services')
+      .values(
+        services.map((s) => ({
+          establishment_id: listing.id,
+          service_id: s.id,
+        })),
+      )
+      .execute();
+  }
+  await trx
+    .insertInto('moderation_log')
+    .values({
+      establishment_id: listing.id,
+      actor_id: adminId,
+      action: 'EDIT',
+      from_status: listing.publication_status,
+      to_status: listing.publication_status,
+      reason: RECATALOGUE_NOTE,
+    })
+    .execute();
+  return 'UPDATED';
+}
+
 async function importOne(
   db: Kysely<Database>,
   options: ImportOptions,
@@ -252,45 +428,7 @@ async function importOne(
   const keys: string[] = [];
   try {
     const slug = await db.transaction().execute(async (trx) => {
-      const category = await trx
-        .selectFrom('categories as c')
-        .leftJoin('categories as parent', 'parent.id', 'c.parent_id')
-        .select(['c.id', 'c.applicable_to', 'parent.slug as parent_slug'])
-        .where('c.slug', '=', actor.subcategory ?? actor.category)
-        .where('c.is_active', '=', true)
-        .executeTakeFirst();
-      const topSlug = actor.subcategory
-        ? category?.parent_slug
-        : actor.category;
-      if (!category || topSlug !== actor.category) {
-        throw new Error(
-          `unknown category ${actor.category}/${actor.subcategory ?? ''}`,
-        );
-      }
-      const top = await trx
-        .selectFrom('categories')
-        .select(['id', 'applicable_to'])
-        .where('slug', '=', actor.category)
-        .executeTakeFirstOrThrow();
-      if (top.applicable_to !== actor.entityType) {
-        throw new Error(`${actor.category} is not for ${actor.entityType}`);
-      }
-      const services =
-        actor.services.length === 0
-          ? []
-          : await trx
-              .selectFrom('services')
-              .select(['id', 'slug'])
-              .where('category_id', '=', top.id)
-              .where('is_active', '=', true)
-              .where('slug', 'in', actor.services)
-              .execute();
-      if (services.length !== actor.services.length) {
-        const found = new Set(services.map((s) => s.slug));
-        throw new Error(
-          `unknown services: ${actor.services.filter((s) => !found.has(s)).join(', ')}`,
-        );
-      }
+      const { category, services } = await resolveCatalogue(trx, actor);
       const commune = await trx
         .selectFrom('communes')
         .select('id')

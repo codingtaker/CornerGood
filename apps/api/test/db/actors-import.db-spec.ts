@@ -8,9 +8,12 @@ import {
   ActorSeed,
   ActorsFileError,
   importActors,
+  RECATALOGUE_NOTE,
+  recatalogueActors,
   SURVEY_NOTE,
   VISIT_NOTE,
 } from '../../src/admin/actors-import';
+import { TERMS_VERSION } from '../../src/auth/account-input';
 import { checkCredentials } from '../../src/auth/credentials';
 import { hashPassword } from '../../src/auth/password-hasher';
 import { createDatabasePool } from '../../src/database/database.module';
@@ -451,6 +454,130 @@ describeWithDatabase('import of the field survey actors (ADR-090)', () => {
         {},
       ),
     ).rejects.toThrow(ActorsFileError);
+  });
+
+  describe('after the catalogue grew (ADR-063, ADR-065)', () => {
+    const listingOf = async (name: string) => {
+      const listing = await db
+        .selectFrom('establishments as e')
+        .innerJoin('categories as c', 'c.id', 'e.category_id')
+        .select(['e.id', 'e.owner_id', 'e.publication_status', 'c.slug'])
+        .where('e.name', '=', name)
+        .executeTakeFirstOrThrow();
+      const services = await db
+        .selectFrom('establishment_services as es')
+        .innerJoin('services as s', 's.id', 'es.service_id')
+        .select('s.slug')
+        .where('es.establishment_id', '=', listing.id)
+        .orderBy('s.slug')
+        .execute();
+      return { ...listing, services: services.map((s) => s.slug) };
+    };
+
+    it('puts the new subcategory and services on a listing nobody has touched', async () => {
+      const before = await listingOf('Boutique Fictive Test');
+      const moved = shop({
+        subcategory: 'fast-food',
+        services: ['restauration-a-emporter'],
+      });
+
+      const [outcome] = await recatalogueActors(appDb, [moved], adminId);
+      expect(outcome).toMatchObject({ status: 'UPDATED', error: null });
+      const after = await listingOf('Boutique Fictive Test');
+      expect(after).toMatchObject({
+        slug: 'fast-food',
+        services: ['restauration-a-emporter'],
+        publication_status: before.publication_status,
+        owner_id: before.owner_id,
+      });
+      const line = await db
+        .selectFrom('moderation_log')
+        .select(['action', 'actor_id', 'from_status', 'to_status'])
+        .where('establishment_id', '=', after.id)
+        .where('reason', '=', RECATALOGUE_NOTE)
+        .executeTakeFirstOrThrow();
+      expect(line).toEqual({
+        action: 'EDIT',
+        actor_id: adminId,
+        from_status: 'PUBLISHED',
+        to_status: 'PUBLISHED',
+      });
+
+      const [again] = await recatalogueActors(appDb, [moved], adminId);
+      expect(again.status).toBe('UNCHANGED');
+    });
+
+    it('uses the entries added from the survey, on a place of the team', async () => {
+      const bus = shop({
+        key: 'bus-fictif',
+        name: 'Compagnie de Bus Fictive Test',
+        entityType: 'COMMUNITY',
+        category: 'service-public',
+        subcategory: null,
+        services: [],
+        accountPhone: null,
+        phone: null,
+        openingHours: undefined,
+        photos: [],
+      });
+      expect((await run([bus], {}))[0].status).toBe('CREATED');
+
+      const [outcome] = await recatalogueActors(
+        appDb,
+        [
+          {
+            ...bus,
+            subcategory: 'transport-en-commun',
+            services: ['public-transport'],
+          },
+        ],
+        adminId,
+      );
+      expect(outcome.status).toBe('UPDATED');
+      expect(await listingOf('Compagnie de Bus Fictive Test')).toMatchObject({
+        slug: 'transport-en-commun',
+        services: ['public-transport'],
+      });
+    });
+
+    it('leaves a listing whose professional has accepted the conditions', async () => {
+      const before = await listingOf('Boutique Fictive Test');
+      await db
+        .updateTable('users')
+        .set({ terms_version: TERMS_VERSION, terms_accepted_at: sql`now()` })
+        .where('id', '=', before.owner_id as string)
+        .execute();
+
+      const [outcome] = await recatalogueActors(
+        appDb,
+        [shop({ subcategory: 'restaurant', services: [] })],
+        adminId,
+      );
+      expect(outcome.status).toBe('OWNER_ACTIVE');
+      expect(await listingOf('Boutique Fictive Test')).toEqual(before);
+    });
+
+    it('reports an unknown listing, and changes nothing on a wrong service', async () => {
+      const before = await listingOf('Compagnie de Bus Fictive Test');
+      const outcomes = await recatalogueActors(
+        appDb,
+        [
+          shop({ key: 'absente', name: "N'existe Pas Test" }),
+          shop({
+            key: 'bus-fictif',
+            name: 'Compagnie de Bus Fictive Test',
+            entityType: 'COMMUNITY',
+            category: 'service-public',
+            subcategory: 'transport-en-commun',
+            services: ['public-transport', 'n-existe-pas'],
+          }),
+        ],
+        adminId,
+      );
+      expect(outcomes.map((o) => o.status)).toEqual(['NOT_FOUND', 'FAILED']);
+      expect(outcomes[1].error).toMatch(/n-existe-pas/);
+      expect(await listingOf('Compagnie de Bus Fictive Test')).toEqual(before);
+    });
   });
 
   async function countRows() {

@@ -131,6 +131,14 @@ docker compose run --rm -v /home/deploy/cornergood-import:/import api \
 
 `--admin` is the number of an administrator account, author of the listings and of their history. Bring `rapport.json` back to the workstation for the accounts document (step 3), then delete the folder from the server: it holds passwords.
 
+After the catalogue grew (main README, *Field survey import*, step 4): `docker compose run --rm api npm run db:seed` adds the new subcategories and services; then, with the corrected `entreprises.json` copied to the folder as above:
+
+```bash
+docker compose run --rm -v /home/deploy/cornergood-import:/import api \
+  npm run import:actors -- recatalogue --data /import/entreprises.json \
+  --report /import/recatalogue.json --admin '+228XXXXXXXX'
+```
+
 ## Settings
 
 `deploy/.env.example` lists them, with how to make each secret. Three need care:

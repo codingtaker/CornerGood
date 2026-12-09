@@ -58,6 +58,8 @@ export const SUBCATEGORIES: Record<string, SubcategorySeed[]> = {
     { name: 'Animalerie', slug: 'animalerie' },
     { name: 'Centre commercial', slug: 'centre-commercial' },
     { name: 'Vente en gros', slug: 'vente-en-gros' },
+    // Added from the field survey, 2026-12-09 (ADR-065).
+    { name: 'Articles de sport', slug: 'articles-de-sport' },
   ],
   restauration: [
     { name: 'Restaurant', slug: 'restaurant' },
@@ -180,6 +182,8 @@ export const SUBCATEGORIES: Record<string, SubcategorySeed[]> = {
     { name: 'Appartement meublé', slug: 'appartement-meuble' },
     { name: 'Salle de fêtes', slug: 'salle-de-fetes' },
     { name: 'Salle de sport', slug: 'salle-de-sport' },
+    // Added from the field survey, 2026-12-09 (ADR-065).
+    { name: 'Piscine', slug: 'piscine' },
     { name: 'Spa et massage', slug: 'spa-massage' },
     { name: 'Agriculture et élevage', slug: 'agriculture-elevage' },
     { name: 'Commerce en ligne', slug: 'commerce-en-ligne' },
@@ -218,6 +222,8 @@ export const SUBCATEGORIES: Record<string, SubcategorySeed[]> = {
     { name: 'Commissariat et gendarmerie', slug: 'commissariat' },
     { name: 'Bureau administratif', slug: 'bureau-administratif' },
     { name: 'Toilettes publiques', slug: 'toilettes-publiques' },
+    // Added from the field survey, 2026-12-09 (ADR-065).
+    { name: 'Transport en commun', slug: 'transport-en-commun' },
   ],
   'lieu-de-culte': [
     { name: 'Église', slug: 'eglise' },

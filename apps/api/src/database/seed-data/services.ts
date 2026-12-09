@@ -16,6 +16,12 @@ export const SERVICES: Record<string, { name: string; slug: string }[]> = {
     { name: 'Téléphones et accessoires', slug: 'commerce-telephones' },
     { name: 'Quincaillerie', slug: 'commerce-quincaillerie' },
     { name: 'Vente en gros', slug: 'commerce-gros' },
+    // Added from the field survey, 2026-12-09 (ADR-063).
+    { name: 'Pagnes et tissus', slug: 'commerce-tissus' },
+    { name: 'Articles de sport', slug: 'commerce-sport' },
+    { name: 'Papeterie et fournitures scolaires', slug: 'commerce-papeterie' },
+    { name: 'Pièces détachées', slug: 'commerce-pieces-detachees' },
+    { name: 'Cadeaux et jouets', slug: 'commerce-cadeaux' },
   ],
   restauration: [
     { name: 'Plats locaux', slug: 'restauration-plats-locaux' },
@@ -41,6 +47,9 @@ export const SERVICES: Record<string, { name: string; slug: string }[]> = {
     { name: 'Soudure et ferronnerie', slug: 'artisanat-soudure' },
     { name: 'Maçonnerie', slug: 'artisanat-maconnerie' },
     { name: 'Cordonnerie', slug: 'artisanat-cordonnerie' },
+    // Added from the field survey, 2026-12-09 (ADR-063).
+    { name: 'Soins du visage et du corps', slug: 'artisanat-soins' },
+    { name: 'Manucure et pédicure', slug: 'artisanat-manucure' },
   ],
   reparation: [
     {
@@ -65,6 +74,8 @@ export const SERVICES: Record<string, { name: string; slug: string }[]> = {
     { name: 'Comptabilité', slug: 'pro-comptabilite' },
     { name: 'Photographie et vidéo', slug: 'pro-photographie' },
     { name: 'Nettoyage', slug: 'pro-nettoyage' },
+    // Added from the field survey, 2026-12-09 (ADR-063).
+    { name: 'Pressing et blanchisserie', slug: 'pro-pressing' },
   ],
   transport: [
     { name: 'Taxi-moto (zémidjan)', slug: 'transport-taxi-moto' },
@@ -72,6 +83,8 @@ export const SERVICES: Record<string, { name: string; slug: string }[]> = {
     { name: 'Livraison de colis', slug: 'transport-livraison' },
     { name: 'Déménagement', slug: 'transport-demenagement' },
     { name: 'Location de véhicule', slug: 'transport-location' },
+    // Added from the field survey, 2026-12-09 (ADR-063).
+    { name: 'Billets et réservations de voyage', slug: 'transport-billets' },
   ],
   formation: [
     { name: 'Cours de soutien scolaire', slug: 'formation-soutien-scolaire' },
@@ -91,6 +104,11 @@ export const SERVICES: Record<string, { name: string; slug: string }[]> = {
     { name: 'Événementiel', slug: 'autre-evenementiel' },
     { name: 'Agriculture et élevage', slug: 'autre-agriculture' },
     { name: 'Immobilier', slug: 'autre-immobilier' },
+    // Added from the field survey, 2026-12-09 (ADR-063).
+    { name: 'Hébergement', slug: 'autre-hebergement' },
+    { name: 'Restaurant ou bar sur place', slug: 'autre-restaurant' },
+    { name: 'Piscine', slug: 'autre-piscine' },
+    { name: 'Salle de sport et fitness', slug: 'autre-fitness' },
   ],
   'etablissement-scolaire': [
     { name: 'Maternelle', slug: 'ecole-maternelle' },
@@ -143,6 +161,8 @@ export const SERVICES: Record<string, { name: string; slug: string }[]> = {
     { name: "Pièces d'identité", slug: 'public-identite' },
     { name: 'Impôts et taxes', slug: 'public-impots' },
     { name: 'Poste', slug: 'public-poste' },
+    // Added from the field survey, 2026-12-09 (ADR-063).
+    { name: 'Transport en commun', slug: 'public-transport' },
   ],
   'lieu-de-culte': [
     { name: 'Offices', slug: 'culte-offices' },
