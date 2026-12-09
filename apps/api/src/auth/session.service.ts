@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Kysely, sql } from 'kysely';
 import { createHash, randomBytes } from 'node:crypto';
 import { KYSELY } from '../database/database.module';
-import { Database } from '../database/database.types';
+import { Database, UserRole } from '../database/database.types';
 import { AuthenticatedUser, toAuthenticatedUser } from './credentials';
 
 /*
@@ -13,6 +13,19 @@ import { AuthenticatedUser, toAuthenticatedUser } from './credentials';
 
 export const SESSION_COOKIE = 'cg_session';
 export const SESSION_DAYS = 30;
+/**
+ * The team's sessions last 12 hours (ADR-040): a lost phone opens the
+ * back-office for half a day at most. Checked on every request too, so a
+ * professional promoted to moderator does not keep a 30-day session.
+ */
+export const STAFF_SESSION_HOURS = 12;
+
+/** How long a new session of this role lasts, in milliseconds. */
+export function sessionLifetimeMs(role: UserRole): number {
+  return role === 'PROFESSIONAL'
+    ? SESSION_DAYS * 86_400_000
+    : STAFF_SESSION_HOURS * 3_600_000;
+}
 /** Open sessions kept per account; the oldest go first beyond it. */
 export const MAX_SESSIONS_PER_USER = 10;
 const TOKEN_BYTES = 32;
@@ -36,7 +49,12 @@ export class SessionService {
     previousToken: string | null = null,
   ): Promise<{ token: string; expiresAt: Date }> {
     const token = randomBytes(TOKEN_BYTES).toString('base64url');
-    const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+    const { role } = await this.db
+      .selectFrom('users')
+      .select('role')
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow();
+    const expiresAt = new Date(Date.now() + sessionLifetimeMs(role));
 
     await this.db.transaction().execute(async (trx) => {
       if (previousToken) {
@@ -82,6 +100,16 @@ export class SessionService {
       ])
       .where('sessions.token_hash', '=', hashToken(token))
       .where('sessions.expires_at', '>', sql<Date>`now()`)
+      .where((eb) =>
+        eb.or([
+          eb('users.role', '=', 'PROFESSIONAL'),
+          eb(
+            'sessions.created_at',
+            '>',
+            sql<Date>`now() - ${STAFF_SESSION_HOURS}::int * interval '1 hour'`,
+          ),
+        ]),
+      )
       .where('users.is_active', '=', true)
       .executeTakeFirst();
     return row ? toAuthenticatedUser(row) : null;

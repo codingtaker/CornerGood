@@ -9,6 +9,7 @@ import { AppModule } from '../../src/app.module';
 import { TERMS_VERSION } from '../../src/auth/account-input';
 import { MaintenanceService } from '../../src/auth/maintenance.service';
 import { hashPassword } from '../../src/auth/password-hasher';
+import { hashToken } from '../../src/auth/session.service';
 import { configureApp } from '../../src/app.setup';
 import {
   createDatabasePool,
@@ -810,6 +811,88 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       expect(left.rows[0]).toEqual({ sessions: 0, counters: 0, codes: 0 });
       // Live sessions are kept.
       expect(await sessionCount()).toBe(liveBefore - 1);
+    });
+  });
+
+  describe('back-office sessions last 12 hours (ADR-040)', () => {
+    const moderator = { phone: '97 40 00 01', password: 'équipe douze heures' };
+    const owner = { phone: '97 40 00 02', password: 'trente jours de pro' };
+    const ids: Record<string, string> = {};
+    const HOUR = 3_600_000;
+
+    const signIn = async (account: { phone: string; password: string }) =>
+      sessionCookie(
+        await http()
+          .post('/api/v1/auth/login')
+          .set('X-Forwarded-For', '203.0.113.140')
+          .send(account)
+          .expect(200),
+      );
+    const expiry = async (cookie: string) => {
+      const token = decodeURIComponent(cookie.split('=')[1]);
+      const row = await db
+        .selectFrom('sessions')
+        .select('expires_at')
+        .where('token_hash', '=', hashToken(token))
+        .executeTakeFirstOrThrow();
+      return row.expires_at.getTime() - Date.now();
+    };
+    /** A session opened 13 hours ago, still unexpired by its own date. */
+    const oldSession = async (userId: string, token: string) => {
+      await db
+        .insertInto('sessions')
+        .values({
+          token_hash: hashToken(token),
+          user_id: userId,
+          created_at: sql<Date>`now() - interval '13 hours'`,
+          expires_at: sql<Date>`now() + interval '29 days'`,
+        })
+        .execute();
+      return `${COOKIE}=${token}`;
+    };
+
+    beforeAll(async () => {
+      for (const [key, account, role] of [
+        ['moderator', moderator, 'MODERATOR'],
+        ['owner', owner, 'PROFESSIONAL'],
+      ] as const) {
+        const { id } = await db
+          .insertInto('users')
+          .values({
+            full_name: `Sessions ${key}`,
+            phone: `+228${account.phone.replace(/ /g, '')}`,
+            password_hash: await hashPassword(account.password),
+            role,
+            terms_version: TERMS_VERSION,
+            terms_accepted_at: sql<Date>`now()`,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow();
+        ids[key] = id;
+      }
+    });
+
+    it('opens a 12-hour session for the team and a 30-day one for a professional', async () => {
+      const team = await expiry(await signIn(moderator));
+      expect(team).toBeGreaterThan(11.9 * HOUR);
+      expect(team).toBeLessThanOrEqual(12 * HOUR);
+
+      const pro = await expiry(await signIn(owner));
+      expect(pro).toBeGreaterThan(29.9 * 24 * HOUR);
+    });
+
+    it('refuses a team session older than 12 hours, as after a promotion', async () => {
+      const cookie = await oldSession(ids.moderator, 'ancienne-session-equipe');
+      await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(401);
+      await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', cookie)
+        .expect(401);
+    });
+
+    it("keeps a professional's session past 12 hours", async () => {
+      const cookie = await oldSession(ids.owner, 'ancienne-session-pro');
+      await http().get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
     });
   });
 
