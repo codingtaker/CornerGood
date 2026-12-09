@@ -59,6 +59,8 @@ services:
       LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:-}
       LEGAL_CONTACT_PHONE: ${LEGAL_CONTACT_PHONE:-}
       LEGAL_HOSTING: ${LEGAL_HOSTING:-}
+      # The Android app this site trusts, for assetlinks.json (ADR-092).
+      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
     depends_on: [api]
     networks: [internal]
 
