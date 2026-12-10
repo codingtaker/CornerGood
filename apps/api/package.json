@@ -29,6 +29,7 @@
     "import:actors": "ts-node --transpile-only src/admin/import-actors.ts",
     "geo:boundaries": "ts-node --transpile-only src/database/geodata/generate-commune-boundaries.ts",
     "geo:web": "ts-node --transpile-only src/database/geodata/generate-web-boundaries.ts",
+    "geo:places": "ts-node --transpile-only src/database/geodata/generate-osm-places.ts",
     "test:db": "jest --config ./test/jest-db.json --runInBand"
   },
   "dependencies": {

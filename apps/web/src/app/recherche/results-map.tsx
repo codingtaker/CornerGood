@@ -10,10 +10,17 @@ import {
   type ArtKey,
 } from "@/components/category-art";
 import { useUi } from "@/components/lang-provider";
-import { ACCENT, BRAND_ORANGE } from "@/lib/brand";
+import { ACCENT, BRAND_ORANGE, BROWN } from "@/lib/brand";
 import { categoryName, type UiText } from "@/lib/ui-text";
 import { MAP_ATTRIBUTION, TILES_URL } from "@/lib/map-tiles";
 import { setWorkerUrl } from "@/lib/maplibre-worker";
+import {
+  loadOsmPlaces,
+  OSM_MIN_ZOOM,
+  osmFeatures,
+  withoutListed,
+  type OsmPlace,
+} from "@/lib/osm-places";
 import {
   AROUND_ME_ZOOM,
   GRAND_LOME_CENTER,
@@ -22,10 +29,15 @@ import {
   mapStatus,
   toFeatures,
 } from "@/lib/results-map";
+import { osmCard } from "./osm-card";
 import type { SearchCriteria, SearchPage, SearchResult } from "@/lib/search";
 
 /** Wait for the map to stop before asking: one search per move, not per frame. */
 const SETTLE_MS = 400;
+/** Around the finger: a dot is smaller than it. */
+const TOUCH_PX = 14;
+/** Room kept under a card, for the credits of the map. */
+const EDGE_PX = 28;
 
 type Status =
   | { kind: "loading" }
@@ -79,7 +91,8 @@ function card(result: SearchResult, ui: UiText): HTMLElement {
  * The results of /recherche on a map (contract §4.1, bbox): the best 50 of
  * the visible area, asked again each time the map stops moving. A fixed place
  * is a dot, a home a sector of about 550 m (ADR-046); mobile activities have
- * no point and stay in the list.
+ * no point and stay in the list. Zoomed in, the places OpenStreetMap knows
+ * show as small dots under the listings (ADR-094).
  *
  * The tile server sees the area displayed: that is why the map only opens
  * when the visitor chooses it.
@@ -96,6 +109,10 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let request: AbortController | null = null;
     const bySlug = new Map<string, SearchResult>();
+    let results: SearchResult[] = [];
+    let known: OsmPlace[] | null = null;
+    let shown: OsmPlace[] = [];
+    let asked = false;
 
     import("maplibre-gl")
       .then((maplibre) => {
@@ -130,6 +147,7 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                 attribution: MAP_ATTRIBUTION,
               },
               sectors: { type: "geojson", data: empty },
+              osm: { type: "geojson", data: empty },
               points: { type: "geojson", data: empty },
             },
             layers: [
@@ -144,6 +162,26 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                   "fill-outline-color": ACCENT,
                 },
               },
+              {
+                id: "osm",
+                type: "circle",
+                source: "osm",
+                minzoom: OSM_MIN_ZOOM,
+                paint: {
+                  "circle-color": "#ffffff",
+                  "circle-radius": [
+                    "interpolate",
+                    ["linear"],
+                    ["zoom"],
+                    OSM_MIN_ZOOM,
+                    3.5,
+                    18,
+                    7,
+                  ],
+                  "circle-stroke-color": BROWN,
+                  "circle-stroke-width": 2,
+                },
+              },
             ],
           },
         });
@@ -154,12 +192,37 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
           "top-right",
         );
 
+        const drawOsm = () => {
+          if (!known) return;
+          shown = withoutListed(known, results);
+          (current.getSource("osm") as GeoJSONSource).setData(
+            osmFeatures(shown),
+          );
+        };
+        // Fetched once, and only for who zooms in. Without it (no network),
+        // the map works as before; the next move tries again.
+        const askOsm = () => {
+          if (asked || current.getZoom() < OSM_MIN_ZOOM) return;
+          asked = true;
+          loadOsmPlaces(ui.lang)
+            .then((places) => {
+              if (cancelled) return;
+              known = places;
+              drawOsm();
+            })
+            .catch(() => {
+              asked = false;
+            });
+        };
+
         const draw = (page: SearchPage) => {
+          results = page.data;
           bySlug.clear();
           for (const result of page.data) bySlug.set(result.slug, result);
           const { points, sectors } = toFeatures(page.data);
           (current.getSource("points") as GeoJSONSource).setData(points);
           (current.getSource("sectors") as GeoJSONSource).setData(sectors);
+          drawOsm();
         };
 
         const ask = () => {
@@ -232,28 +295,73 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                 },
               }),
             )
-            .finally(() => !cancelled && ask());
+            .finally(() => {
+              if (cancelled) return;
+              ask();
+              askOsm();
+            });
         });
         current.on("moveend", () => {
           clearTimeout(timer);
           timer = setTimeout(ask, SETTLE_MS);
+          askOsm();
         });
 
-        for (const layer of ["points", "sectors"]) {
-          current.on("click", layer, (event) => {
-            const slug = event.features?.[0]?.properties?.slug as
-              string | undefined;
-            const result = slug ? bySlug.get(slug) : undefined;
-            if (!result) return;
-            new maplibre.Popup({
+        // One card per tap: a listing first, then the nearest known place,
+        // then the sector of a home.
+        current.on("click", (event) => {
+          const { x, y } = event.point;
+          const at = (layer: string, margin = 0) =>
+            current.getLayer(layer)
+              ? current.queryRenderedFeatures(
+                  [
+                    [x - margin, y - margin],
+                    [x + margin, y + margin],
+                  ],
+                  { layers: [layer] },
+                )
+              : [];
+          const open = (content: HTMLElement, where = event.lngLat) => {
+            const popup = new maplibre.Popup({
               closeButton: true,
               maxWidth: "240px",
               offset: 12,
             })
-              .setLngLat(event.lngLat)
-              .setDOMContent(card(result, ui))
+              .setLngLat(where)
+              .setDOMContent(content)
               .addTo(current);
-          });
+            // A tall card may pass the edge: the map slides to show it whole.
+            const box = popup.getElement().getBoundingClientRect();
+            const frame = current.getContainer().getBoundingClientRect();
+            const below = box.bottom - (frame.bottom - EDGE_PX);
+            const above = frame.top + EDGE_PX - box.top;
+            if (below > 0) current.panBy([0, below]);
+            else if (above > 0) current.panBy([0, -above]);
+          };
+          const listing = (layer: string) =>
+            bySlug.get(String(at(layer)[0]?.properties.slug));
+
+          const point = listing("points");
+          if (point) return void open(card(point, ui));
+          const near = at("osm", TOUCH_PX)
+            .map((feature) => shown[Number(feature.properties.place)])
+            .filter(Boolean)
+            .map((place) => {
+              const spot = current.project([place.lng, place.lat]);
+              return { place, away: Math.hypot(spot.x - x, spot.y - y) };
+            })
+            .sort((a, b) => a.away - b.away)[0]?.place;
+          if (near) {
+            return void open(
+              osmCard(near, ui),
+              new maplibre.LngLat(near.lng, near.lat),
+            );
+          }
+          const sector = listing("sectors");
+          if (sector) open(card(sector, ui));
+        });
+
+        for (const layer of ["points", "osm", "sectors"]) {
           current.on("mouseenter", layer, () => {
             current.getCanvas().style.cursor = "pointer";
           });
@@ -292,7 +400,9 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
       >
         {status.kind === "loading" ? ui.map.loading : status.text}
       </p>
-      <p className="text-xs text-muted">{ui.map.legend}</p>
+      <p className="text-xs text-muted">
+        {ui.map.legend} {ui.map.osmLegend}
+      </p>
     </section>
   );
 }

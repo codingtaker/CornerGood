@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { getT } from "@/lib/lang";
 import { ADMIN_ROLES, getCurrentUser } from "@/lib/session";
 import { SignOutButton } from "../sign-out-button";
-import { AdminNav } from "./admin-nav";
+import { AdminFrame } from "./admin-nav";
 
 const ROLE_LABELS: Record<string, [string, string]> = {
   ADMIN: ["Administrateur", "Administrator"],
@@ -11,9 +11,8 @@ const ROLE_LABELS: Record<string, [string, string]> = {
 };
 
 /**
- * The frame of the back-office, used on a computer as well as a phone: a bar
- * with the menu and the person signed in, then a wide page. Each page checks
- * the session itself; the bar only shows to the team.
+ * The frame of the back-office, used on a computer as well as a phone. Each
+ * page checks the session itself; the menus only show to the team.
  */
 export default async function AdminLayout({
   children,
@@ -23,44 +22,44 @@ export default async function AdminLayout({
   const user = await getCurrentUser();
   const t = await getT();
   const staff = user && ADMIN_ROLES.includes(user.role) ? user : null;
+  if (!staff) return <div className="min-h-dvh">{children}</div>;
   return (
     <div className="min-h-dvh">
-      {staff && (
-        <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur print:hidden">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <Link href="/admin" className="flex items-center gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/logo.webp"
-                alt="CornerGood"
-                width={480}
-                height={346}
-                className="logo-plate h-auto w-12"
-              />
-              <span className="text-sm font-semibold text-brown">
-                Back-office
+      <AdminFrame
+        role={staff.role}
+        brand={
+          <Link href="/admin" className="flex items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/logo.webp"
+              alt="CornerGood"
+              width={480}
+              height={346}
+              className="logo-plate h-auto w-12"
+            />
+            <span className="hidden text-sm font-semibold text-brown sm:block">
+              Back-office
+            </span>
+          </Link>
+        }
+        person={
+          <>
+            <span className="hidden text-right leading-tight sm:block">
+              <span className="block text-sm font-medium text-brown">
+                {staff.fullName}
               </span>
-            </Link>
-            <div className="order-last w-full md:order-none md:w-auto md:min-w-0 md:flex-1">
-              <AdminNav role={staff.role} />
-            </div>
-            <div className="ml-auto flex items-center gap-3">
-              <span className="hidden text-right leading-tight sm:block">
-                <span className="block text-sm font-medium text-brown">
-                  {staff.fullName}
-                </span>
-                <span className="block text-xs text-muted">
-                  {ROLE_LABELS[staff.role]
-                    ? t(...ROLE_LABELS[staff.role])
-                    : staff.role}
-                </span>
+              <span className="block text-xs text-muted">
+                {ROLE_LABELS[staff.role]
+                  ? t(...ROLE_LABELS[staff.role])
+                  : staff.role}
               </span>
-              <SignOutButton />
-            </div>
-          </div>
-        </header>
-      )}
-      {children}
+            </span>
+            <SignOutButton />
+          </>
+        }
+      >
+        {children}
+      </AdminFrame>
     </div>
   );
 }
