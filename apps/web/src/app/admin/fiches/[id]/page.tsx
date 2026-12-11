@@ -565,7 +565,24 @@ export default async function ReviewPage({
           </Panel>
 
           {location && (
-            <Panel title={t("Lieu", "Place")}>
+            <Panel
+              title={t("Lieu", "Place")}
+              aside={
+                // Corrected at once by the administrator (ADR-098).
+                admin &&
+                live &&
+                !revision &&
+                location.type === "FIXED" && (
+                  <Link
+                    href={`/admin/fiches/${listing.id}/corriger#position`}
+                    className="btn-secondary"
+                  >
+                    <Icon name="pin" size={18} />
+                    {t("Corriger la position", "Correct the position")}
+                  </Link>
+                )
+              }
+            >
               <Facts
                 rows={[
                   {

@@ -147,6 +147,7 @@ The commune found from the position is only proposed: the person confirms or cha
 |---|---|---|
 | `GET /admin/moderation` | moderator, administrator | Listings `PENDING`, the oldest submission first, with the number of photos to check |
 | `GET /admin/listings/:id` | moderator, administrator | Everything needed to decide: private data and exact point, owner, photos, moderation log |
+| `PATCH /admin/listings/:id/position` | **administrator** | Puts the fixed place of a `PUBLISHED` or `SUSPENDED` listing at `lat`, `lng` (ADR-098), public at once, in the commune the point falls in; body also `addressHint` and `reason` (1 to 500 characters), else `422 REASON_REQUIRED`; `400` outside Grand Lomé; `409` for a home, a mobile activity, another status or a change waiting |
 | `POST /admin/listings/:id/approve` | **administrator** | `PENDING` → `PUBLISHED`, sets `published_at` |
 | `POST /admin/listings/:id/reject` | **administrator** | `PENDING` → `REJECTED`; body `reason` (1 to 500 characters), else `422 REASON_REQUIRED` |
 | `POST /admin/listings/:id/escalate` | **moderator** | Hands what waits (a new listing, a change, a deletion) to the administrator (UC24, ADR-083); body `note` (1 to 500 characters), else `422 NOTE_REQUIRED`; `409` when nothing waits or it was already handed over |
@@ -161,6 +162,7 @@ The commune found from the position is only proposed: the person confirms or cha
 - The professional reads the reason on `/pro/fiches/:id` (`rejection` in `GET /pro/listings/:id`, `rejectionReason` for a photo) until the listing is sent again, corrects it (details, photos, or the place with "Modifier le lieu"), and sends it again.
 - Screens: `/admin/moderation` (queue) and `/admin/fiches/:id` (decision page: "Publier", "Rejeter avec motif", photos one by one, history).
 - The administrator archives a listing closed for good, a duplicate or an abusive one from its decision page (« Archiver la fiche », a reason, a confirmation). Unlike a suspension it cannot be undone; the page then shows « Fiche archivée » with the date, who and why, and the log keeps everything (ADR-087).
+- The administrator corrects a wrong position from the « Lieu » panel (« Corriger la position », ADR-098): coordinates pasted latitude first (`6.157323, 1.233431` or `6.157323/1.233431`), or the pin moved on the map, with a note the professional reads. The history keeps an `EDIT` line. A home or a mobile activity says itself where it is.
 - A moderator in doubt hands the listing to the administrator with a note (ADR-083). The status does not change: an `ESCALATE` line goes in `moderation_log`, the administrator is told by e-mail and SMS (team alerts), the queue shows « Transmise par … » and the decision page shows the note. A new submission by the professional starts again from zero.
 - The menus (ADR-093): « Tableau de bord », « Fiches à examiner » and « Mon compte » in the top bar, the other sections in a menu on the left (`apps/web/src/app/admin/admin-nav.tsx`). On a computer it can be reduced to its icons, remembered in that browser; on a phone a button opens it over the page.
 

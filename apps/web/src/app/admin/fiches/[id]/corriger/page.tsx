@@ -5,6 +5,7 @@ import type { Category, ModerationListing } from "@/lib/listings";
 import { apiFetch, getCurrentUser } from "@/lib/session";
 import { translator } from "@/lib/ui-text";
 import { DetailsForm } from "../../../../pro/fiches/[id]/details-form";
+import { PositionForm } from "./position-form";
 import { AccessDenied } from "../../../access-denied";
 import { AdminPage, PageHeading, Panel, Unavailable } from "../../../admin-ui";
 
@@ -88,16 +89,34 @@ export default async function CorrectPage({
   return (
     <AdminPage>
       <PageHeading back={back} title={title} subtitle={listing.name} />
-      <div className="max-w-2xl">
+      <div className="flex max-w-2xl flex-col gap-4">
         <Panel>
           <p className="text-sm text-muted">
             {t(
-              "La correction est publique dès l'enregistrement, sans validation. L'adresse de la fiche ne change pas. Le lieu, les services et les photos restent ceux du professionnel.",
-              "The correction is public as soon as it is saved, without approval. The listing's address does not change. The place, services and photos stay the professional's.",
+              "La correction est publique dès l'enregistrement, sans validation. L'adresse de la fiche ne change pas. La position se corrige plus bas. Les services et les photos restent ceux du professionnel.",
+              "The correction is public as soon as it is saved, without approval. The listing's address does not change. The position is corrected below. Services and photos stay the professional's.",
             )}
           </p>
           <DetailsForm listing={listing} categories={categories} team />
         </Panel>
+        {/* A home or a mobile activity says itself where it is (ADR-098). */}
+        {listing.location?.type === "FIXED" && listing.location.point && (
+          <div id="position" className="scroll-mt-36">
+            <Panel title={t("Position", "Position")}>
+              <p className="text-sm text-muted">
+                {t(
+                  "Publique dès l'enregistrement, à part des informations ci-dessus. La commune suit la position.",
+                  "Public as soon as it is saved, apart from the details above. The commune follows the position.",
+                )}
+              </p>
+              <PositionForm
+                listingId={listing.id}
+                point={listing.location.point}
+                addressHint={listing.location.addressHint}
+              />
+            </Panel>
+          </div>
+        )}
       </div>
     </AdminPage>
   );

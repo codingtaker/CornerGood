@@ -180,6 +180,14 @@ describeWithDatabase('back-office (S4)', () => {
       .select(['publication_status', 'published_at'])
       .where('id', '=', id)
       .executeTakeFirstOrThrow();
+  const slugFor = async (id: string) =>
+    (
+      await db
+        .selectFrom('establishments')
+        .select('slug')
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow()
+    ).slug;
   const decisionsOf = (id: string) =>
     db
       .selectFrom('moderation_log')
@@ -1190,6 +1198,103 @@ describeWithDatabase('back-office (S4)', () => {
         .post(`/api/v1/pro/listings/${assisted.listing.id}/submit`)
         .set('Cookie', pro.cookie)
         .expect(404);
+    });
+  });
+
+  describe('correcting the position of a published listing (ADR-098)', () => {
+    const reason = 'Position relevée sur place.';
+    /** In Golfe 2, about 3 km from where the test listings are. */
+    const there = { lat: 6.157323, lng: 1.233431 };
+    const move = (id: string, as: Account | null, body: object) =>
+      http()
+        .patch(`/api/v1/admin/listings/${id}/position`)
+        .set('Cookie', as?.cookie ?? '')
+        .set('Origin', origin)
+        .send(body);
+    const placeOf = async (id: string) => {
+      const row = await db
+        .selectFrom('locations')
+        .innerJoin('communes', 'communes.id', 'locations.commune_id')
+        .select([
+          'communes.slug',
+          'locations.position_source as source',
+          'locations.address_hint as hint',
+          sql<number>`ST_Y(locations.geom::geometry)`.as('lat'),
+          sql<number>`ST_X(locations.geom::geometry)`.as('lng'),
+        ])
+        .where('locations.establishment_id', '=', id)
+        .executeTakeFirstOrThrow();
+      return row;
+    };
+
+    it('moves it at once, in the commune of the point, and keeps a trace', async () => {
+      const id = await listing('PUBLISHED', 'Garage Déplacé Mensah');
+      const { body } = (await move(id, admin, {
+        ...there,
+        addressHint: 'En face de la pharmacie.',
+        reason,
+      }).expect(200)) as {
+        body: { listing: { location: { point: object; source: string } } };
+      };
+      expect(body.listing.location).toMatchObject({
+        point: there,
+        source: 'ADMIN',
+      });
+      expect(await placeOf(id)).toEqual({
+        ...there,
+        slug: 'golfe-2',
+        source: 'ADMIN',
+        hint: 'En face de la pharmacie.',
+      });
+      expect(await decisionsOf(id)).toEqual([
+        expect.objectContaining({
+          action: 'EDIT',
+          from_status: 'PUBLISHED',
+          to_status: 'PUBLISHED',
+          reason,
+          actor_id: admin.id,
+        }),
+      ]);
+      const page = await get(`listings/${await slugFor(id)}`, null).expect(200);
+      expect(
+        (page.body as { listing: { location: object } }).listing.location,
+      ).toMatchObject({ position: there, commune: { slug: 'golfe-2' } });
+    });
+
+    it('is the administrator’s alone, inside Grand Lomé, with a note', async () => {
+      const id = await listing('PUBLISHED', 'Garage Immobile Edem');
+      const before = await placeOf(id);
+      await move(id, moderator, { ...there, reason }).expect(403);
+      await move(id, pro, { ...there, reason }).expect(403);
+      await move(id, null, { ...there, reason }).expect(401);
+      await move(id, admin, there).expect(422);
+      for (const wrong of [
+        {},
+        { lat: 'ici', lng: 1.2 },
+        // Latitude and longitude the wrong way round: at sea.
+        { lat: there.lng, lng: there.lat },
+      ]) {
+        const { body } = (await move(id, admin, { ...wrong, reason }).expect(
+          400,
+        )) as { body: { fields: object } };
+        expect(body.fields).toHaveProperty('point');
+      }
+      expect(await placeOf(id)).toEqual(before);
+      expect(await decisionsOf(id)).toEqual([]);
+    });
+
+    it('leaves a home to its professional (ADR-046), and what is not public', async () => {
+      const home = await listing('PUBLISHED', 'Couture à domicile Ama');
+      await db
+        .updateTable('locations')
+        .set({ location_type: 'HOME_BASED', visibility: 'APPROXIMATE' })
+        .where('establishment_id', '=', home)
+        .execute();
+      await move(home, admin, { ...there, reason }).expect(409);
+      expect((await placeOf(home)).slug).not.toBe('golfe-2');
+      expect(await decisionsOf(home)).toEqual([]);
+      const draft = await listing('DRAFT', 'Garage Brouillon Position');
+      await move(draft, admin, { ...there, reason }).expect(409);
     });
   });
 

@@ -27,6 +27,7 @@ import type {
   DraftLocationInput,
   ListingDetailsInput,
   ListingServiceInput,
+  PositionInput,
 } from './listing-input';
 import type { ListingAvatar } from './avatar';
 import {
@@ -793,6 +794,51 @@ export class ListingsService {
       const category = changes.details?.categoryId ?? listing.categoryId;
       await this.checkServices(trx, category, changes.services);
       await this.writeServices(trx, id, changes.services);
+    }
+  }
+
+  /**
+   * Puts a fixed place where the administrator says (ADR-098), in the
+   * commune the point falls in. A home or a mobile activity is refused: their
+   * place is told by their professional. The caller holds the listing's lock.
+   */
+  async correctPosition(
+    trx: Transaction<Database>,
+    id: string,
+    { point, addressHint }: PositionInput,
+  ): Promise<void> {
+    const found = await this.territory.locate(point);
+    if (!found) {
+      throw badField(
+        'point',
+        'Cette position est hors du Grand Lomé. Vérifiez les coordonnées : la latitude (environ 6), puis la longitude (environ 1).',
+      );
+    }
+    const moved = await trx
+      .updateTable('locations')
+      .set(
+        locationColumns({
+          type: 'FIXED',
+          communeId: found.commune.id,
+          point,
+          source: 'ADMIN',
+          accuracyM: null,
+          capturedAt: null,
+          addressHint,
+          servedCommuneIds: [],
+        }),
+      )
+      .where('establishment_id', '=', id)
+      .where('is_primary', '=', true)
+      .where('location_type', '=', 'FIXED')
+      .returning('id')
+      .executeTakeFirst();
+    if (!moved) {
+      throw new ConflictException({
+        code: 'INVALID_STATE',
+        message:
+          'Seul un lieu fixe se corrige ici : une activité à domicile ou mobile indique elle-même où elle est.',
+      });
     }
   }
 
