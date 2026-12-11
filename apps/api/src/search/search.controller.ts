@@ -26,7 +26,7 @@ import {
 import { readSearchQuery } from './search-input';
 import type { SearchQuery } from './search-input';
 import { SearchService } from './search.service';
-import type { SearchPage } from './search.service';
+import type { ListedPlace, SearchPage } from './search.service';
 
 /** Every search counts: 60 per minute per address (§9). */
 @Injectable()
@@ -77,6 +77,16 @@ export class SearchController {
       query.near ? 'private, max-age=60' : 'public, max-age=60',
     );
     return this.searchService.search(query);
+  }
+
+  /** The published listings, for the OpenStreetMap places of the map. */
+  @Get('places')
+  @UseGuards(SearchThrottleGuard)
+  async places(
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ data: ListedPlace[] }> {
+    response.setHeader('Cache-Control', 'public, max-age=60');
+    return { data: await this.searchService.places() };
   }
 }
 

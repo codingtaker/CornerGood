@@ -136,6 +136,12 @@ export const fr = {
       "La carte ne peut pas s'afficher sur cet appareil ou sans réseau. Utilisez la liste.",
     see: "Voir la fiche",
     homeSector: "À domicile (secteur)",
+    locate: "Me situer",
+    locateHint: "Touchez « Me situer » pour voir où vous êtes.",
+    hereYouAre: (precision: string) =>
+      `Vous êtes au point bleu, à ${precision} près. Touchez une activité pour voir sa distance.`,
+    away: (distance: string) => `À ${distance} de vous, à vol d'oiseau`,
+    awayAbout: (distance: string) => `À environ ${distance} de vous`,
     osmUnverified: "Lieu OpenStreetMap, non vérifié par CornerGood.",
     osmClaim: "Votre activité ? Créez sa fiche",
     osmLegend:
@@ -424,6 +430,12 @@ export const en: UiText = {
       "The map cannot be shown on this device or without network. Use the list.",
     see: "View listing",
     homeSector: "Home-based (area)",
+    locate: "Locate me",
+    locateHint: "Tap “Locate me” to see where you are.",
+    hereYouAre: (precision: string) =>
+      `You are at the blue dot, within ${precision}. Tap an activity to see how far it is.`,
+    away: (distance: string) => `${distance} from you, in a straight line`,
+    awayAbout: (distance: string) => `About ${distance} from you`,
     osmUnverified: "OpenStreetMap place, not checked by CornerGood.",
     osmClaim: "Your business? Create its listing",
     osmLegend:

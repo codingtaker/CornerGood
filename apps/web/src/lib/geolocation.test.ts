@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { capturePosition, geolocationMessage } from "./geolocation";
+import {
+  capturePosition,
+  followPosition,
+  geolocationMessage,
+} from "./geolocation";
 
 function fakeGeolocation(
   outcome:
@@ -64,5 +68,40 @@ describe("capturePosition", () => {
 describe("geolocationMessage", () => {
   it("tells to go outside after a timeout", () => {
     expect(geolocationMessage(3)).toContain("Placez-vous dehors");
+  });
+});
+
+describe("followPosition", () => {
+  it("tells each position, and stops when asked", () => {
+    const clearWatch = vi.fn();
+    const watchPosition = vi.fn((success: PositionCallback) => {
+      for (const latitude of [6.17, 6.18]) {
+        success({
+          coords: { latitude, longitude: 1.23, accuracy: 12.4 },
+          timestamp: 0,
+        } as GeolocationPosition);
+      }
+      return 7;
+    });
+    const onMove = vi.fn();
+    const stop = followPosition(onMove, vi.fn(), {
+      watchPosition,
+      clearWatch,
+    } as unknown as Geolocation);
+    expect(onMove.mock.calls.map(([p]) => (p as { lat: number }).lat)).toEqual([
+      6.17, 6.18,
+    ]);
+    expect(onMove).toHaveBeenLastCalledWith(
+      expect.objectContaining({ lng: 1.23, accuracyM: 12 }),
+    );
+    stop();
+    expect(clearWatch).toHaveBeenCalledWith(7);
+  });
+
+  it("says when the browser gives no position", async () => {
+    const onError = vi.fn();
+    followPosition(vi.fn(), onError, undefined);
+    await Promise.resolve();
+    expect(onError).toHaveBeenCalledWith({ code: 0 });
   });
 });

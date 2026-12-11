@@ -1,16 +1,19 @@
-import type { SearchResult } from "./search";
+import { metresApart } from "./map-shapes";
 import type { Lang } from "./ui-text";
 
 /*
  * The places OpenStreetMap already knows (ADR-094), under the listings on the
  * map of /recherche. A copy kept by the site (npm run geo:places), so nobody
  * else learns which area is looked at. They are not listings: not checked,
- * never in the search. A published listing takes the place of its twin.
+ * never in the search. A published listing takes the place of its twin,
+ * whatever the search: the twin of a home would show the exact place that
+ * ADR-046 hides.
  */
 
 /** From here on, the places can be told apart by a finger. */
 export const OSM_MIN_ZOOM = 15;
 export const OSM_PLACES_URL = "/data/osm-places.json";
+export const LISTED_URL = "/api/v1/search/places";
 
 export interface OsmPlace {
   name: string;
@@ -22,17 +25,36 @@ export interface OsmPlace {
   publicPlace: boolean;
 }
 
+/** A published listing, as GET /search/places tells it. */
+export interface ListedPlace {
+  name: string;
+  position: { lat: number; lng: number } | null;
+  /** Its exact place is not public: a home, a mobile activity. */
+  hidden: boolean;
+}
+
 /** As written by apps/api/src/database/geodata/osm-places.ts. */
 interface OsmFile {
   kinds: [fr: string, en: string, publicPlace?: 1][];
   places: [name: string, lng: number, lat: number, kind: number][];
 }
 
+async function json(url: string): Promise<unknown> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response.json();
+}
+
+/**
+ * The places to draw. Both answers or nothing: without the listings, the
+ * place of a home could show.
+ */
 export async function loadOsmPlaces(lang: Lang): Promise<OsmPlace[]> {
-  const response = await fetch(OSM_PLACES_URL);
-  if (!response.ok) throw new Error(`osm-places: ${response.status}`);
-  const file = (await response.json()) as OsmFile;
-  return file.places.map(([name, lng, lat, index]) => {
+  const [file, listed] = (await Promise.all([
+    json(OSM_PLACES_URL),
+    json(LISTED_URL),
+  ])) as [OsmFile, { data: ListedPlace[] }];
+  const places = file.places.map(([name, lng, lat, index]) => {
     const [fr, en, publicPlace] = file.kinds[index];
     return {
       name,
@@ -42,10 +64,16 @@ export async function loadOsmPlaces(lang: Lang): Promise<OsmPlace[]> {
       publicPlace: publicPlace === 1,
     };
   });
+  return withoutListed(places, listed.data);
 }
 
 /** Further apart, two places of the same name are two places. */
 const TWIN_METRES = 80;
+/**
+ * The same around a home, known only by the centre of its cell of 0.005°:
+ * up to 391 m from it, at a corner, plus the 80 m.
+ */
+const HIDDEN_TWIN_METRES = 475;
 
 /** Words that say what a place is, not which one it is. */
 const COMMON_WORDS = new Set(
@@ -69,48 +97,69 @@ function words(name: string): string[] {
     .filter(Boolean);
 }
 
-/** Whether two names say the same place: "Bar Élavagnon", "ELAVAGNON". */
-export function sameName(a: string, b: string): boolean {
-  const all = [words(a), words(b)];
-  if (all[0].length > 0 && all[0].join(" ") === all[1].join(" ")) return true;
-  const [first, second] = all.map(
-    (list) => new Set(list.filter((w) => w.length > 2 && !COMMON_WORDS.has(w))),
-  );
-  const shortest = Math.min(first.size, second.size);
+interface Name {
+  /** The whole name, folded. */
+  full: string;
+  /** The words that tell it apart. */
+  own: Set<string>;
+}
+
+function readName(name: string): Name {
+  const all = words(name);
+  return {
+    full: all.join(" "),
+    own: new Set(all.filter((w) => w.length > 2 && !COMMON_WORDS.has(w))),
+  };
+}
+
+function alike(a: Name, b: Name): boolean {
+  if (a.full !== "" && a.full === b.full) return true;
+  const shortest = Math.min(a.own.size, b.own.size);
   if (shortest === 0) return false;
-  const shared = [...first].filter((word) => second.has(word)).length;
+  const shared = [...a.own].filter((word) => b.own.has(word)).length;
   return shared / shortest > 0.5;
 }
 
-function metresApart(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  // Flat earth: exact enough over a street, around 6° N.
-  const north = (a.lat - b.lat) * 110_600;
-  const east = (a.lng - b.lng) * 110_670;
-  return Math.hypot(north, east);
+/** Whether two names say the same place: "Bar Élavagnon", "ELAVAGNON". */
+export function sameName(a: string, b: string): boolean {
+  return alike(readName(a), readName(b));
 }
 
-/** The places without those that have their listing on the map. */
+/**
+ * The places without those that are a listing. Near a fixed place; in the
+ * whole sector of a home; and, for a listing that tells no place at all,
+ * wherever the name has exactly the same words.
+ */
 export function withoutListed(
   places: OsmPlace[],
-  results: SearchResult[],
+  listed: ListedPlace[],
 ): OsmPlace[] {
-  const listed = results.flatMap((result) =>
-    result.position && result.locationType !== "HOME_BASED"
-      ? [{ name: result.name, ...result.position }]
+  const key = (name: Name) => [...name.own].sort().join(" ") || name.full;
+  const located = listed.flatMap(({ name, position, hidden }) =>
+    position
+      ? [
+          {
+            name: readName(name),
+            position,
+            reach: hidden ? HIDDEN_TWIN_METRES : TWIN_METRES,
+          },
+        ]
       : [],
   );
-  if (listed.length === 0) return places;
-  return places.filter(
-    (place) =>
-      !listed.some(
-        (listing) =>
-          metresApart(place, listing) <= TWIN_METRES &&
-          sameName(place.name, listing.name),
-      ),
+  const nowhere = new Set(
+    listed.filter((l) => !l.position).map((l) => key(readName(l.name))),
   );
+  return places.filter((place) => {
+    const name = readName(place.name);
+    return (
+      !nowhere.has(key(name)) &&
+      !located.some(
+        (listing) =>
+          metresApart(place, listing.position) <= listing.reach &&
+          alike(name, listing.name),
+      )
+    );
+  });
 }
 
 /** Points for the map; "place" is the index in the list given. */

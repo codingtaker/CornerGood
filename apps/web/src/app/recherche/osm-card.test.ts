@@ -24,6 +24,14 @@ describe("the card of an OpenStreetMap place", () => {
     expect(claim.getAttribute("href")).toBe("/inscription");
   });
 
+  it("tells how far it is once the visitor is located", () => {
+    expect(osmCard(place, fr).textContent).not.toContain("de vous");
+    const away = fr.map.away(fr.distance(640));
+    expect(osmCard(place, fr, away).textContent).toContain(
+      "À 640 m de vous, à vol d'oiseau",
+    );
+  });
+
   it("does not ask who owns a school or a police station", () => {
     const box = osmCard({ ...place, publicPlace: true }, en);
     expect(box.querySelectorAll("a")).toHaveLength(1);

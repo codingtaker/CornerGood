@@ -5,9 +5,9 @@ import {
   osmFeatures,
   sameName,
   withoutListed,
+  type ListedPlace,
   type OsmPlace,
 } from "./osm-places";
-import type { SearchResult } from "./search";
 
 const place = (overrides: Partial<OsmPlace> = {}): OsmPlace => ({
   name: "Bar Élavagnon",
@@ -17,27 +17,31 @@ const place = (overrides: Partial<OsmPlace> = {}): OsmPlace => ({
   publicPlace: false,
   ...overrides,
 });
-const listing = (overrides: Partial<SearchResult>) =>
-  ({
-    name: "ELAVAGNON",
-    locationType: "FIXED",
-    // About 45 m away.
-    position: { lat: 6.1704, lng: 1.23 },
-    ...overrides,
-  }) as SearchResult;
+const listing = (overrides: Partial<ListedPlace> = {}): ListedPlace => ({
+  name: "ELAVAGNON",
+  // About 45 m away.
+  position: { lat: 6.1704, lng: 1.23 },
+  hidden: false,
+  ...overrides,
+});
+/** Answers for the copy of OpenStreetMap and for the listings. */
+const serve = (listings: Response) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) =>
+      Promise.resolve(
+        url === "/data/osm-places.json"
+          ? new Response(readFileSync("public/data/osm-places.json", "utf8"))
+          : listings.clone(),
+      ),
+    ),
+  );
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("OpenStreetMap places", () => {
   it("reads the copy kept by the site, in the visitor's language", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() =>
-        Promise.resolve(
-          new Response(readFileSync("public/data/osm-places.json", "utf8")),
-        ),
-      ),
-    );
+    serve(Response.json({ data: [] }));
     const fr = await loadOsmPlaces("fr");
     expect(fr.length).toBeGreaterThan(5000);
     for (const { name, kind, lat, lng } of fr) {
@@ -61,14 +65,49 @@ describe("OpenStreetMap places", () => {
 
   it("gives way to the listing of the same place", () => {
     const other = place({ name: "Pharmacie de la Paix" });
-    expect(withoutListed([place(), other], [listing({})])).toEqual([other]);
+    expect(withoutListed([place(), other], [listing()])).toEqual([other]);
   });
 
-  it("stays when the twin is far, or a home whose place is hidden", () => {
+  it("stays when the twin is far", () => {
     const far = listing({ position: { lat: 6.1715, lng: 1.23 } });
-    const home = listing({ locationType: "HOME_BASED" });
-    const mobile = listing({ locationType: "MOBILE", position: null });
-    expect(withoutListed([place()], [far, home, mobile])).toHaveLength(1);
+    expect(withoutListed([place()], [far])).toHaveLength(1);
+  });
+
+  it("never shows the exact place of a home (ADR-046)", () => {
+    // The centre of its cell of 0.005°; the home is in the far corner.
+    const home = listing({ position: { lat: 6.17, lng: 1.23 }, hidden: true });
+    const corner = place({ lat: 6.17249, lng: 1.23249 });
+    const other = place({ name: "Pharmacie de la Paix" });
+    const elsewhere = place({ lat: 6.18 });
+    expect(withoutListed([corner, other, elsewhere], [home])).toEqual([
+      other,
+      elsewhere,
+    ]);
+  });
+
+  it("hides the twin of a listing that tells no place", () => {
+    const unplaced = listing({ position: null, hidden: true });
+    const longer = place({ name: "Élavagnon Grâce" });
+    expect(withoutListed([place(), longer], [unplaced])).toEqual([longer]);
+  });
+
+  it("draws nothing when the listings are not known", async () => {
+    serve(Response.json({ data: [] }, { status: 503 }));
+    await expect(loadOsmPlaces("fr")).rejects.toThrow();
+  });
+
+  it("leaves out the listings of the site", async () => {
+    serve(Response.json({ data: [] }));
+    const all = await loadOsmPlaces("fr");
+    const { name, lat, lng } = all[0];
+    serve(
+      Response.json({
+        data: [{ name, position: { lat, lng }, hidden: true }],
+      }),
+    );
+    const rest = await loadOsmPlaces("fr");
+    expect(rest.length).toBeLessThan(all.length);
+    expect(rest).not.toContainEqual(all[0]);
   });
 
   it("gives the map a point that leads back to its place", () => {

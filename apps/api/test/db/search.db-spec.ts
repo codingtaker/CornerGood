@@ -616,6 +616,33 @@ describeWithDatabase('public search', () => {
     expect(lng).toBeCloseTo(1.225, 6);
   });
 
+  it('lists the published listings for the map, never the point of a home (ADR-046, ADR-094)', async () => {
+    await listing({ name: 'A domicile', type: 'HOME_BASED' });
+    await listing({ name: 'Boutique', at: HERE });
+    await listing({ name: 'Mobile', type: 'MOBILE', served: ['golfe-1'] });
+    await listing({ name: 'Brouillon', status: 'DRAFT' });
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/search/places')
+      .expect(200);
+    expect(response.headers['cache-control']).toBe('public, max-age=60');
+    const { data } = response.body as {
+      data: {
+        name: string;
+        position: { lat: number; lng: number } | null;
+        hidden: boolean;
+      }[];
+    };
+    expect(data.map(({ name, hidden }) => [name, hidden])).toEqual([
+      ['A domicile', true],
+      ['Boutique', false],
+      ['Mobile', true],
+    ]);
+    expect(data[0].position?.lat).toBeCloseTo(6.13, 6);
+    expect(data[0].position?.lng).toBeCloseTo(1.225, 6);
+    expect(data[1].position?.lat).toBeCloseTo(HERE.lat, 6);
+    expect(data[2].position).toBeNull();
+  });
+
   it('keeps to the map viewport, only listings with a point', async () => {
     await listing({ name: 'Dans la zone', at: NEAR });
     await listing({ name: 'Hors zone', at: FAR });
