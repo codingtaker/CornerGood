@@ -258,7 +258,7 @@ describeWithDatabase('catalogue', () => {
     }).expect(422);
   });
 
-  it('refuses to deactivate what a published or pending listing uses', async () => {
+  it('refuses to deactivate what a published, suspended or pending listing uses', async () => {
     const parent = await db
       .selectFrom('categories')
       .select('id')
@@ -307,6 +307,17 @@ describeWithDatabase('catalogue', () => {
     await send('patch', `/services/${service.id}`, { isActive: false }).expect(
       409,
     );
+
+    // Suspended, one click puts it back online: it still counts (ADR-097).
+    await db
+      .updateTable('establishments')
+      .set({ publication_status: 'SUSPENDED' })
+      .where('id', '=', listingId)
+      .execute();
+    const suspended = await send('patch', `/categories/${child.id}`, {
+      isActive: false,
+    }).expect(409);
+    expect(suspended.body).toMatchObject({ code: 'IN_USE', count: 1 });
 
     // A draft does not count: deactivating is then allowed, and reversible.
     await db

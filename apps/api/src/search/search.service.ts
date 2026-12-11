@@ -250,9 +250,11 @@ export class SearchService {
             WHEN pl.location_type = 'MOBILE' THEN ${sql.lit(MOBILE_PROXIMITY)}
             ELSE 0 END`
         : sql`0`;
+    // A photo (ADR-064), not the image imported for the icon.
     const completenessPart = sql`(
       (CASE WHEN EXISTS (SELECT 1 FROM media m
-        WHERE m.establishment_id = e.id AND m.status = 'APPROVED') THEN 1 ELSE 0 END)
+        WHERE m.establishment_id = e.id AND m.status = 'APPROVED'
+          AND m.kind = 'PHOTO') THEN 1 ELSE 0 END)
       + (CASE WHEN e.opening_hours IS NOT NULL THEN 1 ELSE 0 END)
       + (CASE WHEN EXISTS (SELECT 1 FROM establishment_services es
           JOIN services s ON s.id = es.service_id AND s.is_active
@@ -381,6 +383,7 @@ export class SearchService {
         round(${distance})::integer AS distance,
         (SELECT m.id FROM media m
           WHERE m.establishment_id = e.id AND m.status = 'APPROVED'
+            AND m.kind = 'PHOTO'
           ORDER BY m.is_cover DESC, m.display_order, m.created_at
           LIMIT 1) AS cover_id,
         ARRAY(SELECT s.name FROM establishment_services es

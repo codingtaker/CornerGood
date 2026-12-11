@@ -141,7 +141,7 @@ describe("CatalogueEditor", () => {
       new Response(
         JSON.stringify({
           message:
-            "Fiches publiées ou en attente qui utilisent encore cette catégorie : 3. Changez d'abord leur catégorie ou leurs services.",
+            "Fiches publiées, suspendues ou en attente qui utilisent encore cette catégorie : 3. Changez d'abord leur catégorie ou leurs services.",
           count: 3,
         }),
         { status: 409 },
