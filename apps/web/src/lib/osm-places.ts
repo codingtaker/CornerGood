@@ -1,3 +1,4 @@
+import { metresApart } from "./map-shapes";
 import type { Lang } from "./ui-text";
 
 /*
@@ -122,16 +123,6 @@ function alike(a: Name, b: Name): boolean {
 /** Whether two names say the same place: "Bar Élavagnon", "ELAVAGNON". */
 export function sameName(a: string, b: string): boolean {
   return alike(readName(a), readName(b));
-}
-
-function metresApart(
-  a: { lat: number; lng: number },
-  b: { lat: number; lng: number },
-): number {
-  // Flat earth: exact enough over a street, around 6° N.
-  const north = (a.lat - b.lat) * 110_600;
-  const east = (a.lng - b.lng) * 110_670;
-  return Math.hypot(north, east);
 }
 
 /**

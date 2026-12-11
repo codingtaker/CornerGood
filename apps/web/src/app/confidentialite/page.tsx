@@ -91,12 +91,16 @@ export default async function PrivacyPage() {
                 <strong>Autour de moi</strong> : si vous l&apos;acceptez, votre
                 téléphone donne votre position. Elle sert à calculer les
                 distances, puis elle est oubliée : elle n&apos;est pas
-                enregistrée.
+                enregistrée. Sur la carte, le point bleu « vous êtes ici » et
+                les distances sont calculés dans votre téléphone : votre
+                position exacte n&apos;en sort pas.
               </>,
               <>
                 <strong>Around me</strong>: if you allow it, your phone gives
                 your position. It is used to work out distances, then forgotten:
-                it is not stored.
+                it is not stored. On the map, the blue “you are here” dot and
+                the distances are worked out in your phone: your exact position
+                does not leave it.
               </>,
             )}
           </li>

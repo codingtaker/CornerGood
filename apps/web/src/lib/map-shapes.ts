@@ -20,3 +20,10 @@ export function circle(
     geometry: { type: "Polygon", coordinates: [ring] },
   };
 }
+
+/** As the crow flies. Flat earth: exact enough over a city, around 6° N. */
+export function metresApart(a: MapPoint, b: MapPoint): number {
+  const north = (a.lat - b.lat) * 110_600;
+  const east = (a.lng - b.lng) * 110_670;
+  return Math.hypot(north, east);
+}

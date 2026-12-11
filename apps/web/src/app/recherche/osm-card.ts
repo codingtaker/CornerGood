@@ -2,11 +2,24 @@ import { directionsLink } from "@/lib/contact-links";
 import type { OsmPlace } from "@/lib/osm-places";
 import type { UiText } from "@/lib/ui-text";
 
+/** How far it is from the visitor, when the map knows where they are. */
+export function awayLine(away: string | null): HTMLElement[] {
+  if (!away) return [];
+  const line = document.createElement("span");
+  line.className = "text-sm font-medium text-brown";
+  line.textContent = away;
+  return [line];
+}
+
 /**
  * The card of a place known by OpenStreetMap only (ADR-094): its name, the
  * way to it, and an invitation to whoever runs it. Built from nodes too.
  */
-export function osmCard(place: OsmPlace, ui: UiText): HTMLElement {
+export function osmCard(
+  place: OsmPlace,
+  ui: UiText,
+  away: string | null = null,
+): HTMLElement {
   const box = document.createElement("div");
   box.className = "flex flex-col items-center gap-1 text-center";
   const name = document.createElement("strong");
@@ -26,7 +39,7 @@ export function osmCard(place: OsmPlace, ui: UiText): HTMLElement {
   way.textContent = ui.listing.directions;
   way.className =
     "mt-2 flex min-h-10 w-full items-center justify-center rounded-lg bg-accent px-3 text-sm font-medium text-on-accent";
-  box.append(name, kind, source, way);
+  box.append(name, kind, ...awayLine(away), source, way);
   if (!place.publicPlace) {
     const claim = document.createElement("a");
     claim.href = "/inscription";
