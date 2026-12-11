@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { metresApart } from "./map-shapes";
+import { metresApart, readCoordinates } from "./map-shapes";
 
 describe("metresApart", () => {
   it("agrees with the distance on the globe over the city", () => {
@@ -15,5 +15,29 @@ describe("metresApart", () => {
     const globe = 2 * 6_371_000 * Math.asin(Math.sqrt(h));
     expect(Math.abs(metresApart(a, b) - globe) / globe).toBeLessThan(0.01);
     expect(metresApart(a, a)).toBe(0);
+  });
+});
+
+describe("readCoordinates", () => {
+  it("reads what people paste", () => {
+    for (const text of [
+      "6.157323, 1.233431",
+      "6.157323/1.233431",
+      " 6.157323 / 1.233431 ",
+      "(6.157323, 1.233431)",
+      "6,157323 1,233431",
+      "6,157323, 1,233431",
+    ]) {
+      expect(readCoordinates(text), text).toEqual({
+        lat: 6.157323,
+        lng: 1.233431,
+      });
+    }
+  });
+
+  it("refuses the rest", () => {
+    for (const text of ["", "6.157323", "Nukafu", "6, 1", "96.1, 1.2"]) {
+      expect(readCoordinates(text), text).toBeNull();
+    }
   });
 });

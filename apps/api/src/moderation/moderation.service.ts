@@ -23,7 +23,10 @@ import type {
 import { ListingsService } from '../listings/listings.service';
 import { MediaService } from '../media/media.service';
 import type { OwnListing } from '../listings/listings.service';
-import type { ListingDetailsInput } from '../listings/listing-input';
+import type {
+  ListingDetailsInput,
+  PositionInput,
+} from '../listings/listing-input';
 import { readStoredChanges } from '../listings/revisions';
 import {
   DIRECTORY_PAGE_SIZE,
@@ -889,6 +892,32 @@ export class ModerationService {
     details: ListingDetailsInput,
     reason: string,
   ): Promise<ModerationListing> {
+    return this.correct(actorId, id, reason, (trx) =>
+      this.listings.applyRevision(trx, id, { details }),
+    );
+  }
+
+  /**
+   * The same for the position of a fixed place (ADR-098): the team was on
+   * the spot, or read it on a map.
+   */
+  async editPosition(
+    actorId: string,
+    id: string,
+    position: PositionInput,
+    reason: string,
+  ): Promise<ModerationListing> {
+    return this.correct(actorId, id, reason, (trx) =>
+      this.listings.correctPosition(trx, id, position),
+    );
+  }
+
+  private async correct(
+    actorId: string,
+    id: string,
+    reason: string,
+    apply: (trx: Transaction<Database>) => Promise<void>,
+  ): Promise<ModerationListing> {
     await this.db.transaction().execute(async (trx) => {
       // The listing first, as the professional's changes do: no deadlock.
       const listing = await trx
@@ -919,7 +948,7 @@ export class ModerationService {
             'Le professionnel attend une décision sur cette fiche : validez ou refusez sa demande avant de la corriger.',
         });
       }
-      await this.listings.applyRevision(trx, id, { details });
+      await apply(trx);
       await trx
         .insertInto('moderation_log')
         .values({

@@ -263,6 +263,26 @@ function readLocation(
   };
 }
 
+/** The place of a fixed listing, corrected by the administrator (ADR-098). */
+export interface PositionInput {
+  point: Point;
+  addressHint: string | null;
+}
+
+/** Body { lat, lng, addressHint }. The commune comes from the point. */
+export function readPosition(body: unknown): PositionInput {
+  const raw = record(body);
+  const problems: Record<string, string> = {};
+  const point = readPoint(raw as { lat: unknown; lng: unknown });
+  if (!point) problems.point = 'Position invalide.';
+  const addressHint = optionalText(raw.addressHint);
+  if (addressHint && addressHint.length > 200) {
+    problems.addressHint = "L'indication compte au plus 200 caractères.";
+  }
+  if (Object.keys(problems).length > 0) throw new InvalidInputError(problems);
+  return { point: point as Point, addressHint };
+}
+
 /** A new place for an existing listing: body { location }. */
 export function readListingLocation(body: unknown): DraftLocationInput {
   const problems: Record<string, string> = {};

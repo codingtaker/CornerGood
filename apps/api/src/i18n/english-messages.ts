@@ -150,6 +150,10 @@ const EXACT: Record<string, string> = {
     'Your deletion request is pending. Cancel it to change your listing.',
   'Aucune modification en attente pour cette fiche.':
     'No pending change for this listing.',
+  'Cette position est hors du Grand Lomé. Vérifiez les coordonnées : la latitude (environ 6), puis la longitude (environ 1).':
+    'This position is outside Greater Lomé. Check the coordinates: the latitude (about 6), then the longitude (about 1).',
+  'Seul un lieu fixe se corrige ici : une activité à domicile ou mobile indique elle-même où elle est.':
+    'Only a fixed place is corrected here: a home-based or mobile activity says itself where it is.',
   'Cette position est hors du Grand Lomé. Relevez-la devant votre activité.':
     'This position is outside Greater Lomé. Take it in front of your activity.',
   "Ajoutez d'abord une photo pour l'utiliser comme icône.":

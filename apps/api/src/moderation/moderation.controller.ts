@@ -14,8 +14,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { InvalidInputError } from '../auth/account-input';
-import { readListingDetails } from '../listings/listing-input';
-import type { ListingDetailsInput } from '../listings/listing-input';
+import { readListingDetails, readPosition } from '../listings/listing-input';
 import {
   CurrentUser,
   Roles,
@@ -40,10 +39,10 @@ import type {
 
 const Uuid = () => new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 
-/** The listing's details, refused field by field as on the professional's side. */
-function readDetails(body: unknown): ListingDetailsInput {
+/** What the body says, refused field by field as on the professional's side. */
+function checked<T>(read: (body: unknown) => T, body: unknown): T {
   try {
-    return readListingDetails(body);
+    return read(body);
   } catch (error) {
     if (error instanceof InvalidInputError) {
       throw new BadRequestException({
@@ -223,10 +222,30 @@ export class ModerationController {
     @Param('id', Uuid()) id: string,
     @Body() body: unknown,
   ): Promise<{ listing: ModerationListing }> {
-    const details = readDetails(body);
+    const details = checked(readListingDetails, body);
     const reason = readReason(body);
     return {
       listing: await this.moderation.editListing(user.id, id, details, reason),
+    };
+  }
+
+  /** The same for the position of a fixed place (ADR-098). */
+  @Patch('listings/:id/position')
+  @Roles('ADMIN')
+  async editPosition(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', Uuid()) id: string,
+    @Body() body: unknown,
+  ): Promise<{ listing: ModerationListing }> {
+    const position = checked(readPosition, body);
+    const reason = readReason(body);
+    return {
+      listing: await this.moderation.editPosition(
+        user.id,
+        id,
+        position,
+        reason,
+      ),
     };
   }
 
