@@ -25,6 +25,7 @@ const ICONS = {
   check: `<path d="M5 12.5l4.5 4.5L19 7.5"/>`,
   checkCircle: `<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>`,
   arrowRight: `<path d="M5 12h14M13 6l6 6-6 6"/>`,
+  arrowDown: `<path d="M12 4v12M6 10.5l6 6 6-6M5 20h14"/>`,
   arrowLeft: `<path d="M19 12H5M11 6l-6 6 6 6"/>`,
   chevronDown: `<path d="M6 9l6 6 6-6"/>`,
   sliders: `<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>`,
