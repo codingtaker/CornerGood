@@ -1,7 +1,7 @@
 /*
- * Draws the install poster of the team (ADR-099) into public/affiches: A4,
- * A5, and two A5 on one A4 sheet to cut, as PDF, with a picture for the page.
- * Fixed files, so that the poster prints the same from any phone or computer.
+ * Draws the install poster of the team (ADR-099) into public/affiches:
+ * an A5 page as PDF, with a picture for the back-office. Fixed files, so that
+ * the poster prints the same from any phone or computer.
  * To run again when its text, the logo or the home page changes:
  *
  *   node scripts/make-poster.mjs        (in apps/web, on Windows: Segoe UI)
@@ -35,38 +35,32 @@ const card = (place, icon, title, text) => `
     <b>${title}</b><span>${text}</span>
   </div>`;
 
-/** On A5 everything is printed 30% smaller: the small texts are larger. */
-const SIZES = {
-  A4: { sub: 21, title: 19, text: 15, steps: 18, url: 18, qr: 238, gap: 30 },
-  A5: { sub: 25, title: 22, text: 18, steps: 21, url: 20, qr: 256, gap: 18 },
-};
-
-const poster = (s) => `<div class="page">
+const poster = `<div class="page">
   <img class="logo" src="${data("public/brand/logo.webp", "webp")}" alt="CornerGood">
   <h1>Votre quartier<br><em>dans votre téléphone</em></h1>
-  <p class="sub" style="font-size:${s.sub}px">Commerces, artisans et services du Grand Lomé</p>
+  <p class="sub" style="font-size:25px">Commerces, artisans et services du Grand Lomé</p>
   <div class="stage">
     <div class="ring"></div><div class="disc"></div>
     <div class="phone"><div class="screen"><img src="${data("brand/ecran-accueil.jpg", "jpeg")}" alt=""></div></div>
   </div>
-  <div style="--title:${s.title}px;--text:${s.text}px">
+  <div style="--title:22px;--text:18px">
     ${card("left:38px;top:412px", "search", "Cherchez", "Un nom<br>ou un métier")}
     ${card("left:38px;top:606px", "pin", "Trouvez", "Près de vous,<br>sur la carte")}
     ${card("right:38px;top:412px", "phone", "Contactez", "Par appel<br>ou WhatsApp")}
     ${card("right:38px;top:606px", "route", "Allez-y", "Suivez<br>l'itinéraire")}
   </div>
-  <div class="panel" style="gap:${s.gap}px">
-    <svg width="${s.qr}" height="${s.qr}" viewBox="0 0 ${code.size} ${code.size}" shape-rendering="crispEdges">
+  <div class="panel" style="gap:18px">
+    <svg width="256" height="256" viewBox="0 0 ${code.size} ${code.size}" shape-rendering="crispEdges">
       <path d="M0 0h${code.size}v${code.size}h-${code.size}z" fill="#fff"/><path d="${code.path}" fill="#1f1a17"/>
     </svg>
     <div>
       <h2>Scannez et installez,<br>c'est gratuit</h2>
-      <ol style="font-size:${s.steps}px">
+      <ol style="font-size:21px">
         <li><b>1</b>Ouvrez l'appareil photo</li>
         <li><b>2</b>Visez le code et touchez le lien</li>
         <li><b>3</b>Suivez les étapes d'installation</li>
       </ol>
-      <p class="url" style="font-size:${s.url}px">Ou allez sur <b>${ADDRESS}</b></p>
+      <p class="url" style="font-size:20px">Ou allez sur <b>${ADDRESS}</b></p>
     </div>
   </div>
 </div>`;
@@ -103,30 +97,21 @@ const browser = await chromium.launch();
 const page = await browser.newPage({
   viewport: { width: WIDTH, height: HEIGHT },
 });
-const show = async (...posters) => {
-  await page.setContent(
-    `<!doctype html><html lang="fr"><meta charset="utf-8"><title>CornerGood : affiche d'installation</title><style>${CSS}</style>${posters.join("")}</html>`,
-  );
-  await page.evaluate(() => document.fonts.ready);
-};
-const print = (name, width, height, scale) =>
-  page.pdf({
-    path: `${OUT}/${name}.pdf`,
-    width: `${width}mm`,
-    height: `${height}mm`,
-    scale,
-    printBackground: true,
-  });
-
-await show(poster(SIZES.A4));
-await print("installer-a4", 210, 297, 1);
-await show(poster(SIZES.A5));
-await print("installer-a5", 148, 210, 148 / 210);
+await page.setContent(
+  `<!doctype html><html lang="fr"><meta charset="utf-8"><title>CornerGood : affiche d'installation</title><style>${CSS}</style>${poster}</html>`,
+);
+await page.evaluate(() => document.fonts.ready);
+await page.pdf({
+  path: `${OUT}/installer-a5.pdf`,
+  width: "148mm",
+  height: "210mm",
+  // Drawn at the size of an A4 page, printed at that of an A5 one.
+  scale: 148 / 210,
+  printBackground: true,
+});
 await page.screenshot({
   path: `${OUT}/installer.jpg`,
   type: "jpeg",
   quality: 85,
 });
-await show(poster(SIZES.A5), poster(SIZES.A5));
-await print("installer-2a5-sur-a4", 297, 210, 148.5 / 210.1);
 await browser.close();

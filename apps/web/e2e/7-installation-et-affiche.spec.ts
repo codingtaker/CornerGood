@@ -62,18 +62,10 @@ test("l'affiche de l'équipe est réservée au back-office", async ({ page }) =>
     .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBe(794);
 
-  for (const [format, file] of [
-    ["Affiche A4", "cornergood-installer-a4.pdf"],
-    ["Affiche A5", "cornergood-installer-a5.pdf"],
-    ["Deux A5 sur une feuille A4", "cornergood-installer-2a5-sur-a4.pdf"],
-  ]) {
-    const download = page.waitForEvent("download");
-    await page
-      .getByRole("link", { name: `Télécharger le PDF : ${format}` })
-      .click();
-    const saved = await download;
-    expect(saved.suggestedFilename()).toBe(file);
-    const content = readFileSync(await saved.path());
-    expect(content.subarray(0, 5).toString()).toBe("%PDF-");
-  }
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Télécharger le PDF" }).click();
+  const saved = await download;
+  expect(saved.suggestedFilename()).toBe("cornergood-installer-a5.pdf");
+  const content = readFileSync(await saved.path());
+  expect(content.subarray(0, 5).toString()).toBe("%PDF-");
 });
