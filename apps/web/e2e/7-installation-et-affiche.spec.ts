@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { accounts, signIn } from "./helpers";
 
@@ -52,7 +53,27 @@ test("l'affiche de l'équipe est réservée au back-office", async ({ page }) =>
 
   await signIn(page, accounts.moderator);
   await page.goto("/admin/affiche");
-  await expect(
-    page.getByRole("img", { name: /QR code vers .*\/installer$/ }),
-  ).toBeVisible();
+  const preview = page.getByRole("img", {
+    name: /QR code vers cornergoodtg\.com\/installer$/,
+  });
+  await expect(preview).toBeVisible();
+  // The picture is really there, not only its text.
+  await expect
+    .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(794);
+
+  for (const [format, file] of [
+    ["Affiche A4", "cornergood-installer-a4.pdf"],
+    ["Affiche A5", "cornergood-installer-a5.pdf"],
+    ["Deux A5 sur une feuille A4", "cornergood-installer-2a5-sur-a4.pdf"],
+  ]) {
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("link", { name: `Télécharger le PDF : ${format}` })
+      .click();
+    const saved = await download;
+    expect(saved.suggestedFilename()).toBe(file);
+    const content = readFileSync(await saved.path());
+    expect(content.subarray(0, 5).toString()).toBe("%PDF-");
+  }
 });
