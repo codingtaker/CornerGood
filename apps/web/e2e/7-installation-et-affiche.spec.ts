@@ -10,13 +10,19 @@ import { accounts, signIn } from "./helpers";
 test("un visiteur trouve comment installer l'application", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Passer" }).click();
-  await page.getByRole("link", { name: "Installer l'application" }).click();
+  // Offered once on the page: by the card.
+  const card = page.getByRole("region", { name: "Installer l'application" });
+  await card.getByRole("link", { name: "Voir comment l'installer" }).click();
   await expect(page).toHaveURL(/\/installer$/);
   await expect(
     page.getByRole("heading", { name: "CornerGood sur votre téléphone" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Continuer sans installer" }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(card).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Installer l'application" }),
+  ).toHaveCount(0);
 });
 
 test("un professionnel imprime l'affiche de sa fiche", async ({ page }) => {
