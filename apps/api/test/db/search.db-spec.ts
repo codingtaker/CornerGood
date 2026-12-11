@@ -110,6 +110,8 @@ describeWithDatabase('public search', () => {
       hours?: boolean | Record<string, [string, string][]>;
       whatsapp?: boolean;
       photo?: MediaStatus;
+      /** The approved image imported for its icon (a logo). */
+      icon?: boolean;
       description?: string;
     } = {},
   ): Promise<{ id: string; slug: string }> {
@@ -191,6 +193,20 @@ describeWithDatabase('public search', () => {
           status: options.photo,
           is_cover: true,
           rejection_reason: options.photo === 'REJECTED' ? 'Floue.' : null,
+        })
+        .execute();
+    }
+    if (options.icon) {
+      await db
+        .insertInto('media')
+        .values({
+          establishment_id: id,
+          storage_key: `test/${randomUUID()}.webp`,
+          mime_type: 'image/webp',
+          size_bytes: 12,
+          status: 'APPROVED',
+          kind: 'ICON',
+          is_cover: false,
         })
         .execute();
     }
@@ -576,6 +592,15 @@ describeWithDatabase('public search', () => {
     expect(page.data[0].coverPhotoUrl).toMatch(
       new RegExp(`^/api/v1/listings/${approved.slug}/photos/[0-9a-f-]{36}$`),
     );
+    expect(page.data[1].coverPhotoUrl).toBeNull();
+  });
+
+  it('takes a logo neither for a photo nor for a cover (ADR-064)', async () => {
+    // Equal scores: the first id wins. Counted as a photo, the logo would win.
+    await listing({ id: FIRST_ID, name: 'Sans image' });
+    await listing({ id: LAST_ID, name: 'Logo seul', icon: true });
+    const page = await found({ category: 'reparation' });
+    expect(names(page)).toEqual(['Sans image', 'Logo seul']);
     expect(page.data[1].coverPhotoUrl).toBeNull();
   });
 

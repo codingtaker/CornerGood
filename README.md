@@ -168,7 +168,7 @@ The commune found from the position is only proposed: the person confirms or cha
 
 | Route (`/api/v1`) | Access | Effect |
 |---|---|---|
-| `GET /admin/catalogue` | moderator, administrator | Categories, subcategories and services, switched off ones too, with the number of published or pending listings using each |
+| `GET /admin/catalogue` | moderator, administrator | Categories, subcategories and services, switched off ones too, with the number of published, suspended or pending listings using each |
 | `POST /admin/catalogue/categories` | **administrator** | A category (body `name`, `applicableTo`) or a subcategory (body `name`, `parentId`); two levels only |
 | `PATCH /admin/catalogue/categories/:id` | **administrator** | Renames it (`name`) or switches it off or on (`isActive`) |
 | `POST /admin/catalogue/categories/:id/move` | **administrator** | Swaps it with its neighbour (`direction`: `up` or `down`) |
@@ -176,7 +176,7 @@ The commune found from the position is only proposed: the person confirms or cha
 | `PATCH /admin/catalogue/services/:id` | **administrator** | Renames it or switches it off or on |
 
 - Nothing is deleted, so old listings keep their words (ADR-083). The slug is made from the name at creation and never changes, so links keep working after a rename.
-- Two entries of the same place cannot have the same name (`409 NAME_TAKEN`, accents and case ignored). An entry used by published or pending listings cannot be switched off (`409 IN_USE`, with `count`).
+- Two entries of the same place cannot have the same name (`409 NAME_TAKEN`, accents and case ignored). An entry used by published, suspended or pending listings cannot be switched off (`409 IN_USE`, with `count`); and a suspended listing whose category is off cannot go back online until its category is corrected (`409 CATEGORY_INACTIVE`, ADR-097).
 - Every change answers with the whole catalogue. The public site may take up to an hour to show it (the web server keeps the categories, browsers keep `/categories` a day).
 - Screen: `/admin/catalogue`, read-only for moderators.
 
@@ -260,7 +260,7 @@ ADR-031 (loi n° 2019-014). Three public pages, in French (the version that appl
 - **Each result** also gives `openNow` (`true`, `false`, or `null` when today's hours are unknown) and `category.parentSlug` (the first-level category of a subcategory, for its drawing).
 - **Words**: each word of `q` must be in the name, the category or an active service of the listing, without accents or case ("ecran" finds "Remplacement d'écran"). Short words such as "de" or "la" are dropped. Migration 0010 adds `search_fold()`, the SQL side of this folding.
 - **Places**: a fixed place is found within the radius of its point; a home by its sector centre or its commune; a mobile activity by the communes it serves (RM-023). `bbox` keeps only listings with a point.
-- **Score** (ADR-015, ADR-064): `0.40 × category + 0.30 × service + 0.20 × proximity + 0.10 × completeness`, computed in SQL before paging; ties go by `id`. Proximity is `1 − distance / radius`, or `0.5` for a mobile activity serving the place. Completeness counts a quarter each for an approved photo, opening hours, a service and a second contact. The weights are in `apps/api/src/search/search.service.ts`.
+- **Score** (ADR-015, ADR-064): `0.40 × category + 0.30 × service + 0.20 × proximity + 0.10 × completeness`, computed in SQL before paging; ties go by `id`. Proximity is `1 − distance / radius`, or `0.5` for a mobile activity serving the place. Completeness counts a quarter each for an approved photo (not the image imported for the icon), opening hours, a service and a second contact. The weights are in `apps/api/src/search/search.service.ts`.
 - **What is read**: only what the public may see: `public_locations`, active services, approved photos. With a position, the answer is cached `private`, not `public`.
 - **Screens** (ADR-066, "one icon = one action"):
   - `/` (home): the logo, a large search field that suggests activities with their drawings as soon as two letters are typed, "Autour de moi" (the position, then the nearest first) with a commune list for those without GPS, the categories as picture cards, "À découvrir" (6 activities, the most complete first), the map, and the professionals' corner. A three-picture welcome shows once per phone (`localStorage`), skippable;
