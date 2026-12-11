@@ -108,12 +108,6 @@ export default async function HomePage() {
         </Link>
 
         <footer className="flex flex-col items-center">
-          <Link
-            href="/installer"
-            className="inline-flex min-h-10 items-center text-sm font-medium text-accent underline underline-offset-2"
-          >
-            {ui.home.install}
-          </Link>
           <LegalLinks />
         </footer>
       </main>

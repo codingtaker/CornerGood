@@ -47,7 +47,6 @@ export const fr = {
     proText:
       "Créez sa fiche gratuitement : elle sera visible après vérification par l'équipe.",
     proSignUp: "Créer un compte pro",
-    install: "Installer l'application",
     proSpace: "Espace pro",
   },
   nav: {
@@ -342,7 +341,6 @@ export const en: UiText = {
     proText:
       "Create its listing for free: it will be visible once the team has checked it.",
     proSignUp: "Create a pro account",
-    install: "Install the app",
     proSpace: "Pro space",
   },
   nav: {
