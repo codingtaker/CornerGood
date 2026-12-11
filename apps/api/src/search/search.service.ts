@@ -79,6 +79,15 @@ export interface SearchPage {
   meta: { page: number; limit: number; total: number };
 }
 
+/** A published listing as the map must know it, whatever the search. */
+export interface ListedPlace {
+  name: string;
+  /** Exact for a fixed place, the sector of a home; null when not told. */
+  position: { lat: number; lng: number } | null;
+  /** The exact place is not public (ADR-046): a home, a mobile activity. */
+  hidden: boolean;
+}
+
 interface Row {
   id: string;
   slug: string;
@@ -313,6 +322,33 @@ export class SearchService {
       // Services are not searched: none is said to answer the query.
       matched: sql`false`,
     });
+  }
+
+  /**
+   * Every published listing, for the map to leave out the OpenStreetMap
+   * places that are one of them (ADR-094). Not filtered by the search: the
+   * twin of a home would show its exact place (ADR-046) as soon as a filter
+   * took the listing off the map. Positions from public_locations only.
+   */
+  async places(): Promise<ListedPlace[]> {
+    const { rows } = await sql<{
+      name: string;
+      visibility: string;
+      lat: number | null;
+      lng: number | null;
+    }>`
+      SELECT e.name, pl.visibility,
+        ST_Y(pl.geom::geometry) AS lat, ST_X(pl.geom::geometry) AS lng
+      FROM establishments e
+      JOIN public_locations pl ON pl.establishment_id = e.id
+      WHERE e.publication_status = 'PUBLISHED'
+      ORDER BY e.name, e.id
+    `.execute(this.db);
+    return rows.map(({ name, visibility, lat, lng }) => ({
+      name,
+      position: lat !== null && lng !== null ? { lat, lng } : null,
+      hidden: visibility !== 'PUBLIC',
+    }));
   }
 
   /** One page of results, in the given order, with the total. */

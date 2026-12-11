@@ -18,7 +18,6 @@ import {
   loadOsmPlaces,
   OSM_MIN_ZOOM,
   osmFeatures,
-  withoutListed,
   type OsmPlace,
 } from "@/lib/osm-places";
 import {
@@ -109,8 +108,6 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let request: AbortController | null = null;
     const bySlug = new Map<string, SearchResult>();
-    let results: SearchResult[] = [];
-    let known: OsmPlace[] | null = null;
     let shown: OsmPlace[] = [];
     let asked = false;
 
@@ -192,23 +189,18 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
           "top-right",
         );
 
-        const drawOsm = () => {
-          if (!known) return;
-          shown = withoutListed(known, results);
-          (current.getSource("osm") as GeoJSONSource).setData(
-            osmFeatures(shown),
-          );
-        };
-        // Fetched once, and only for who zooms in. Without it (no network),
-        // the map works as before; the next move tries again.
+        // Fetched and drawn once, and only for who zooms in. Without it (no
+        // network), the map works as before; the next move tries again.
         const askOsm = () => {
           if (asked || current.getZoom() < OSM_MIN_ZOOM) return;
           asked = true;
           loadOsmPlaces(ui.lang)
             .then((places) => {
               if (cancelled) return;
-              known = places;
-              drawOsm();
+              shown = places;
+              (current.getSource("osm") as GeoJSONSource).setData(
+                osmFeatures(places),
+              );
             })
             .catch(() => {
               asked = false;
@@ -216,13 +208,11 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
         };
 
         const draw = (page: SearchPage) => {
-          results = page.data;
           bySlug.clear();
           for (const result of page.data) bySlug.set(result.slug, result);
           const { points, sectors } = toFeatures(page.data);
           (current.getSource("points") as GeoJSONSource).setData(points);
           (current.getSource("sectors") as GeoJSONSource).setData(sectors);
-          drawOsm();
         };
 
         const ask = () => {
