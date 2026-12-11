@@ -22,15 +22,18 @@ import {
  * category. The seed keeps adding only what is missing (seeder.ts).
  */
 
-/** Listings that count as using an entry: public, or waiting to be. */
-const IN_USE = ['PUBLISHED', 'PENDING'] as const;
+/**
+ * Listings that count as using an entry: public, waiting to be, or suspended,
+ * which one click puts back online (ADR-097).
+ */
+const IN_USE = ['PUBLISHED', 'PENDING', 'SUSPENDED'] as const;
 
 export interface CatalogueServiceEntry {
   id: string;
   name: string;
   slug: string;
   isActive: boolean;
-  /** Published or pending listings offering it. */
+  /** Published, suspended or pending listings offering it. */
   listings: number;
 }
 
@@ -41,7 +44,7 @@ export interface CatalogueCategory {
   slug: string;
   applicableTo: EntityType | null;
   isActive: boolean;
-  /** Published or pending listings in it (a parent: its subcategories too). */
+  /** The same, in it (a parent: its subcategories too). */
   listings: number;
   /** First level only: its subcategories and services, in order. */
   children: CatalogueCategory[];
@@ -371,7 +374,7 @@ export class CatalogueService {
     if (count === 0) return;
     throw new ConflictException({
       code: 'IN_USE',
-      message: `Fiches publiées ou en attente qui utilisent encore ${what} : ${count}. Changez d'abord leur catégorie ou leurs services.`,
+      message: `Fiches publiées, suspendues ou en attente qui utilisent encore ${what} : ${count}. Changez d'abord leur catégorie ou leurs services.`,
       count,
     });
   }

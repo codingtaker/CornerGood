@@ -1415,6 +1415,38 @@ describeWithDatabase('back-office (S4)', () => {
       });
     });
 
+    it('stays offline while its category is switched off (ADR-097)', async () => {
+      const id = await listing('PUBLISHED', 'Garage Catégorie Fermée');
+      await post(`listings/${id}/suspend`, admin, { reason }).expect(200);
+      const { category_id } = await db
+        .selectFrom('establishments')
+        .select('category_id')
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+      const offer = (is_active: boolean) =>
+        db
+          .updateTable('categories')
+          .set({ is_active })
+          .where('id', '=', category_id)
+          .execute();
+
+      await offer(false);
+      try {
+        const refused = await post(`listings/${id}/reinstate`, admin).expect(
+          409,
+        );
+        expect((refused.body as { code: string }).code).toBe(
+          'CATEGORY_INACTIVE',
+        );
+        expect(await statusOf(id)).toMatchObject({
+          publication_status: 'SUSPENDED',
+        });
+      } finally {
+        await offer(true);
+      }
+      await post(`listings/${id}/reinstate`, admin).expect(200);
+    });
+
     it('is the administrator’s alone, needs a reason, and only fits its status', async () => {
       const id = await listing('PUBLISHED', 'Garage Règles Edem');
       await post(`listings/${id}/suspend`, moderator, { reason }).expect(403);

@@ -5,7 +5,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Kysely, sql } from 'kysely';
+import { Kysely, sql, type Transaction } from 'kysely';
 import { TeamAlertsService } from '../alerts/team-alerts.service';
 import { KYSELY } from '../database/database.module';
 import type {
@@ -852,7 +852,11 @@ export class ModerationService {
     return this.get(id);
   }
 
-  /** SUSPENDED → PUBLISHED: back in search, as it was before. */
+  /**
+   * SUSPENDED → PUBLISHED: back in search, as it was before. Refused when its
+   * category was switched off meanwhile (ADR-097): no public listing sits in
+   * a hidden category.
+   */
   async reinstate(actorId: string, id: string): Promise<ModerationListing> {
     await this.move(actorId, id, {
       action: 'REINSTATE',
@@ -860,6 +864,14 @@ export class ModerationService {
       to: 'PUBLISHED',
       reason: null,
       refusal: "Cette fiche n'est pas suspendue : rien à remettre en ligne.",
+      check: async (trx) => {
+        if (await this.listings.categoryOffered(trx, id)) return;
+        throw new ConflictException({
+          code: 'CATEGORY_INACTIVE',
+          message:
+            "La catégorie de cette fiche n'est plus proposée. Corrigez d'abord sa catégorie, puis remettez la fiche en ligne.",
+        });
+      },
     });
     return this.get(id);
   }
@@ -932,6 +944,8 @@ export class ModerationService {
       to: PublicationStatus;
       reason: string | null;
       refusal: string;
+      /** Refuses the step for another reason than the status. */
+      check?: (trx: Transaction<Database>) => Promise<void>;
     },
   ): Promise<void> {
     await this.db.transaction().execute(async (trx) => {
@@ -947,6 +961,7 @@ export class ModerationService {
       if (listing.publication_status !== step.from) {
         throw invalidState(step.refusal);
       }
+      await step.check?.(trx);
       await trx
         .updateTable('establishments')
         .set({ publication_status: step.to })

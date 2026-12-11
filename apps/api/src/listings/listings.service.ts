@@ -1126,6 +1126,25 @@ export class ListingsService {
     return listing;
   }
 
+  /** Whether the listing's category, and its parent, are still offered. */
+  async categoryOffered(
+    db: Kysely<Database>,
+    listingId: string,
+  ): Promise<boolean> {
+    const row = await db
+      .selectFrom('establishments')
+      .innerJoin('categories', 'categories.id', 'establishments.category_id')
+      .leftJoin('categories as parent', 'parent.id', 'categories.parent_id')
+      .select(
+        sql<boolean>`categories.is_active AND coalesce(parent.is_active, true)`.as(
+          'offered',
+        ),
+      )
+      .where('establishments.id', '=', listingId)
+      .executeTakeFirst();
+    return row?.offered ?? false;
+  }
+
   private async checkCategory(
     db: Kysely<Database>,
     categoryId: string,

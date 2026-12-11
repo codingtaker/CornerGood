@@ -35,8 +35,8 @@ export default async function CataloguePage() {
         subtitle={
           admin
             ? t(
-                "Ajoutez, renommez, ordonnez ou désactivez les catégories et les services. Rien n'est supprimé, et une entrée encore utilisée par des fiches publiées ou en attente ne peut pas être désactivée. Le site peut mettre jusqu'à une heure à afficher un changement.",
-                "Add, rename, reorder or switch off categories and services. Nothing is deleted, and an entry still used by published or pending listings cannot be switched off. The site may take up to an hour to show a change.",
+                "Ajoutez, renommez, ordonnez ou désactivez les catégories et les services. Rien n'est supprimé, et une entrée encore utilisée par des fiches publiées, suspendues ou en attente ne peut pas être désactivée. Le site peut mettre jusqu'à une heure à afficher un changement.",
+                "Add, rename, reorder or switch off categories and services. Nothing is deleted, and an entry still used by published, suspended or pending listings cannot be switched off. The site may take up to an hour to show a change.",
               )
             : t(
                 "Les catégories et les services du site. Seul l'administrateur les modifie.",

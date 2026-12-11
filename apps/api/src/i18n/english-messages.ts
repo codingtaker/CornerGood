@@ -195,6 +195,8 @@ const EXACT: Record<string, string> = {
     'The professional is waiting for a decision on this listing: approve or refuse their request before correcting it.',
   "Cette fiche n'est pas suspendue : rien à remettre en ligne.":
     'This listing is not suspended: nothing to put back online.',
+  "La catégorie de cette fiche n'est plus proposée. Corrigez d'abord sa catégorie, puis remettez la fiche en ligne.":
+    'The category of this listing is no longer offered. Correct its category first, then put the listing back online.',
   "Aucune modification n'attend de décision sur cette fiche : elle a été retirée ou déjà décidée.":
     'No change awaits a decision on this listing: it was withdrawn or already decided.',
   "Cette photo n'est pas envoyée pour validation : sa fiche est en cours de modification.":
@@ -346,9 +348,9 @@ const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
     (n) => `Give a name of 2 to ${n} characters.`,
   ],
   [
-    /^Fiches publiées ou en attente qui utilisent encore (cette catégorie|ce service) : (\d+)\. Changez d'abord leur catégorie ou leurs services\.$/,
+    /^Fiches publiées, suspendues ou en attente qui utilisent encore (cette catégorie|ce service) : (\d+)\. Changez d'abord leur catégorie ou leurs services\.$/,
     (what, n) =>
-      `Published or pending listings still using ${what === 'ce service' ? 'this service' : 'this category'}: ${n}. Change their category or services first.`,
+      `Published, suspended or pending listings still using ${what === 'ce service' ? 'this service' : 'this category'}: ${n}. Change their category or services first.`,
   ],
   [/^Page de 1 à (\d+)\.$/, (n) => `Page 1 to ${n}.`],
   [/^De 1 à (\d+) résultats par page\.$/, (n) => `1 to ${n} results per page.`],
