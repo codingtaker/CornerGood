@@ -85,6 +85,14 @@ export class RolesGuard implements CanActivate {
           "Acceptez les conditions d'utilisation et la politique de confidentialité pour continuer.",
       });
     }
+    // The team's secret phrase first (ADR-100): without it, a message from
+    // CornerGood could not be told from a false one.
+    if (user.phrasePending) {
+      throw new ForbiddenException({
+        code: 'SECURITY_PHRASE_REQUIRED',
+        message: 'Choisissez d’abord votre phrase secrète dans « Mon compte ».',
+      });
+    }
     return true;
   }
 }

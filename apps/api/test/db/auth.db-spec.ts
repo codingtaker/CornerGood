@@ -39,6 +39,7 @@ class FakeSms implements SmsSender {
   }
 }
 const sms = new FakeSms();
+import { phraseChosen } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -137,6 +138,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           role: 'PROFESSIONAL',
           fullName: 'Kossi Mensah',
           termsPending: false,
+          phrasePending: false,
         },
       });
       const header = (response.headers['set-cookie'] as unknown as string[])[0];
@@ -1194,6 +1196,21 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         .post('/api/v1/auth/login')
         .send({ phone: '90000099', password: 'mot de passe administrateur' })
         .expect(200);
+      // A new administrator chooses their secret phrase first (ADR-100).
+      const waiting = await http()
+        .get('/api/v1/admin/overview')
+        .set('Cookie', sessionCookie(response))
+        .expect(403);
+      expect(waiting.body).toMatchObject({ code: 'SECURITY_PHRASE_REQUIRED' });
+      await http()
+        .put('/api/v1/auth/me/security-phrase')
+        .set('Cookie', sessionCookie(response))
+        .set('Origin', process.env.WEB_ORIGIN as string)
+        .send({
+          phrase: 'Bonjour, gardienne du back-office',
+          password: 'mot de passe administrateur',
+        })
+        .expect(200);
       const { total } = await db
         .selectFrom('users')
         .select((eb) => eb.fn.countAll<string>().as('total'))
@@ -1222,6 +1239,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           phone: `+228${phone}`,
           password_hash: await hashPassword(password),
           role,
+          ...phraseChosen(role),
         })
         .execute();
       return sessionCookie(
@@ -1352,6 +1370,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           phone: '+22897760002',
           password_hash: await hashPassword(password),
           role: 'ADMIN',
+          ...phraseChosen('ADMIN'),
         })
         .execute();
       admin = sessionCookie(
@@ -1387,7 +1406,22 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       expect(promoted.body).toMatchObject({
         member: { id: recruitId, fullName: 'Yawa Recrue', role: 'MODERATOR' },
       });
-      // Same session, no new sign-in: the role is read on every request.
+      // Same session, no new sign-in: the role is read on every request. The
+      // secret phrase first (ADR-100), then the queue.
+      const waiting = await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', recruitCookie)
+        .expect(403);
+      expect(waiting.body).toMatchObject({ code: 'SECURITY_PHRASE_REQUIRED' });
+      await http()
+        .put('/api/v1/auth/me/security-phrase')
+        .set('Cookie', recruitCookie)
+        .set('Origin', process.env.WEB_ORIGIN as string)
+        .send({
+          phrase: 'Bonjour, nouvelle recrue',
+          password: recruit.password,
+        })
+        .expect(200);
       await http()
         .get('/api/v1/admin/moderation')
         .set('Cookie', recruitCookie)
@@ -1452,6 +1486,152 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       ).id;
       await demote(adminId, admin).expect(404);
       await demote('pas-un-identifiant', admin).expect(404);
+    });
+  });
+
+  describe('the secret phrase of the team (ADR-100)', () => {
+    const phrase = 'Hello, administrateur fainéant';
+    const origin = process.env.WEB_ORIGIN as string;
+    let ip = 0;
+
+    async function member(
+      role: 'ADMIN' | 'MODERATOR' | 'PROFESSIONAL',
+      phone: string,
+    ) {
+      const password = `mot de passe ${phone} phrase`;
+      const { id } = await db
+        .insertInto('users')
+        .values({
+          full_name: `Membre ${phone}`,
+          phone: `+228${phone}`,
+          password_hash: await hashPassword(password),
+          role,
+          terms_accepted_at: sql<Date>`now()`,
+          terms_version: TERMS_VERSION,
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      const login = await http()
+        .post('/api/v1/auth/login')
+        .set('X-Forwarded-For', `203.0.113.${(ip += 1) + 200}`)
+        .send({ phone, password })
+        .expect(200);
+      return { id, password, cookie: sessionCookie(login), login };
+    }
+    const choose = (cookie: string, body: object) =>
+      http()
+        .put('/api/v1/auth/me/security-phrase')
+        .set('Cookie', cookie)
+        .set('Origin', origin)
+        .send(body);
+    const stored = (id: string) =>
+      db
+        .selectFrom('users')
+        .select(['security_phrase_sealed', 'security_phrase_set_at'])
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+
+    it('keeps the back-office closed until it is chosen, then opens it', async () => {
+      const admin = await member('ADMIN', '97300001');
+      expect(admin.login.body).toMatchObject({ user: { phrasePending: true } });
+      const closed = await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', admin.cookie)
+        .expect(403);
+      expect(closed.body).toMatchObject({ code: 'SECURITY_PHRASE_REQUIRED' });
+      expect(
+        (
+          await http()
+            .get('/api/v1/auth/me/security-phrase')
+            .set('Cookie', admin.cookie)
+            .expect(200)
+        ).body,
+      ).toEqual({ setAt: null });
+
+      const chosen = await choose(admin.cookie, {
+        phrase: `  ${phrase} `,
+        password: admin.password,
+      }).expect(200);
+      expect(chosen.body).toMatchObject({ user: { phrasePending: false } });
+      // Never given back, by any route.
+      expect(JSON.stringify(chosen.body)).not.toContain('fainéant');
+      const { body } = (await http()
+        .get('/api/v1/auth/me/security-phrase')
+        .set('Cookie', admin.cookie)
+        .expect(200)) as { body: object };
+      expect(Object.keys(body)).toEqual(['setAt']);
+      expect(JSON.stringify(body)).not.toContain('fainéant');
+      await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', admin.cookie)
+        .expect(200);
+
+      // Sealed: the database never holds it in plain text.
+      const row = await stored(admin.id);
+      expect(row.security_phrase_set_at).not.toBeNull();
+      expect(row.security_phrase_sealed?.toString('utf8')).not.toContain(
+        'fainéant',
+      );
+      expect(row.security_phrase_sealed?.toString('latin1')).not.toContain(
+        'administrateur',
+      );
+    });
+
+    it('needs the password, refuses a phrase that shows it, and slows guessing', async () => {
+      const moderator = await member('MODERATOR', '97300002');
+      const wrong = await choose(moderator.cookie, {
+        phrase,
+        password: 'pas le bon',
+      }).expect(401);
+      expect(wrong.body).toMatchObject({ field: 'password' });
+      const shown = await choose(moderator.cookie, {
+        phrase: `Bonjour ${moderator.password}`,
+        password: moderator.password,
+      }).expect(400);
+      expect(shown.body).toMatchObject({
+        fields: { phrase: expect.any(String) as string },
+      });
+      await choose(moderator.cookie, {
+        phrase: 'Court',
+        password: moderator.password,
+      }).expect(400);
+      expect(await stored(moderator.id)).toEqual({
+        security_phrase_sealed: null,
+        security_phrase_set_at: null,
+      });
+
+      for (let i = 0; i < 4; i += 1) {
+        await choose(moderator.cookie, { phrase, password: 'faux' }).expect(
+          401,
+        );
+      }
+      await choose(moderator.cookie, {
+        phrase,
+        password: moderator.password,
+      }).expect(429);
+    });
+
+    it('is the team’s alone, and goes with a deleted account', async () => {
+      const pro = await member('PROFESSIONAL', '97300003');
+      expect(pro.login.body).toMatchObject({ user: { phrasePending: false } });
+      await choose(pro.cookie, { phrase, password: pro.password }).expect(403);
+      expect((await stored(pro.id)).security_phrase_set_at).toBeNull();
+
+      const moderator = await member('MODERATOR', '97300004');
+      await choose(moderator.cookie, {
+        phrase,
+        password: moderator.password,
+      }).expect(200);
+      await http()
+        .delete('/api/v1/auth/me')
+        .set('Cookie', moderator.cookie)
+        .set('Origin', origin)
+        .send({ password: moderator.password })
+        .expect(204);
+      expect(await stored(moderator.id)).toEqual({
+        security_phrase_sealed: null,
+        security_phrase_set_at: null,
+      });
     });
   });
 });

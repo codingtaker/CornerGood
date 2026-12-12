@@ -15,6 +15,11 @@ export interface SessionUser {
    * the professional space sends them to /accepter-les-conditions first.
    */
   termsPending: boolean;
+  /**
+   * A team member without a secret phrase (ADR-100): the back-office sends
+   * them to /phrase-secrete first.
+   */
+  phrasePending: boolean;
 }
 
 /** Roles that may open /admin. The API checks it again on every call. */

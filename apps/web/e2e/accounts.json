@@ -19,5 +19,10 @@
     "name": "Boutique Invitée Navigateur",
     "phone": "90 00 01 04",
     "password": "invite navigateur e2e"
+  },
+  "newcomer": {
+    "name": "Recrue Navigateur",
+    "phone": "90 00 01 05",
+    "password": "recrue navigateur e2e"
   }
 }

@@ -23,6 +23,7 @@ import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
 import { ACTOR_CONSENT_NOTE } from '../../src/listings/ownership';
 import { LocalDiskStorage } from '../../src/media/media-storage';
+import { phraseChosen } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -102,6 +103,7 @@ describeWithDatabase('import of the field survey actors (ADR-090)', () => {
         phone: '+22890990099',
         password_hash: await hashPassword('mot de passe admin import'),
         role: 'ADMIN',
+        ...phraseChosen('ADMIN'),
       })
       .returning('id')
       .executeTakeFirstOrThrow());

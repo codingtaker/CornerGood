@@ -133,6 +133,8 @@ export class AccountDeletionService {
           is_active: false,
           last_login_at: null,
           deleted_at: sql<Date>`now()`,
+          security_phrase_sealed: null,
+          security_phrase_set_at: null,
         })
         .where('id', '=', userId)
         .execute();

@@ -1,4 +1,6 @@
 import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { AppEnvironment } from '../config/env.validation';
 import { Kysely, sql } from 'kysely';
 import { KYSELY } from '../database/database.module';
 import { Database } from '../database/database.types';
@@ -9,11 +11,68 @@ import {
   checkCredentials,
   toAuthenticatedUser,
 } from './credentials';
-import { hashPassword } from './password-hasher';
+import { hashPassword, verifyPassword } from './password-hasher';
+import { InvalidInputError } from './account-input';
+import {
+  PhraseInput,
+  PhraseSealer,
+  phraseRevealsPassword,
+} from './security-phrase';
 
 @Injectable()
 export class AuthService {
-  constructor(@Inject(KYSELY) private readonly db: Kysely<Database>) {}
+  private readonly sealer: PhraseSealer;
+
+  constructor(
+    @Inject(KYSELY) private readonly db: Kysely<Database>,
+    config: ConfigService<AppEnvironment, true>,
+  ) {
+    this.sealer = new PhraseSealer(config.get('OTP_SECRET', { infer: true }));
+  }
+
+  /** When the secret phrase was chosen, or null; never the phrase itself. */
+  async phraseSetAt(userId: string): Promise<Date | null> {
+    const row = await this.db
+      .selectFrom('users')
+      .select('security_phrase_set_at')
+      .where('id', '=', userId)
+      .executeTakeFirst();
+    return row?.security_phrase_set_at ?? null;
+  }
+
+  /**
+   * A team member chooses or changes their secret phrase (ADR-100), confirmed
+   * by their password. Null when the password is wrong.
+   */
+  async setPhrase(
+    userId: string,
+    { phrase, password }: PhraseInput,
+  ): Promise<AuthenticatedUser | null> {
+    const row = await this.db
+      .selectFrom('users')
+      .select('password_hash')
+      .where('id', '=', userId)
+      .where('is_active', '=', true)
+      .executeTakeFirst();
+    if (!row || !(await verifyPassword(password, row.password_hash))) {
+      return null;
+    }
+    if (phraseRevealsPassword(phrase, password)) {
+      throw new InvalidInputError({
+        phrase: 'Votre phrase ne doit pas contenir votre mot de passe.',
+      });
+    }
+    const user = await this.db
+      .updateTable('users')
+      .set({
+        security_phrase_sealed: this.sealer.seal(phrase),
+        security_phrase_set_at: sql<Date>`now()`,
+      })
+      .where('id', '=', userId)
+      .returning(AUTHENTICATED_USER_COLUMNS)
+      .executeTakeFirstOrThrow();
+    return toAuthenticatedUser(user);
+  }
 
   /** Public sign-up only ever creates PROFESSIONAL accounts (ADR-047). */
   async signUp(input: SignUpInput): Promise<AuthenticatedUser> {

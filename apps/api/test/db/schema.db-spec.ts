@@ -1134,6 +1134,7 @@ describeWithDatabase('database schema', () => {
         fullName: 'Yawa Agbeko',
         // Inserted here without consent, as by the team (ADR-089).
         termsPending: true,
+        phrasePending: false,
       });
     });
 

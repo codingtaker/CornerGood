@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { phraseChosen } from '../db/staff-phrase';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { sql } from 'kysely';
@@ -36,7 +37,10 @@ type Account = { name: string; phone: string; password: string };
 const accounts = JSON.parse(
   // Kept with the browser tests (apps/web/e2e), which sign in with them.
   readFileSync(resolve(__dirname, '../../../web/e2e/accounts.json'), 'utf8'),
-) as Record<'admin' | 'moderator' | 'professional' | 'invited', Account>;
+) as Record<
+  'admin' | 'moderator' | 'professional' | 'invited' | 'newcomer',
+  Account
+>;
 
 /** cornergood_test on the same server as the owner URL of the root .env. */
 function testDatabaseUrl(): string {
@@ -95,6 +99,8 @@ async function prepare(testUrl: string): Promise<Photos> {
       professional: 'PROFESSIONAL',
       // Created by the team, as by the survey import: no consent yet (ADR-089).
       invited: 'PROFESSIONAL',
+      // New to the team: no secret phrase yet (ADR-100).
+      newcomer: 'MODERATOR',
     } as const;
     for (const key of Object.keys(roles) as (keyof typeof roles)[]) {
       const account = accounts[key];
@@ -105,6 +111,7 @@ async function prepare(testUrl: string): Promise<Photos> {
           phone: `+228${account.phone.replace(/ /g, '')}`,
           password_hash: await hashPassword(account.password),
           role: roles[key],
+          ...(key === 'newcomer' ? {} : phraseChosen(roles[key])),
           ...(key === 'invited'
             ? {}
             : {

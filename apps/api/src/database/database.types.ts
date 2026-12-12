@@ -90,6 +90,9 @@ export interface UsersTable {
   terms_accepted_at: Timestamp | null;
   /** The date of the conditions accepted, "YYYY-MM-DD". */
   terms_version: string | null;
+  /** The secret phrase of a team member, sealed (migration 0016, ADR-100). */
+  security_phrase_sealed: Buffer | null;
+  security_phrase_set_at: Timestamp | null;
 }
 
 export interface SessionsTable {

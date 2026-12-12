@@ -7,6 +7,7 @@ import { getT } from "@/lib/lang";
 import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
 import { DeleteAccountForm } from "./delete-account-form";
 import { EmailForm } from "./email-form";
+import { PhraseForm } from "@/components/phrase-form";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -21,6 +22,10 @@ export default async function AccountPage() {
   const answer = await apiFetch("/auth/me/email");
   const email = answer.ok
     ? ((await answer.json()) as { email: string | null }).email
+    : null;
+  const phrase = team ? await apiFetch("/auth/me/security-phrase") : null;
+  const phraseSetAt = phrase?.ok
+    ? ((await phrase.json()) as { setAt: string | null }).setAt
     : null;
 
   return (
@@ -45,6 +50,19 @@ export default async function AccountPage() {
       >
         <EmailForm initial={email} team={team} />
       </section>
+
+      {team && (
+        <section
+          id="phrase"
+          aria-labelledby="phrase-title"
+          className="card flex flex-col gap-3"
+        >
+          <h2 id="phrase-title" className="text-lg font-semibold text-brown">
+            {t("Phrase secrète", "Secret phrase")}
+          </h2>
+          <PhraseForm setAt={phraseSetAt} />
+        </section>
+      )}
 
       <Link
         href="/confidentialite"
