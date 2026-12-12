@@ -22,6 +22,7 @@ import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
 import type { Statistics } from '../../src/statistics/statistics.service';
+import { phraseChosen } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -63,6 +64,7 @@ describeWithDatabase('statistics (ADR-079)', () => {
         phone: `+228${phone}`,
         password_hash: await hashPassword(password),
         role,
+        ...phraseChosen(role),
         created_at: createdAt,
       })
       .returning('id')

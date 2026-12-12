@@ -13,6 +13,11 @@ export interface AuthenticatedUser {
    * accepted an older version. The professional space waits for it.
    */
   termsPending: boolean;
+  /**
+   * A team member without a secret phrase (ADR-100): the back-office waits
+   * until they choose one.
+   */
+  phrasePending: boolean;
 }
 
 /** The columns that make an AuthenticatedUser. */
@@ -21,6 +26,7 @@ export const AUTHENTICATED_USER_COLUMNS = [
   'role',
   'full_name',
   'terms_version',
+  'security_phrase_set_at',
 ] as const;
 
 export function toAuthenticatedUser(row: {
@@ -28,6 +34,7 @@ export function toAuthenticatedUser(row: {
   role: UserRole;
   full_name: string;
   terms_version: string | null;
+  security_phrase_set_at: Date | null;
 }): AuthenticatedUser {
   return {
     id: row.id,
@@ -35,6 +42,8 @@ export function toAuthenticatedUser(row: {
     fullName: row.full_name,
     termsPending:
       row.role === 'PROFESSIONAL' && row.terms_version !== TERMS_VERSION,
+    phrasePending:
+      row.role !== 'PROFESSIONAL' && row.security_phrase_set_at === null,
   };
 }
 

@@ -25,6 +25,7 @@ import {
   MailSender,
 } from '../../src/mail/mail.module';
 import { SMS_SENDER, SmsSender } from '../../src/sms/sms.module';
+import { phraseChosen } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -97,6 +98,7 @@ describeWithDatabase('team alerts', () => {
         email,
         password_hash: await hashPassword(password),
         role,
+        ...phraseChosen(role),
         // A professional who signed up accepted the conditions (ADR-089).
         ...(role === 'PROFESSIONAL'
           ? { terms_accepted_at: new Date(), terms_version: TERMS_VERSION }

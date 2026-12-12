@@ -28,6 +28,7 @@ import {
   MEDIA_STORAGE,
   newMediaKey,
 } from '../../src/media/media-storage';
+import { phraseChosen } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -80,6 +81,7 @@ describeWithDatabase('back-office (S4)', () => {
         phone: `+228${phone.replace(/ /g, '')}`,
         password_hash: await hashPassword(password),
         role,
+        ...phraseChosen(role),
       })
       .returning('id')
       .executeTakeFirstOrThrow();

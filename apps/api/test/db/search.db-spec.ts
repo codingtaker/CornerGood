@@ -38,6 +38,7 @@ import {
   SearchService,
   type ScoreWeights,
 } from '../../src/search/search.service';
+import { phraseChosen } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -863,6 +864,7 @@ describeWithDatabase('public search', () => {
           phone: `+228${phone}`,
           password_hash: await hashPassword(password),
           role,
+          ...phraseChosen(role),
         })
         .onConflict((oc) => oc.column('phone').doNothing())
         .execute();

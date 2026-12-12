@@ -97,6 +97,7 @@ export class SessionService {
         'users.role',
         'users.full_name',
         'users.terms_version',
+        'users.security_phrase_set_at',
       ])
       .where('sessions.token_hash', '=', hashToken(token))
       .where('sessions.expires_at', '>', sql<Date>`now()`)

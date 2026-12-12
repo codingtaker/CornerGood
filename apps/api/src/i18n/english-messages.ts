@@ -41,6 +41,14 @@ const EXACT: Record<string, string> = {
   'Demande inconnue.': 'Unknown request.',
   'Adresse e-mail invalide.': 'Invalid email address.',
   'Mot de passe incorrect.': 'Wrong password.',
+  'Choisissez d’abord votre phrase secrète dans « Mon compte ».':
+    'First choose your secret phrase in “My account”.',
+  'Utilisez seulement des lettres, des chiffres et des signes.':
+    'Use only letters, digits and signs.',
+  'Entrez votre mot de passe pour confirmer.':
+    'Enter your password to confirm.',
+  'Votre phrase ne doit pas contenir votre mot de passe.':
+    'Your phrase must not contain your password.',
   'Connectez-vous pour continuer.': 'Sign in to continue.',
   "Acceptez les conditions d'utilisation et la politique de confidentialité pour créer un compte.":
     'Accept the terms of use and the privacy policy to create an account.',
@@ -278,6 +286,10 @@ const EXACT: Record<string, string> = {
 
 /** Messages with a number or a word inside: the same sentence, in English. */
 const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
+  [
+    /^Écrivez une phrase de (\d+) à (\d+) caractères\.$/,
+    (min, max) => `Write a phrase of ${min} to ${max} characters.`,
+  ],
   [
     /^Le mot de passe doit contenir au moins (\d+) caractères\.$/,
     (n) => `The password must have at least ${n} characters.`,

@@ -22,6 +22,7 @@ import {
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
+import { phraseChosen } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -70,6 +71,7 @@ describeWithDatabase('reports', () => {
         phone: `+228${phone}`,
         password_hash: await hashPassword(password),
         role,
+        ...phraseChosen(role),
       })
       .returning('id')
       .executeTakeFirstOrThrow();

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   ConflictException,
+  ForbiddenException,
   Controller,
   Delete,
   Get,
@@ -31,6 +32,7 @@ import { AccountDeletionService } from './account-deletion.service';
 import { CurrentUser, readCookie, SessionGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 import type { AuthenticatedUser } from './credentials';
+import { readPhraseInput } from './security-phrase';
 import { SESSION_COOKIE, SessionService } from './session.service';
 import { clientKey, tooManyAttemptsMessage } from './throttle';
 import { ThrottleService } from './throttle.service';
@@ -284,6 +286,56 @@ export class AuthController {
       throw error;
     }
     return { email: await this.auth.setEmail(user.id, email) };
+  }
+
+  /** When the team member chose their secret phrase (ADR-100), never the phrase. */
+  @Get('me/security-phrase')
+  @UseGuards(SessionGuard)
+  async myPhrase(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ setAt: Date | null }> {
+    return { setAt: await this.auth.phraseSetAt(user.id) };
+  }
+
+  /**
+   * Chooses or changes it, confirmed by the password; the team only. Under
+   * the session guard alone: a member without a phrase must reach it.
+   */
+  @Put('me/security-phrase')
+  @UseGuards(SessionGuard)
+  async setMyPhrase(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ user: AuthenticatedUser }> {
+    if (user.role === 'PROFESSIONAL') {
+      throw new ForbiddenException({
+        message: "Vous n'avez pas accès à cet espace.",
+      });
+    }
+    // Wrong passwords counted per account, as at sign-in.
+    const key = `phrase:user:${user.id}`;
+    await this.refuseWhileBlocked([key], response);
+    try {
+      const updated = await this.auth.setPhrase(user.id, readPhraseInput(body));
+      if (!updated) {
+        await this.throttle.record(key, this.throttle.policies.loginPhone);
+        throw new UnauthorizedException({
+          message: 'Mot de passe incorrect.',
+          field: 'password',
+        });
+      }
+      await this.throttle.clear(key);
+      return { user: updated };
+    } catch (error) {
+      if (error instanceof InvalidInputError) {
+        throw new BadRequestException({
+          message: 'Vérifiez les champs indiqués.',
+          fields: error.problems,
+        });
+      }
+      throw error;
+    }
   }
 
   /**

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { getT } from "@/lib/lang";
 import { ADMIN_ROLES, getCurrentUser } from "@/lib/session";
 import { SignOutButton } from "../sign-out-button";
@@ -23,6 +24,8 @@ export default async function AdminLayout({
   const t = await getT();
   const staff = user && ADMIN_ROLES.includes(user.role) ? user : null;
   if (!staff) return <div className="min-h-dvh">{children}</div>;
+  // The secret phrase first (ADR-100); the API refuses the rest until then.
+  if (staff.phrasePending) redirect("/phrase-secrete");
   return (
     <div className="min-h-dvh">
       <AdminFrame
