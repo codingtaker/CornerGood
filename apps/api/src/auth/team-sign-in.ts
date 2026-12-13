@@ -73,7 +73,11 @@ const NO_PHRASE =
 const NEVER_ASKED =
   'CornerGood ne vous demandera JAMAIS ce code, votre mot de passe ou une clé, ni par téléphone, ni par message.';
 
-export interface TeamCodeMessage {
+/** Alerts and notices ask nothing: they only inform (ADR-102). */
+const NEVER_ASKED_ANY =
+  'CornerGood ne vous demandera JAMAIS de code, de mot de passe ou de clé, ni par téléphone, ni par message.';
+
+export interface SecurityMessage {
   subject: string;
   text: string;
   html: string;
@@ -91,25 +95,75 @@ function escapeHtml(text: string): string {
 }
 
 /** The format of every security message (ADR-100): the phrase first. */
+function securityMessage(
+  phrase: string | null,
+  subject: string,
+  lines: string[],
+): SecurityMessage {
+  const first = phrase ?? NO_PHRASE;
+  return {
+    subject,
+    text: [first, ...lines].join('\n'),
+    html: [
+      `<p><strong>${escapeHtml(first)}</strong></p>`,
+      ...lines.map((line) => `<p>${escapeHtml(line)}</p>`),
+    ].join('\n'),
+    logText: [phrase ? '[phrase secrète]' : NO_PHRASE, ...lines].join('\n'),
+  };
+}
+
 export function teamCodeMessage(
   phrase: string | null,
   code: string,
-): TeamCodeMessage {
-  const first = phrase ?? NO_PHRASE;
-  const codeLine = `Votre code CornerGood : ${spaced(code)} (valable ${TEAM_STEP_MINUTES} minutes).`;
-  const text = [first, codeLine, NEVER_ASKED].join('\n');
-  return {
-    subject: 'Votre code de connexion CornerGood',
-    text,
-    html: [
-      `<p><strong>${escapeHtml(first)}</strong></p>`,
-      `<p>${escapeHtml(codeLine)}</p>`,
-      `<p>${escapeHtml(NEVER_ASKED)}</p>`,
-    ].join('\n'),
-    logText: [
-      phrase ? '[phrase secrète]' : NO_PHRASE,
-      codeLine,
-      NEVER_ASKED,
-    ].join('\n'),
-  };
+): SecurityMessage {
+  return securityMessage(phrase, 'Votre code de connexion CornerGood', [
+    `Votre code CornerGood : ${spaced(code)} (valable ${TEAM_STEP_MINUTES} minutes).`,
+    NEVER_ASKED,
+  ]);
+}
+
+/** Someone keeps failing to enter a team account (ADR-102). */
+export function attackAlertMessage(
+  phrase: string | null,
+  failures: number,
+): SecurityMessage {
+  return securityMessage(
+    phrase,
+    'Alerte : quelqu’un essaie d’entrer dans votre compte CornerGood',
+    [
+      `Quelqu’un a essayé d’entrer dans votre compte CornerGood : ${failures} essais refusés en 24 heures.`,
+      'Vous n’avez rien à faire : le site a refusé ces essais et ralentit l’adresse qui les fait. Votre compte n’est pas bloqué.',
+      'Si vous pensez que votre mot de passe est connu, ouvrez vous-même le site CornerGood et changez-le dans « Mon compte ».',
+      NEVER_ASKED_ANY,
+    ],
+  );
+}
+
+/** "13 décembre 2026 à 02:15", the time of Lomé. */
+export function lomeTime(at: Date): string {
+  return new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Africa/Lome',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(at);
+}
+
+/** Sent after each team sign-in (ADR-102). */
+export function signInNoticeMessage(
+  phrase: string | null,
+  at: Date,
+): SecurityMessage {
+  return securityMessage(
+    phrase,
+    'Nouvelle connexion à votre compte CornerGood',
+    [
+      `Nouvelle connexion à votre compte CornerGood le ${lomeTime(at)} (heure de Lomé).`,
+      'Si c’est vous, vous n’avez rien à faire.',
+      'Si ce n’est pas vous, ouvrez vous-même le site CornerGood, changez votre mot de passe dans « Mon compte », puis votre phrase secrète.',
+      NEVER_ASKED_ANY,
+    ],
+  );
 }

@@ -36,6 +36,7 @@ import { readPhraseInput } from './security-phrase';
 import { SESSION_COOKIE, SessionService } from './session.service';
 import { clientKey, tooManyAttemptsMessage } from './throttle';
 import { ThrottleService } from './throttle.service';
+import { TeamSignInService } from './team-sign-in.service';
 
 /** The same answer for an unknown number, a wrong password or a closed account. */
 const SIGN_IN_FAILED = 'Numéro ou mot de passe incorrect.';
@@ -50,6 +51,7 @@ export class AuthController {
     private readonly throttle: ThrottleService,
     private readonly otp: OtpService,
     private readonly accounts: AccountDeletionService,
+    private readonly team: TeamSignInService,
     private readonly config: ConfigService<AppEnvironment, true>,
   ) {}
 
@@ -123,6 +125,13 @@ export class AuthController {
       const { loginIp, loginPhone } = this.throttle.policies;
       await this.throttle.record(ipKey, loginIp);
       if (phoneKey) await this.throttle.record(phoneKey, loginPhone);
+      // Whoever tries a team number here is counted as an attack on that
+      // account too (ADR-102): the alert does not depend on the page used.
+      if (input) {
+        await this.team.recordFailure(
+          await this.team.targets({ phone: input.phone }),
+        );
+      }
       throw new UnauthorizedException({ message: SIGN_IN_FAILED });
     }
     if (phoneKey) await this.throttle.clear(phoneKey);

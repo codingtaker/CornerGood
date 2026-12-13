@@ -1784,9 +1784,27 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       mails.length = 0;
       await db
         .deleteFrom('auth_throttle')
-        .where('key', 'like', 'team-code:%')
+        .where((eb) =>
+          eb.or([
+            eb('key', 'like', 'team-code:%'),
+            eb('key', 'like', 'team-fail:%'),
+            eb('key', 'like', 'team-alert:%'),
+          ]),
+        )
         .execute();
     });
+    /** The e-mail whose subject starts so, once sent in the background. */
+    const mailWith = async (subject: string) => {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const found = mails.find((m) => m.subject.startsWith(subject));
+        if (found) return found;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      throw new Error(`No e-mail « ${subject} »`);
+    };
+    /** Lets the e-mails started in the background arrive. */
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 300));
+    const alerts = () => mails.filter((m) => m.subject.startsWith('Alerte'));
 
     it('refuses any wrong element with the same answer, and opens nothing', async () => {
       const pro = { phone: '97 51 00 02', password: 'je suis professionnel' };
@@ -1926,14 +1944,69 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       expect(Number(again.headers['retry-after'])).toBeGreaterThan(0);
     });
 
-    it('never blocks the account: wrong passwords slow the address only', async () => {
+    it('blocks the address after 10 failures, never the account, and alerts its owner once (ADR-102)', async () => {
       const attacker = '198.51.100.250';
-      for (let i = 0; i < 30; i += 1) {
-        await login({ ...admin, password: `essai ${i}` }, attacker).expect(401);
-      }
-      await login(admin, attacker).expect(429);
-      // From the owner's own address, still in.
+      const fail = (i: number) =>
+        login({ ...admin, password: `essai ${i}` }, attacker).expect(401);
+      for (let i = 0; i < 4; i += 1) await fail(i);
+      await settle();
+      expect(alerts()).toEqual([]);
+
+      // The fifth failure in 24 hours: an alert, opened by the phrase.
+      await fail(4);
+      const alert = await mailWith('Alerte');
+      expect(alert.to).toBe(admin.email);
+      expect(alert.text.split('\n')[0]).toBe(phrase);
+      expect(alert.text).toContain('5 essais refusés en 24 heures');
+      expect(alert.text).toContain('Votre compte n’est pas bloqué.');
+      expect(alert.logText).not.toContain('fainéant');
+
+      // The tenth from the same address blocks it 15 minutes, right or wrong.
+      for (let i = 5; i < 10; i += 1) await fail(i);
+      const blocked = await login(admin, attacker).expect(429);
+      expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(14 * 60);
+      // From the owner's own address, still in: the account is never blocked.
       await login(admin).expect(200);
+      // One alert an hour at most, however many failures.
+      await settle();
+      expect(alerts()).toHaveLength(1);
+    });
+
+    it('counts a team number tried on /connexion as an attack too (ADR-102)', async () => {
+      for (let i = 0; i < 4; i += 1) {
+        await login({ ...admin, email: `faux${i}@example.org` }).expect(401);
+      }
+      await http()
+        .post('/api/v1/auth/login')
+        .set('X-Forwarded-For', nextIp())
+        .send({ phone: admin.phone, password: 'un essai sur /connexion' })
+        .expect(401);
+      const alert = await mailWith('Alerte');
+      expect(alert.text.split('\n')[0]).toBe(phrase);
+      // A wrong number aims at nobody: no counter for it.
+      await login({ ...admin, phone: '97 59 99 99' }).expect(401);
+      const counters = await db
+        .selectFrom('auth_throttle')
+        .select('key')
+        .where('key', 'like', 'team-fail:%')
+        .execute();
+      expect(counters).toEqual([{ key: `team-fail:user:${adminId}` }]);
+    });
+
+    it('sends « Nouvelle connexion » after each team sign-in, the phrase first (ADR-102)', async () => {
+      const step = await freshStep();
+      await askCode(step, 'SMS').expect(202);
+      await settle();
+      expect(mails).toEqual([]);
+      await verify(step, await sms.codeFor(e164)).expect(200);
+      const notice = await mailWith('Nouvelle connexion');
+      expect(notice.to).toBe(admin.email);
+      expect(notice.text.split('\n')[0]).toBe(phrase);
+      expect(notice.text).toMatch(
+        /le \d{1,2} \S+ \d{4} à \d{2}:\d{2} \(heure de Lomé\)/,
+      );
+      expect(notice.text).not.toMatch(/https?:|equipe/);
+      expect(notice.logText).not.toContain('fainéant');
     });
 
     it('takes a code printed on the server, as a last resort', async () => {
@@ -1943,7 +2016,9 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       expect(issued.fullName).toBe('Chef Quatre Éléments');
       // Nothing was sent.
       expect(sms.sent).toEqual([]);
-      expect(mails).toEqual([]);
+      expect(mails.filter((m) => m.subject.startsWith('Votre code'))).toEqual(
+        [],
+      );
       await verify(step, issued.code).expect(200);
       // Never for a professional or an unknown number.
       await expect(issueTeamCode(db, otp, '+22897510002')).rejects.toThrow(

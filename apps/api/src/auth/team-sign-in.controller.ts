@@ -59,7 +59,10 @@ export class TeamSignInController {
     const input = readTeamSignIn(body);
     const userId = input ? await this.team.check(input) : null;
     if (!userId) {
-      await this.throttle.record(ipKey, this.throttle.policies.loginIp);
+      await this.throttle.record(ipKey, this.throttle.policies.teamLoginIp);
+      // Counted on the account aimed at, never blocking it; an alert from
+      // the fifth failure in 24 hours (ADR-102).
+      if (input) await this.team.recordFailure(await this.team.targets(input));
       throw new UnauthorizedException({ message: TEAM_SIGN_IN_FAILED });
     }
     const { token, expiresAt } = await this.team.open(userId);
@@ -126,6 +129,7 @@ export class TeamSignInController {
       readCookie(request.headers.cookie, SESSION_COOKIE),
       true,
     );
+    this.team.noticeInBackground(step.userId, new Date());
     response.cookie(SESSION_COOKIE, token, {
       ...this.cookieOptions('/'),
       expires: expiresAt,
