@@ -117,7 +117,8 @@ export interface TeamSignInStepsTable {
 /** The anonymous measure of use (ADR-104): no account, no address. */
 export type UsageEventType = 'SEARCH' | 'CONTACT_CLICK' | 'VISIT';
 export type ContactChannel = 'PHONE' | 'WHATSAPP' | 'DIRECTIONS' | 'WEBSITE';
-export type VisitSource = 'QR' | 'WHATSAPP' | 'SEARCH_ENGINE';
+/** SHARE: a link sent with the share button, by any app (ADR-105). */
+export type VisitSource = 'QR' | 'SHARE' | 'SEARCH_ENGINE';
 
 export interface UsageEventsTable {
   id: Generated<string>;

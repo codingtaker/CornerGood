@@ -106,7 +106,7 @@ export default async function UsagePage({
   ];
   const sources: [string, [string, string]][] = [
     ["QR", ["Code QR (affiche)", "QR code (poster)"]],
-    ["WHATSAPP", ["Lien partagé sur WhatsApp", "Link shared on WhatsApp"]],
+    ["SHARE", ["Lien partagé (bouton Partager)", "Shared link (Share button)"]],
     ["SEARCH_ENGINE", ["Moteur de recherche", "Search engine"]],
     ["OTHER", ["Autre ou direct", "Other or direct"]],
   ];

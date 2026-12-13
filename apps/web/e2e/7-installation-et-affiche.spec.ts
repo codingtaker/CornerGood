@@ -36,8 +36,13 @@ test("un professionnel imprime l'affiche de sa fiche", async ({ page }) => {
   await expect(page).toHaveURL(/\/affiche$/);
   await expect(
     page.getByRole("img", {
-      name: /QR code vers .*\/fiches\/atelier-navigateur-kodjo$/,
+      // ?src=qr: a visit from the poster (ADR-105).
+      name: /QR code vers .*\/fiches\/atelier-navigateur-kodjo\?src=qr$/,
     }),
+  ).toBeVisible();
+  // Under the code, the plain address to type by hand.
+  await expect(
+    page.getByText(/\/fiches\/atelier-navigateur-kodjo$/),
   ).toBeVisible();
 
   // On paper: the poster alone.

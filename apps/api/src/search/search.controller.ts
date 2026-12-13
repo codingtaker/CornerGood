@@ -1,4 +1,5 @@
 import {
+  Req,
   BadRequestException,
   CanActivate,
   Controller,
@@ -26,7 +27,7 @@ import {
 import { readSearchQuery } from './search-input';
 import type { SearchQuery } from './search-input';
 import { SearchService } from './search.service';
-import { UsageService } from '../usage/usage.service';
+import { USAGE_SKIP_HEADER, UsageService } from '../usage/usage.service';
 import type { ListedPlace, SearchPage } from './search.service';
 
 /** Every search counts: 60 per minute per address (§9). */
@@ -61,6 +62,7 @@ export class SearchController {
   @UseGuards(SearchThrottleGuard)
   async search(
     @Query() raw: Record<string, unknown>,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<SearchPage> {
     let query: SearchQuery;
@@ -81,8 +83,12 @@ export class SearchController {
       query.near ? 'private, max-age=60' : 'public, max-age=60',
     );
     const page = await this.searchService.search(query);
-    // Counted after the answer, without its position (ADR-104).
-    this.usage.searchInBackground(query, page.meta.total);
+    // Counted after the answer, without its position (ADR-104). Not the
+    // lists the site's pages ask for themselves (« À découvrir », « D'autres
+    // acteurs près d'ici »): no visitor typed them (ADR-105).
+    if (request.headers[USAGE_SKIP_HEADER] !== 'skip') {
+      this.usage.searchInBackground(query, page.meta.total);
+    }
     return page;
   }
 

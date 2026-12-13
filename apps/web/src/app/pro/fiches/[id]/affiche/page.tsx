@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { Poster } from "@/components/poster";
 import { getT } from "@/lib/lang";
+import { listingUrl } from "@/lib/listing-seo";
 import type { OwnListing } from "@/lib/listings";
 import { siteUrl } from "@/lib/seo";
 import { apiFetch, getCurrentUser } from "@/lib/session";
@@ -58,7 +59,8 @@ export default async function ListingPosterPage({
         <Poster
           title={listing.name}
           text="Scannez pour voir notre fiche et nous contacter."
-          url={`${siteUrl()}/fiches/${encodeURIComponent(listing.slug)}`}
+          url={`${listingUrl(siteUrl(), listing.slug)}?src=qr`}
+          address={listingUrl(siteUrl(), listing.slug)}
         />
       )}
     </main>

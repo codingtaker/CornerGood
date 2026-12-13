@@ -9,7 +9,7 @@
 export const VISIT_WEEK_KEY = "cornergood-visit-week";
 
 export type ContactChannel = "PHONE" | "WHATSAPP" | "DIRECTIONS" | "WEBSITE";
-export type VisitSource = "QR" | "WHATSAPP" | "SEARCH_ENGINE";
+export type VisitSource = "QR" | "SHARE" | "SEARCH_ENGINE";
 
 export type UsageEvent =
   | { type: "VISIT"; returningWeekly: boolean; source: VisitSource | null }
@@ -38,8 +38,8 @@ const SEARCH_ENGINES =
   /(^|\.)(google|bing|yahoo|duckduckgo|ecosia|qwant|yandex|baidu)\.[a-z.]+$/;
 
 /**
- * Where the visit comes from: ?src=qr (the poster) or ?src=whatsapp (a shared
- * link), else a search engine by the page that led here. Only the kind is
+ * Where the visit comes from: ?src=qr (a poster) or ?src=partage (a link sent
+ * with the share button, by any app, ADR-105), else a search engine by the page that led here. Only the kind is
  * kept, never the address of that page.
  */
 export function visitSource(
@@ -48,7 +48,7 @@ export function visitSource(
 ): VisitSource | null {
   const src = new URLSearchParams(search).get("src");
   if (src === "qr") return "QR";
-  if (src === "whatsapp") return "WHATSAPP";
+  if (src === "partage") return "SHARE";
   try {
     if (SEARCH_ENGINES.test(new URL(referrer).hostname)) return "SEARCH_ENGINE";
   } catch {

@@ -19,11 +19,19 @@ export function VisitCounter() {
         window.location.search,
         document.referrer,
       );
-      if (!visit) return;
-      window.localStorage.setItem(VISIT_WEEK_KEY, visit.week);
-      sendUsage(visit.event);
+      if (visit) {
+        window.localStorage.setItem(VISIT_WEEK_KEY, visit.week);
+        sendUsage(visit.event);
+      }
     } catch {
       // No storage (private browsing): nothing is counted.
+    }
+    // Read once: ?src= leaves the address bar, so that the page shared on
+    // from here is not counted again as coming from the poster (ADR-105).
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("src")) {
+      url.searchParams.delete("src");
+      window.history.replaceState(window.history.state, "", url);
     }
   }, [pathname]);
   return null;

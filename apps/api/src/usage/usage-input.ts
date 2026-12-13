@@ -14,7 +14,7 @@ export const CONTACT_CHANNELS: readonly ContactChannel[] = [
 ];
 export const VISIT_SOURCES: readonly VisitSource[] = [
   'QR',
-  'WHATSAPP',
+  'SHARE',
   'SEARCH_ENGINE',
 ];
 
