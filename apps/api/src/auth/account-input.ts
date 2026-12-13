@@ -5,7 +5,7 @@
 
 /** Minimum for professionals. Administrators need 12 (ADR-047). */
 export const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_LENGTH = 256;
+export const MAX_PASSWORD_LENGTH = 256;
 // Same rule as the CHECK constraint on users.phone (E.164).
 const E164 = /^\+[1-9][0-9]{7,14}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

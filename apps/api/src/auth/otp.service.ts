@@ -21,6 +21,7 @@ export const ADMIN_CODE_TTL_MINUTES = 60;
 const PURPOSE_TEXT: Record<OtpPurpose, string> = {
   LOGIN_UNLOCK: 'pour débloquer votre connexion',
   PASSWORD_RESET: 'pour changer votre mot de passe',
+  TEAM_SIGN_IN: 'pour vous connecter',
 };
 
 export function otpMessage(code: string, purpose: OtpPurpose): string {
@@ -61,7 +62,7 @@ export class OtpService {
       .executeTakeFirst();
     if (!user) return;
 
-    const { code } = await this.store(user.id, purpose, OTP_TTL_MINUTES);
+    const { code } = await this.create(user.id, purpose, OTP_TTL_MINUTES);
     await this.sms.send(phone, otpMessage(code, purpose));
   }
 
@@ -82,7 +83,7 @@ export class OtpService {
       .where('role', '=', 'PROFESSIONAL')
       .executeTakeFirst();
     if (!user) return null;
-    const stored = await this.store(
+    const stored = await this.create(
       user.id,
       'PASSWORD_RESET',
       ADMIN_CODE_TTL_MINUTES,
@@ -91,7 +92,7 @@ export class OtpService {
   }
 
   /** A new code, which replaces the live one of the same purpose. */
-  private async store(
+  async create(
     userId: string,
     purpose: OtpPurpose,
     ttlMinutes: number,
@@ -146,6 +147,21 @@ export class OtpService {
     purpose: OtpPurpose,
     code: string,
   ): Promise<string | null> {
+    const user = await this.db
+      .selectFrom('users')
+      .select('id')
+      .where('phone', '=', phone)
+      .where('is_active', '=', true)
+      .executeTakeFirst();
+    return user ? this.consumeForUser(user.id, purpose, code) : null;
+  }
+
+  /** The same, for an account already known (the team sign-in, ADR-101). */
+  async consumeForUser(
+    userId: string,
+    purpose: OtpPurpose,
+    code: string,
+  ): Promise<string | null> {
     // Takes one try first, in a single statement: concurrent guesses cannot
     // get more than OTP_MAX_ATTEMPTS tries between them.
     const live = await this.db
@@ -155,13 +171,7 @@ export class OtpService {
       .where('consumed_at', 'is', null)
       .where('expires_at', '>', sql<Date>`now()`)
       .where('attempts', '<', OTP_MAX_ATTEMPTS)
-      .where('user_id', '=', (eb) =>
-        eb
-          .selectFrom('users')
-          .select('id')
-          .where('phone', '=', phone)
-          .where('is_active', '=', true),
-      )
+      .where('user_id', '=', userId)
       .returning(['id', 'user_id', 'code_hash'])
       .executeTakeFirst();
     if (!live || !timingSafeEqual(this.hash(code), live.code_hash)) {

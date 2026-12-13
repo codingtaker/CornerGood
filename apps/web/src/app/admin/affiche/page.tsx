@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function PosterPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?suivant=/admin/affiche");
+  if (!user) redirect("/equipe/connexion?suivant=/admin/affiche");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const t = await getT();
   return (

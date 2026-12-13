@@ -77,7 +77,13 @@ export function AccountForm({ mode, next }: AccountFormProps) {
         field?: Field;
         fields?: Partial<Record<Field, string>>;
         unlockBySms?: boolean;
+        code?: string;
       };
+      // The team signs in on its own page, with a code (ADR-101).
+      if (body.code === "TEAM_SIGN_IN_REQUIRED") {
+        router.replace(`/equipe/connexion?suivant=${encodeURIComponent(next)}`);
+        return;
+      }
       setMessage(
         body.message ??
           t(

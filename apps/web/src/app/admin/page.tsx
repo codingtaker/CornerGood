@@ -63,7 +63,7 @@ function Stat({
 
 export default async function AdminPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?suivant=/admin");
+  if (!user) redirect("/equipe/connexion?suivant=/admin");
   const t = await getT();
 
   // The API refuses these figures to a professional (403); the page says so

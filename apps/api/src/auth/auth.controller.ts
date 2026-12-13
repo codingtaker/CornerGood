@@ -39,6 +39,11 @@ import { ThrottleService } from './throttle.service';
 
 /** The same answer for an unknown number, a wrong password or a closed account. */
 const SIGN_IN_FAILED = 'Numéro ou mot de passe incorrect.';
+/** A team member signs in on /equipe/connexion, with a code (ADR-101). */
+const TEAM_SIGN_IN_REQUIRED = {
+  code: 'TEAM_SIGN_IN_REQUIRED',
+  message: 'Les membres de l’équipe se connectent sur la page de l’équipe.',
+};
 /** Wrong, expired, used or out of tries: the same answer. */
 const WRONG_CODE = { message: 'Code incorrect ou expiré.', field: 'code' };
 
@@ -123,6 +128,10 @@ export class AuthController {
       throw new UnauthorizedException({ message: SIGN_IN_FAILED });
     }
     if (phoneKey) await this.throttle.clear(phoneKey);
+    // The password is not enough for the team: no session here.
+    if (user.role !== 'PROFESSIONAL') {
+      throw new ForbiddenException(TEAM_SIGN_IN_REQUIRED);
+    }
     await this.startSession(user.id, request, response);
     return { user };
   }
@@ -176,7 +185,7 @@ export class AuthController {
     @Body() body: unknown,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ user: AuthenticatedUser }> {
+  ): Promise<{ user: AuthenticatedUser; teamSignIn?: true }> {
     const failureKey = `otp:fail:ip:${clientKey(request.ip)}`;
     await this.refuseWhileBlocked([failureKey], response);
 
@@ -209,6 +218,8 @@ export class AuthController {
     const user = await this.auth.setPassword(userId, input.password);
     await this.sessions.closeAll(userId);
     await this.throttle.clear(`login:phone:${input.phone}`);
+    // A team member then signs in with a code (ADR-101): no session here.
+    if (user.role !== 'PROFESSIONAL') return { user, teamSignIn: true };
     await this.startSession(user.id, request, response);
     return { user };
   }

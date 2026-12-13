@@ -63,7 +63,7 @@ export default async function StatisticsPage({
   searchParams: Promise<{ periode?: string }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?suivant=/admin/statistiques");
+  if (!user) redirect("/equipe/connexion?suivant=/admin/statistiques");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const ui = await getUi();
   const { lang } = ui;

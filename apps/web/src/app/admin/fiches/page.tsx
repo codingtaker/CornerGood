@@ -75,7 +75,7 @@ export default async function AllListingsPage({
   searchParams: Promise<Partial<Filters> & { page?: string }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?suivant=/admin/fiches");
+  if (!user) redirect("/equipe/connexion?suivant=/admin/fiches");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const ui = await getUi();
   const { lang } = ui;

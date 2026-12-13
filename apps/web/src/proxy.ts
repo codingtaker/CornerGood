@@ -9,7 +9,12 @@ import { SESSION_COOKIE } from "./lib/session-cookie";
 export function proxy(request: NextRequest) {
   if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
 
-  const signIn = new URL("/connexion", request.url);
+  // The team has its own sign-in, with a code (ADR-101).
+  const team = request.nextUrl.pathname.startsWith("/admin");
+  const signIn = new URL(
+    team ? "/equipe/connexion" : "/connexion",
+    request.url,
+  );
   signIn.searchParams.set(
     "suivant",
     request.nextUrl.pathname + request.nextUrl.search,

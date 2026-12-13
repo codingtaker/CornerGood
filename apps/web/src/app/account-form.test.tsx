@@ -176,3 +176,36 @@ describe("AccountForm, sign-up", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });
+
+describe("AccountForm, a team member (ADR-101)", () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    replace.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("is sent to the team sign-in", async () => {
+    fetchMock.mockReturnValueOnce(
+      answer(403, {
+        code: "TEAM_SIGN_IN_REQUIRED",
+        message:
+          "Les membres de l’équipe se connectent sur la page de l’équipe.",
+      }),
+    );
+    render(<AccountForm mode="login" next="/admin/fiches" />);
+    fireEvent.change(screen.getByPlaceholderText("90 12 34 56"), {
+      target: { value: "90 12 34 56" },
+    });
+    fireEvent.click(screen.getByText("Se connecter"));
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        "/equipe/connexion?suivant=%2Fadmin%2Ffiches",
+      ),
+    );
+  });
+});

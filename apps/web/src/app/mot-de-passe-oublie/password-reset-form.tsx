@@ -50,7 +50,11 @@ export function PasswordResetForm() {
         body: JSON.stringify({ ...data, phone }),
       });
       if (response.ok) {
-        router.replace("/pro");
+        const done = (await response.json().catch(() => ({}))) as {
+          teamSignIn?: boolean;
+        };
+        // A team member then signs in with a code (ADR-101).
+        router.replace(done.teamSignIn ? "/equipe/connexion" : "/pro");
         router.refresh();
         return;
       }

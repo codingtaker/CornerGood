@@ -25,7 +25,7 @@ import {
   MailSender,
 } from '../../src/mail/mail.module';
 import { SMS_SENDER, SmsSender } from '../../src/sms/sms.module';
-import { phraseChosen } from './staff-phrase';
+import { phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -107,7 +107,9 @@ describeWithDatabase('team alerts', () => {
       .returning('id')
       .executeTakeFirstOrThrow();
     let cookie = '';
-    if (active) {
+    if (active && role !== 'PROFESSIONAL') {
+      cookie = await teamCookie(db, phone);
+    } else if (active) {
       const response = await http()
         .post('/api/v1/auth/login')
         .set('X-Forwarded-For', nextIp())

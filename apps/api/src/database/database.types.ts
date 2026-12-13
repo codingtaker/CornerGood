@@ -101,6 +101,17 @@ export interface SessionsTable {
   user_id: string;
   created_at: CreatedAt;
   expires_at: Timestamp;
+  /** Opened by the team sign-in with a code (migration 0017, ADR-101). */
+  team_verified: Generated<boolean>;
+}
+
+/** The step between the three elements and the code (ADR-101). */
+export interface TeamSignInStepsTable {
+  id: Generated<string>;
+  user_id: string;
+  token_hash: ColumnType<Buffer, Buffer, never>;
+  created_at: CreatedAt;
+  expires_at: Timestamp;
 }
 
 export interface AuthThrottleTable {
@@ -111,7 +122,7 @@ export interface AuthThrottleTable {
   updated_at: Generated<Date>;
 }
 
-export type OtpPurpose = 'LOGIN_UNLOCK' | 'PASSWORD_RESET';
+export type OtpPurpose = 'LOGIN_UNLOCK' | 'PASSWORD_RESET' | 'TEAM_SIGN_IN';
 
 export interface OtpCodesTable {
   id: Generated<string>;
@@ -301,6 +312,7 @@ export interface Database {
   communes: CommunesTable;
   users: UsersTable;
   sessions: SessionsTable;
+  team_sign_in_steps: TeamSignInStepsTable;
   categories: CategoriesTable;
   services: ServicesTable;
   establishments: EstablishmentsTable;

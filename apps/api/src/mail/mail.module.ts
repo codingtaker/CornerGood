@@ -14,6 +14,8 @@ export interface MailMessage {
   subject: string;
   text: string;
   html: string;
+  /** What a log may show instead of the text: the secret phrase hidden. */
+  logText?: string;
 }
 
 export interface MailSender {
@@ -28,7 +30,9 @@ export class ConsoleMailSender implements MailSender {
   private readonly logger = new Logger('Mail');
 
   send(message: MailMessage): Promise<void> {
-    this.logger.log(`To ${message.to}: ${message.subject}\n${message.text}`);
+    this.logger.log(
+      `To ${message.to}: ${message.subject}\n${message.logText ?? message.text}`,
+    );
     return Promise.resolve();
   }
 }
