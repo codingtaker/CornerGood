@@ -9,6 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
     title: t("Connexion de l'équipe · CornerGood", "Team sign-in · CornerGood"),
+    // Linked from nowhere, kept out of search engines (ADR-101). Not listed
+    // in robots.txt either: that file is public and would give the address.
+    robots: { index: false, follow: false },
   };
 }
 

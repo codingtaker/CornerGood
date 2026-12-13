@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function SecretPhrasePage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/equipe/connexion?suivant=/admin");
+  if (!user) redirect("/connexion?suivant=/admin");
   if (!ADMIN_ROLES.includes(user.role) || !user.phrasePending) {
     redirect("/admin");
   }

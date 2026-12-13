@@ -11,14 +11,22 @@ const admin = accounts.admin;
 test("l'administrateur se connecte avec un code reçu par e-mail", async ({
   page,
 }) => {
-  // The professionals' page sends the team to its own.
+  // The professionals' page opens nothing for the team, and says nothing
+  // more than for a wrong password: no link, no address of the team page.
   await page.goto("/connexion?suivant=/admin");
   await page.getByLabel("Numéro de téléphone").fill(admin.phone);
   await page
     .getByRole("textbox", { name: /^Mot de passe/ })
     .fill(admin.password);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page).toHaveURL(/\/equipe\/connexion/);
+  await expect(
+    page.getByText("Numéro ou mot de passe incorrect."),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/connexion\?suivant=/);
+  await expect(page.locator('a[href*="equipe"]')).toHaveCount(0);
+
+  // The administrator knows the address of the team page.
+  await page.goto("/equipe/connexion");
   await expect(
     page.getByRole("heading", { name: "Connexion de l'équipe" }),
   ).toBeVisible();
