@@ -21,7 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
  * days (session.service.ts), SMS codes 10 minutes then erased a day later
  * (otp.service.ts), sign-in counters erased after 2 days (throttle.service.ts),
  * report contacts after 12 months (maintenance.service.ts), backups 6 monthly
- * copies (deploy/backup.sh).
+ * copies (deploy/backup.sh). The team (ADR-100 to ADR-102): sessions 12 hours,
+ * the phrase sealed and erased with the account. Never the address of the
+ * team sign-in here. A change that concerns only the team keeps the date: the
+ * date is the version the professionals accept (ADR-089).
  */
 export default async function PrivacyPage() {
   await connection();
@@ -236,6 +239,12 @@ export default async function PrivacyPage() {
             "To block people trying to guess passwords, the server counts attempts per number and per internet address (IP). These counters are erased 2 days after the last attempt.",
           )}
         </p>
+        <p>
+          {t(
+            "Les comptes de l'équipe CornerGood (modérateurs et administrateurs) sont mieux protégés : pour se connecter, il faut aussi un code reçu par e-mail ou par SMS. Chaque membre choisit une phrase secrète, gardée chiffrée, qui ouvre chaque message de sécurité qu'il reçoit : le code, une alerte quand quelqu'un essaie d'entrer dans son compte, et un avis après chaque connexion. Les essais visant son compte sont comptés, sans jamais le bloquer.",
+            "The accounts of the CornerGood team (moderators and administrators) are better protected: signing in also takes a code received by e-mail or SMS. Each member chooses a secret phrase, kept encrypted, that opens every security message they receive: the code, an alert when someone tries to enter their account, and a notice after each sign-in. Attempts aimed at their account are counted, without ever blocking it.",
+          )}
+        </p>
       </LegalSection>
 
       <LegalSection
@@ -274,8 +283,8 @@ export default async function PrivacyPage() {
               </li>
               <li>
                 {t(
-                  "Resend (États-Unis), qui envoie les alertes par e-mail à l'équipe CornerGood : il reçoit l'adresse du membre de l'équipe et le nom de la fiche concernée.",
-                  "Resend (United States), which sends the alerts by e-mail to the CornerGood team: it receives the team member's address and the name of the listing concerned.",
+                  "Resend (États-Unis), qui envoie les e-mails à l'équipe CornerGood (alertes sur les fiches, codes de connexion, messages de sécurité) : il reçoit l'adresse du membre de l'équipe et le contenu du message.",
+                  "Resend (United States), which sends the e-mails to the CornerGood team (alerts about listings, sign-in codes, security messages): it receives the team member's address and the content of the message.",
                 )}
               </li>
               <li>
@@ -311,8 +320,14 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {t(
-              "Codes SMS : effacés un jour après leur fin de validité.",
-              "SMS codes: erased one day after they expire.",
+              "Connexion d'un membre de l'équipe : 12 heures au plus. Sa phrase secrète est effacée avec son compte.",
+              "A team member staying signed in: 12 hours at most. Their secret phrase is erased with their account.",
+            )}
+          </li>
+          <li>
+            {t(
+              "Codes reçus par SMS ou par e-mail : effacés un jour après leur fin de validité.",
+              "Codes received by SMS or e-mail: erased one day after they expire.",
             )}
           </li>
           <li>
@@ -416,8 +431,8 @@ export default async function PrivacyPage() {
       <LegalSection title={t("9. Changements", "9. Changes")}>
         <p>
           {t(
-            "La date en haut de cette page change à chaque modification. En cas de changement important, les professionnels inscrits en sont informés.",
-            "The date at the top of this page changes with every update. In case of a major change, registered professionals are informed.",
+            "La date en haut de cette page change à chaque modification qui concerne les professionnels. En cas de changement important, les professionnels inscrits en sont informés.",
+            "The date at the top of this page changes with every update that concerns professionals. In case of a major change, registered professionals are informed.",
           )}
         </p>
       </LegalSection>
