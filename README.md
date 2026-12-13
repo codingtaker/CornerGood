@@ -312,6 +312,18 @@ Measured before and after with the two commands above, on the same seed.
 - **"À découvrir" read by the server** (`apps/web/src/lib/discover.ts`, kept 60 s): the home page arrives with its listings, the first photo loads first (`fetchpriority="high"`) and the others wait their turn (`loading="lazy"`). At most one search a minute from the site's server, whatever the number of visits.
 - Not done, kept as leads: a trigram index (`pg_trgm`, a migration) for the words without a position, smaller photos for the cards, the results page still read by the browser (it keeps its offline copy).
 
+## Anonymous measure of use (ADR-104)
+
+- **Off until the IPDCP declaration names it.** `USAGE_TRACKING=on` in `.env` (`deploy/.env` in production, then `docker compose up -d api`) turns it on; `off`, the default, records nothing. Both answers stay the same (`204`), so a visitor's phone never knows.
+- **What is counted** (tables `usage_events` and `usage_query_weeks`, migration `0018`), with the day only, never an account, an internet address, a position or a time:
+  - a **search** for something (page 1, not a move of the map), recorded by the API after its answer: the words in lowercase with **digits masked** (`#`, so a phone number never stays), the category, the commune, the number of results;
+  - a **contact** tapped on a listing (call, WhatsApp, directions, website): `POST /api/v1/events` with the slug and the way; the API keeps the listing, its first-level category and its commune, and keeps nothing for a listing that is not published;
+  - one **visit** a week per phone (`apps/web/src/app/visit-counter.tsx`, public pages only): whether it came the week before (the phone keeps the Monday of its last visit, `cornergood-visit-week`, nothing else) and where it comes from: `?src=qr` (the poster), `?src=whatsapp` (a shared link) or a search engine, by its name only.
+- **`POST /events` takes a closed list of fields** (`apps/api/src/usage/usage-input.ts`): any other field is refused (`400`). 600 a hour per address.
+- **The words fade after 90 days** (`QUERY_TEXT_DAYS`): an hourly task adds them to their weekly totals, then erases them from the events. The privacy page reads the same number (a test checks it).
+- **The team sees totals only**, on `/admin/statistiques/usage` (`GET /admin/statistics/usage?weeks=4|12|52`, moderators and administrator): searches, those with no result and their words (the actors to recruit), contacts by way, category and commune, visitors coming back, where they come from.
+- Changing it changed the privacy page, so the conditions moved to version `2026-12-13`: each professional accepts them again once (ADR-089).
+
 ## Search engines
 
 - **`/sitemap.xml`** lists the home page, `/recherche`, `/inscription` and every published listing (`/fiches/{slug}`, with the date it last changed), from `GET /listings` of the API (slug and date only, published listings only, cached one hour). If the API cannot answer, the public pages are still listed.

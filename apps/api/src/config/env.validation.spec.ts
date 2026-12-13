@@ -23,6 +23,7 @@ describe('validateEnvironment', () => {
       RESEND_API_KEY: '',
       MAIL_FROM: 'CornerGood <onboarding@resend.dev>',
       MEDIA_DIR: '../../var/media',
+      USAGE_TRACKING: 'off',
     });
   });
 
@@ -179,5 +180,26 @@ describe('validateEnvironment', () => {
     ).toThrow(
       /DATABASE_URL must start with postgres[\s\S]*WEB_ORIGIN is required[\s\S]*API_PORT must be an integer/,
     );
+  });
+});
+
+describe('USAGE_TRACKING (ADR-104)', () => {
+  const base = {
+    DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+    WEB_ORIGIN: 'http://localhost:3000',
+    OTP_SECRET: 'x'.repeat(32),
+  };
+
+  it('is off unless set to on', () => {
+    expect(validateEnvironment(base).USAGE_TRACKING).toBe('off');
+    expect(
+      validateEnvironment({ ...base, USAGE_TRACKING: 'ON' }).USAGE_TRACKING,
+    ).toBe('on');
+  });
+
+  it('refuses anything but on or off', () => {
+    expect(() =>
+      validateEnvironment({ ...base, USAGE_TRACKING: 'yes' }),
+    ).toThrow('USAGE_TRACKING must be on or off');
   });
 });

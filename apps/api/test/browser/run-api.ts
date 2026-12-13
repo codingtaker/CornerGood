@@ -264,6 +264,8 @@ async function main(): Promise<void> {
     return Promise.resolve();
   };
   process.env.MAIL_PROVIDER = 'console';
+  // The anonymous measure of use, on for journey 13 (ADR-104).
+  process.env.USAGE_TRACKING = 'on';
   // Every journey signs the team in from the same address, again and again:
   // the code limits would stop them, not a guesser (ADR-101).
   DEFAULT_THROTTLE_POLICIES.teamCode = {

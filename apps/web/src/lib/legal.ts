@@ -10,7 +10,7 @@
  * TERMS_VERSION in apps/api/src/auth/account-input.ts, whenever their text
  * changes in substance: each account keeps the version it accepted.
  */
-export const LEGAL_VERSION = "2026-12-04";
+export const LEGAL_VERSION = "2026-12-13";
 
 /** "4 décembre 2026", or "4 December 2026" in English. */
 export function legalVersionLabel(

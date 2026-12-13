@@ -27,7 +27,15 @@ export interface AppEnvironment {
   MAIL_FROM: string;
   /** Folder of the photos (ADR-029), never served as is. */
   MEDIA_DIR: string;
+  /**
+   * The anonymous measure of use (ADR-104): "on" records it, "off" (the
+   * default) records nothing, until the IPDCP declaration mentions it.
+   */
+  USAGE_TRACKING: UsageTracking;
 }
+
+export const USAGE_TRACKING_VALUES = ['off', 'on'] as const;
+export type UsageTracking = (typeof USAGE_TRACKING_VALUES)[number];
 
 /** Add a provider here and in sms/sms.module.ts. */
 export const SMS_PROVIDERS = ['console', 'africasms'] as const;
@@ -148,6 +156,12 @@ export function validateEnvironment(
       ? rawEnvironment.MEDIA_DIR.trim()
       : '../../var/media';
 
+  const usageTracking =
+    readOptional(rawEnvironment, 'USAGE_TRACKING').toLowerCase() || 'off';
+  if (!(USAGE_TRACKING_VALUES as readonly string[]).includes(usageTracking)) {
+    errors.push('USAGE_TRACKING must be on or off');
+  }
+
   if (errors.length > 0) {
     throw new Error(`Invalid environment:\n- ${errors.join('\n- ')}`);
   }
@@ -166,6 +180,7 @@ export function validateEnvironment(
     RESEND_API_KEY: resendApiKey,
     MAIL_FROM: mailFrom,
     MEDIA_DIR: mediaDir,
+    USAGE_TRACKING: usageTracking as UsageTracking,
   };
 }
 

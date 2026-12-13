@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ContactLink,
   ListingActions,
   OpenNow,
   READ_MORE_AFTER,
@@ -74,6 +75,7 @@ describe("listing actions", () => {
   it("shows each action as an icon with its word", () => {
     render(
       <ListingActions
+        listing="atelier-test"
         actions={[
           {
             icon: "phone",
@@ -101,7 +103,7 @@ describe("listing actions", () => {
       label: "Partager",
       share: { title: "Atelier Afi", text: "Atelier Afi sur CornerGood" },
     };
-    render(<ListingActions actions={[action]} />);
+    render(<ListingActions actions={[action]} listing="atelier-test" />);
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Partager" })),
     );
@@ -119,7 +121,7 @@ describe("listing actions", () => {
       share: undefined,
       clipboard: { writeText },
     });
-    render(<ListingActions actions={[action]} />);
+    render(<ListingActions actions={[action]} listing="atelier-test" />);
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Partager" })),
     );
@@ -149,5 +151,55 @@ describe("open now on a listing", () => {
     expect(screen.getByText("Fermé · ouvre à 14 h")).toBeTruthy();
     rerender(<OpenNow hours={{ tue: day }} />);
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("the contacts counted (ADR-104)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("counts a tap on a contact, and not on the other actions", () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null));
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <ListingActions
+        listing="atelier-test"
+        actions={[
+          { icon: "phone", label: "Appeler", href: "#a", contact: "PHONE" },
+          { icon: "pin", label: "Où ?", href: "#ou" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Appeler" }));
+    fireEvent.click(screen.getByRole("link", { name: "Où ?" }));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toEqual({
+      type: "CONTACT_CLICK",
+      listing: "atelier-test",
+      channel: "PHONE",
+    });
+  });
+
+  it("counts the website, not the other links", () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null));
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <>
+        <ContactLink listing="atelier-test" channel="WEBSITE" href="#site">
+          Site
+        </ContactLink>
+        <ContactLink listing="atelier-test" href="#facebook">
+          Facebook
+        </ContactLink>
+      </>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Facebook" }));
+    fireEvent.click(screen.getByRole("link", { name: "Site" }));
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toMatchObject({
+      channel: "WEBSITE",
+    });
   });
 });

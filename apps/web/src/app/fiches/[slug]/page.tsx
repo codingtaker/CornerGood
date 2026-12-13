@@ -24,6 +24,7 @@ import {
   ReadMore,
   ServicesHighlights,
   type ListingAction,
+  ContactLink,
 } from "./listing-actions";
 import { PhotoGallery } from "./photo-gallery";
 import { PlaceMapLoader } from "./place-map-loader";
@@ -101,6 +102,7 @@ export default async function PublicListingPage({
             label: ui.listing.call,
             href: callLink(listing.phone),
             primary: true,
+            contact: "PHONE" as const,
           },
         ]
       : []),
@@ -111,6 +113,7 @@ export default async function PublicListingPage({
             label: ui.listing.whatsapp,
             href: whatsappLink(listing.whatsapp, listing.name),
             external: true,
+            contact: "WHATSAPP" as const,
           },
         ]
       : []),
@@ -121,6 +124,7 @@ export default async function PublicListingPage({
             label: ui.listing.directions,
             href: directionsLink(exactPoint),
             external: true,
+            contact: "DIRECTIONS" as const,
           },
         ]
       : location
@@ -211,7 +215,7 @@ export default async function PublicListingPage({
           )}
         </div>
 
-        <ListingActions actions={actions} />
+        <ListingActions actions={actions} listing={listing.slug} />
 
         {listing.description && <ReadMore text={listing.description} />}
 
@@ -282,7 +286,9 @@ export default async function PublicListingPage({
                   className="shrink-0 text-accent"
                 />
                 {/* Written by the professional, checked by the API and a moderator. */}
-                <a
+                <ContactLink
+                  listing={listing.slug}
+                  channel={kind === "website" ? "WEBSITE" : undefined}
                   href={url}
                   target="_blank"
                   rel="noopener noreferrer nofollow ugc"
@@ -302,7 +308,7 @@ export default async function PublicListingPage({
                   <span className="truncate text-accent underline">
                     {shortLink(kind, url)}
                   </span>
-                </a>
+                </ContactLink>
               </li>
             ))}
           </ul>

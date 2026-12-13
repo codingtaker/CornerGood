@@ -18,6 +18,7 @@ import { APP_ROLE_GRANTS as GRANTS_0005 } from '../../src/database/migrations/00
 import { APP_ROLE_GRANTS as GRANTS_0007 } from '../../src/database/migrations/0007_public_locations';
 import { APP_ROLE_GRANTS as GRANTS_0014 } from '../../src/database/migrations/0014_account_status_log';
 import { APP_ROLE_GRANTS as GRANTS_0017 } from '../../src/database/migrations/0017_team_sign_in';
+import { APP_ROLE_GRANTS as GRANTS_0018 } from '../../src/database/migrations/0018_usage_measure';
 
 /** Grants of the API role, migration by migration: add each new one here. */
 const APP_ROLE_GRANTS = {
@@ -27,6 +28,7 @@ const APP_ROLE_GRANTS = {
   ...GRANTS_0007,
   ...GRANTS_0014,
   ...GRANTS_0017,
+  ...GRANTS_0018,
 };
 import { seedReferenceData } from '../../src/database/seeder';
 import {

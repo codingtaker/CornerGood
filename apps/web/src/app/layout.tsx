@@ -13,6 +13,7 @@ import { getLang } from "@/lib/lang";
 import { INSTALL_SCRIPT } from "@/lib/install";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { OfflineSupport } from "./offline-support";
+import { VisitCounter } from "./visit-counter";
 import "./globals.css";
 
 // favicon.ico, icon.svg and apple-icon.png in this folder, and manifest.ts,
@@ -59,6 +60,10 @@ export default async function RootLayout({
               the browser. */}
           <Suspense fallback={null}>
             <OfflineSupport />
+          </Suspense>
+          {/* One anonymous visit a week per phone (ADR-104). */}
+          <Suspense fallback={null}>
+            <VisitCounter />
           </Suspense>
           {children}
           {/* On every page but the back-office, signed in or not. */}

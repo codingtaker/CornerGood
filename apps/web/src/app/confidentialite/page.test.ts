@@ -12,7 +12,19 @@ const sessions = readFileSync(
   "utf8",
 );
 
+const usage = readFileSync(
+  join(__dirname, "../../../../api/src/usage/usage-input.ts"),
+  "utf8",
+);
+
 describe("the privacy page", () => {
+  it("keeps the words searched as long as the API does (ADR-104)", () => {
+    const days = /QUERY_TEXT_DAYS = (\d+);/.exec(usage)?.[1];
+    expect(days).toBeDefined();
+    expect(page).toContain(`Mots cherchés : ${days} jours`);
+    expect(page).toContain(`Words searched: ${days} days`);
+  });
+
   it("gives the team's session the length the API keeps (ADR-101)", () => {
     const hours = /STAFF_SESSION_HOURS = (\d+);/.exec(sessions)?.[1];
     expect(hours).toBeDefined();

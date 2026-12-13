@@ -46,6 +46,11 @@ export interface ThrottlePolicies {
   otpIp: ThrottlePolicy;
   /** Wrong codes per address, on top of the 5 tries of each code. */
   otpFailureIp: ThrottlePolicy;
+  /**
+   * Visits and contact taps sent per address (ADR-104): generous, since many
+   * phones share one public address; only against a script.
+   */
+  usageIp: ThrottlePolicy;
   /** Photo uploads per account: each one costs image processing. */
   mediaUser: ThrottlePolicy;
   /** Reports per address: anyone may report, without an account (ADR-017). */
@@ -119,6 +124,12 @@ export const DEFAULT_THROTTLE_POLICIES: ThrottlePolicies = {
     windowSeconds: 3600,
     threshold: 20,
     baseBlockSeconds: 300,
+    maxBlockSeconds: 3600,
+  },
+  usageIp: {
+    windowSeconds: 3600,
+    threshold: 600,
+    baseBlockSeconds: 600,
     maxBlockSeconds: 3600,
   },
   mediaUser: {

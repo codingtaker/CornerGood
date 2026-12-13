@@ -5,6 +5,7 @@ import { Icon, type IconName } from "@/components/icon";
 import type { OpeningHours } from "@/lib/listings";
 import { openState, type OpenState } from "@/lib/opening";
 import { useUi } from "@/components/lang-provider";
+import { sendUsage, type ContactChannel } from "@/lib/usage";
 
 export interface ListingAction {
   icon: IconName;
@@ -16,13 +17,22 @@ export interface ListingAction {
   external?: boolean;
   /** The main action, in full orange. */
   primary?: boolean;
+  /** Counted, anonymously, when tapped (ADR-104). */
+  contact?: ContactChannel;
 }
 
 /**
  * The listing's actions, two per row: an icon and a word, the call in full
  * orange. Only the actions the listing allows are given.
  */
-export function ListingActions({ actions }: { actions: ListingAction[] }) {
+export function ListingActions({
+  actions,
+  listing,
+}: {
+  actions: ListingAction[];
+  /** The slug of the listing, for the count of contacts. */
+  listing: string;
+}) {
   return (
     <ul className="grid grid-cols-2 gap-2 [&>li:last-child:nth-child(odd)]:col-span-2">
       {actions.map((action) => (
@@ -36,6 +46,16 @@ export function ListingActions({ actions }: { actions: ListingAction[] }) {
                 ? { target: "_blank", rel: "noopener noreferrer" }
                 : {})}
               className={tile(action.primary)}
+              onClick={
+                action.contact
+                  ? () =>
+                      sendUsage({
+                        type: "CONTACT_CLICK",
+                        listing,
+                        channel: action.contact!,
+                      })
+                  : undefined
+              }
             >
               <Icon name={action.icon} size={18} />
               {action.label}
@@ -44,6 +64,30 @@ export function ListingActions({ actions }: { actions: ListingAction[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * A link of the listing whose tap is counted, anonymously, when it is a way
+ * to contact (ADR-104): the website. The other links are not counted.
+ */
+export function ContactLink({
+  listing,
+  channel,
+  ...link
+}: React.ComponentProps<"a"> & {
+  listing: string;
+  channel?: ContactChannel;
+}) {
+  return (
+    <a
+      {...link}
+      onClick={
+        channel
+          ? () => sendUsage({ type: "CONTACT_CLICK", listing, channel })
+          : undefined
+      }
+    />
   );
 }
 
