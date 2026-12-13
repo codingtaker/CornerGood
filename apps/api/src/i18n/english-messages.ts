@@ -139,6 +139,7 @@ const EXACT: Record<string, string> = {
   'Motif trop long.': 'Reason too long.',
   // Statistics (ADR-079).
   'Période inconnue : 30, 90 ou all.': 'Unknown period: 30, 90 or all.',
+  'Nombre de semaines : 4, 12 ou 52.': 'Number of weeks: 4, 12 or 52.',
   "Compte du professionnel désactivé par l'administrateur.":
     "The professional's account was deactivated by the administrator.",
   "Cette catégorie n'existe pas pour ce type de fiche.":

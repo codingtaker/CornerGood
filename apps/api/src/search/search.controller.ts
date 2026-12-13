@@ -26,6 +26,7 @@ import {
 import { readSearchQuery } from './search-input';
 import type { SearchQuery } from './search-input';
 import { SearchService } from './search.service';
+import { UsageService } from '../usage/usage.service';
 import type { ListedPlace, SearchPage } from './search.service';
 
 /** Every search counts: 60 per minute per address (§9). */
@@ -51,7 +52,10 @@ export class SearchThrottleGuard implements CanActivate {
 
 @Controller('search')
 export class SearchController {
-  constructor(private readonly searchService: SearchService) {}
+  constructor(
+    private readonly searchService: SearchService,
+    private readonly usage: UsageService,
+  ) {}
 
   @Get()
   @UseGuards(SearchThrottleGuard)
@@ -76,7 +80,10 @@ export class SearchController {
       'Cache-Control',
       query.near ? 'private, max-age=60' : 'public, max-age=60',
     );
-    return this.searchService.search(query);
+    const page = await this.searchService.search(query);
+    // Counted after the answer, without its position (ADR-104).
+    this.usage.searchInBackground(query, page.meta.total);
+    return page;
   }
 
   /** The published listings, for the OpenStreetMap places of the map. */

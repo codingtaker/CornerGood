@@ -22,7 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * (otp.service.ts), sign-in counters erased after 2 days (throttle.service.ts),
  * report contacts after 12 months (maintenance.service.ts), backups 6 monthly
  * copies (deploy/backup.sh). The team (ADR-100 to ADR-102): sessions 12 hours,
- * the phrase sealed and erased with the account. Never the address of the
+ * the phrase sealed and erased with the account. The measure of use
+ * (ADR-104): the words searched 90 days (usage-input.ts), then weekly totals. Never the address of the
  * team sign-in here. A change that concerns only the team keeps the date: the
  * date is the version the professionals accept (ADR-089).
  */
@@ -54,8 +55,8 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {t(
-              "Aucune publicité, aucun outil de suivi, rien n'est vendu.",
-              "No advertising, no tracking tools, nothing is sold.",
+              "Aucune publicité, aucun outil de suivi d'une autre entreprise, rien n'est vendu.",
+              "No advertising, no tracking tool from another company, nothing is sold.",
             )}
           </li>
           <li>
@@ -119,6 +120,31 @@ export default async function PrivacyPage() {
                 <strong>Voice search</strong>: your voice is turned into text by
                 your browser&apos;s service (Google on Chrome, Apple on Safari).
                 CornerGood only receives the text.
+              </>,
+            )}
+          </li>
+          <li>
+            {t(
+              <>
+                <strong>Mesure anonyme de l&apos;usage</strong> : pour savoir ce
+                qui est cherché et quels acteurs manquent, CornerGood compte,
+                sans savoir qui vous êtes : les mots cherchés (les chiffres
+                masqués), la catégorie et la commune choisies, le nombre de
+                résultats, les boutons de contact touchés sur une fiche
+                (appeler, WhatsApp, itinéraire, site), et une visite par semaine
+                avec sa provenance (affiche, lien partagé, moteur de recherche).
+                Aucun compte, aucune adresse internet, aucune position :
+                seulement le jour.
+              </>,
+              <>
+                <strong>Anonymous measure of use</strong>: to know what is
+                searched and which actors are missing, CornerGood counts,
+                without knowing who you are: the words searched (digits masked),
+                the category and commune chosen, the number of results, the
+                contact buttons tapped on a listing (call, WhatsApp, directions,
+                website), and one visit a week with where it comes from (poster,
+                shared link, search engine). No account, no internet address, no
+                position: only the day.
               </>,
             )}
           </li>
@@ -259,6 +285,12 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {t(
+              "La mesure de l'usage reste sur le serveur de CornerGood : aucun service d'une autre entreprise ne la reçoit, et l'équipe n'en voit que des totaux.",
+              "The measure of use stays on CornerGood's server: no service of another company receives it, and the team only sees totals.",
+            )}
+          </li>
+          <li>
+            {t(
               "L'équipe CornerGood (modérateurs et administrateurs) : ce qu'il faut pour vérifier les fiches et traiter les signalements, dont le point exact et votre numéro.",
               "The CornerGood team (moderators and administrators): what is needed to check listings and handle reports, including the exact point and your number.",
             )}
@@ -338,6 +370,12 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {t(
+              "Mots cherchés : 90 jours, puis seulement leur nombre par semaine. Les autres chiffres de l'usage, qui ne disent rien de vous, sont gardés.",
+              "Words searched: 90 days, then only their number per week. The other figures of use, which tell nothing about you, are kept.",
+            )}
+          </li>
+          <li>
+            {t(
               "Journal des décisions de l'équipe (fiche publiée, refusée, supprimée) : gardé comme preuve. Après la suppression d'un compte, il ne contient plus ni nom ni numéro.",
               "Log of the team's decisions (listing published, refused, deleted): kept as evidence. Once an account is deleted, it no longer holds any name or number.",
             )}
@@ -372,15 +410,15 @@ export default async function PrivacyPage() {
           </li>
           <li>
             {t(
-              "Dans la mémoire du téléphone : le thème clair ou sombre, le fait d'avoir vu l'accueil, et celui d'avoir fermé la proposition d'installer l'application.",
-              "In the phone's storage: the light or dark theme, whether you have seen the welcome screens, and whether you closed the offer to install the app.",
+              "Dans la mémoire du téléphone : le thème clair ou sombre, le fait d'avoir vu l'accueil, celui d'avoir fermé la proposition d'installer l'application, et la semaine de votre dernière visite (pour savoir si vous revenez d'une semaine à l'autre, sans que le serveur puisse relier vos visites).",
+              "In the phone's storage: the light or dark theme, whether you have seen the welcome screens, whether you closed the offer to install the app, and the week of your last visit (to know whether you come back from one week to the next, without the server being able to link your visits).",
             )}
           </li>
         </ul>
         <p>
           {t(
-            "Aucun cookie de publicité ni de mesure d'audience : rien à accepter.",
-            "No advertising or audience measurement cookies: nothing to accept.",
+            "Aucun cookie de publicité ni de mesure d'audience : rien à accepter. La mesure anonyme de l'usage n'utilise aucun cookie.",
+            "No advertising or audience measurement cookies: nothing to accept. The anonymous measure of use uses no cookie.",
           )}
         </p>
       </LegalSection>

@@ -41,7 +41,7 @@ export interface SignUpInput {
  * LEGAL_VERSION in apps/web/src/lib/legal.ts, whenever their text changes in
  * substance: each account keeps the version it accepted.
  */
-export const TERMS_VERSION = '2026-12-04';
+export const TERMS_VERSION = '2026-12-13';
 
 export function readSignUp(body: unknown): SignUpInput {
   const raw = asRecord(body);

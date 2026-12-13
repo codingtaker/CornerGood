@@ -114,6 +114,32 @@ export interface TeamSignInStepsTable {
   expires_at: Timestamp;
 }
 
+/** The anonymous measure of use (ADR-104): no account, no address. */
+export type UsageEventType = 'SEARCH' | 'CONTACT_CLICK' | 'VISIT';
+export type ContactChannel = 'PHONE' | 'WHATSAPP' | 'DIRECTIONS' | 'WEBSITE';
+export type VisitSource = 'QR' | 'WHATSAPP' | 'SEARCH_ENGINE';
+
+export interface UsageEventsTable {
+  id: Generated<string>;
+  type: UsageEventType;
+  occurred_on: ColumnType<string, string | undefined, never>;
+  category_slug: string | null;
+  commune_slug: string | null;
+  establishment_id: string | null;
+  query_text: string | null;
+  result_count: number | null;
+  contact_channel: ContactChannel | null;
+  returning_weekly: boolean | null;
+  source: VisitSource | null;
+}
+
+export interface UsageQueryWeeksTable {
+  week_start: string;
+  query_text: string;
+  searches: number;
+  zero_results: number;
+}
+
 export interface AuthThrottleTable {
   key: string;
   failures: number;
@@ -313,6 +339,8 @@ export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
   team_sign_in_steps: TeamSignInStepsTable;
+  usage_events: UsageEventsTable;
+  usage_query_weeks: UsageQueryWeeksTable;
   categories: CategoriesTable;
   services: ServicesTable;
   establishments: EstablishmentsTable;

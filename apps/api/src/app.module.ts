@@ -35,6 +35,11 @@ import { StatisticsService } from './statistics/statistics.service';
 import { AdminController } from './spaces/spaces.controllers';
 import { TerritoryController } from './territory/territory.controller';
 import { TerritoryService } from './territory/territory.service';
+import {
+  UsageEventsController,
+  UsageStatisticsController,
+} from './usage/usage.controller';
+import { UsageService } from './usage/usage.service';
 
 @Module({
   imports: [
@@ -63,6 +68,8 @@ import { TerritoryService } from './territory/territory.service';
     SearchEvaluationController,
     AccountsController,
     StatisticsController,
+    UsageEventsController,
+    UsageStatisticsController,
     CatalogueController,
   ],
   providers: [
@@ -76,6 +83,7 @@ import { TerritoryService } from './territory/territory.service';
     SearchThrottleGuard,
     AccountsService,
     StatisticsService,
+    UsageService,
     TeamAlertsService,
     CatalogueService,
   ],

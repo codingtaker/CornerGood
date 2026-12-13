@@ -95,14 +95,19 @@ export default async function StatisticsPage({
           "Counts only, no personal data. The inventory shows today's state; the rest follows the period chosen.",
         )}
         actions={
-          <a
-            href={`/api/v1/admin/statistics/export?period=${period.key}`}
-            download
-            className="btn-secondary"
-          >
-            <Icon name="list" size={18} />
-            {t("Télécharger (CSV)", "Download (CSV)")}
-          </a>
+          <>
+            <Link href="/admin/statistiques/usage" className="btn-secondary">
+              {t("Usage du site", "Site use")}
+            </Link>
+            <a
+              href={`/api/v1/admin/statistics/export?period=${period.key}`}
+              download
+              className="btn-secondary"
+            >
+              <Icon name="list" size={18} />
+              {t("Télécharger (CSV)", "Download (CSV)")}
+            </a>
+          </>
         }
       />
 
