@@ -46,8 +46,6 @@ const EXACT: Record<string, string> = {
   'Cette étape a expiré. Recommencez la connexion depuis le début.':
     'This step has expired. Start signing in again from the beginning.',
   'Choisissez l’e-mail ou le SMS.': 'Choose e-mail or SMS.',
-  'Les membres de l’équipe se connectent sur la page de l’équipe.':
-    'Team members sign in on the team page.',
   'Choisissez d’abord votre phrase secrète dans « Mon compte ».':
     'First choose your secret phrase in “My account”.',
   'Utilisez seulement des lettres, des chiffres et des signes.':

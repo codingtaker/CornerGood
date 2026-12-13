@@ -122,7 +122,8 @@ export class AuthService {
 
   async signIn(input: SignInInput): Promise<AuthenticatedUser | null> {
     const user = await checkCredentials(this.db, input.phone, input.password);
-    if (user) {
+    // The team's sign-in is counted once its code is right (ADR-101).
+    if (user?.role === 'PROFESSIONAL') {
       await this.db
         .updateTable('users')
         .set({ last_login_at: sql<Date>`now()` })

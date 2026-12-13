@@ -1254,13 +1254,23 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         email: null,
         password: 'mot de passe administrateur',
       });
-      // The password alone opens nothing for the team (ADR-101).
+      // The password alone opens nothing for the team (ADR-101), and the
+      // answer is the one of a wrong password: nothing tells the account is
+      // the team's, nor where the team signs in.
       const refused = await http()
         .post('/api/v1/auth/login')
         .send({ phone: '90000099', password: 'mot de passe administrateur' })
-        .expect(403);
-      expect(refused.body).toMatchObject({ code: 'TEAM_SIGN_IN_REQUIRED' });
+        .expect(401);
+      expect(refused.body).toEqual({
+        message: 'Numéro ou mot de passe incorrect.',
+      });
       expect(refused.headers['set-cookie']).toBeUndefined();
+      const lastLogin = await db
+        .selectFrom('users')
+        .select('last_login_at')
+        .where('phone', '=', '+22890000099')
+        .executeTakeFirstOrThrow();
+      expect(lastLogin.last_login_at).toBeNull();
       const cookie = await teamCookie(db, '90000099');
       // A new administrator chooses their secret phrase first (ADR-100).
       const waiting = await http()
@@ -1956,7 +1966,8 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         .set('X-Forwarded-For', nextIp())
         .send({ phone: admin.phone, code, password: admin.password })
         .expect(200);
-      expect(reset.body).toMatchObject({ teamSignIn: true });
+      // Nothing says the account is the team's, nor where to sign in.
+      expect(reset.body).toEqual({ done: true });
       expect(reset.headers['set-cookie']).toBeUndefined();
     });
   });
