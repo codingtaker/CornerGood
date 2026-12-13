@@ -2,6 +2,7 @@ import {
   checkTypedPassword,
   FirstAdminError,
   readFirstAdminIdentity,
+  readRecoveryEmail,
   readRecoveryPhone,
 } from './first-admin';
 
@@ -69,6 +70,22 @@ describe('readRecoveryPhone', () => {
         'Remove ADMIN_PASSWORD from .env and from your shell: the password is typed at the prompt',
         'ADMIN_PHONE is not a valid number, e.g. 90 12 34 56 or +22890123456',
       ].join('\n'),
+    );
+  });
+});
+
+describe('readRecoveryEmail', () => {
+  it('reads an optional e-mail, in lowercase', () => {
+    expect(readRecoveryEmail({ ADMIN_EMAIL: ' Afi.Kouma@Example.org ' })).toBe(
+      'afi.kouma@example.org',
+    );
+    expect(readRecoveryEmail({})).toBeNull();
+    expect(readRecoveryEmail({ ADMIN_EMAIL: '  ' })).toBeNull();
+  });
+
+  it('refuses an e-mail that is not one', () => {
+    expect(() => readRecoveryEmail({ ADMIN_EMAIL: 'afi.kouma' })).toThrow(
+      'ADMIN_EMAIL is not a valid email address',
     );
   });
 });

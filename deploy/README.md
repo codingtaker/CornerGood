@@ -110,7 +110,7 @@ Also worth reading now and then: `tail /home/deploy/backup.log`, and `df -h /` (
 | State of the containers | `docker compose ps` |
 | Logs of the API, live | `docker compose logs -f api` |
 | Restart the API (after changing `.env`) | `docker compose up -d api` |
-| Lost administrator password | `docker compose run --rm api npm run admin:recover` |
+| Lost administrator password, or no e-mail on the account | `docker compose run --rm -e ADMIN_PHONE=90123456 -e ADMIN_EMAIL=you@example.org api npm run admin:recover` (`ADMIN_EMAIL` optional) |
 | Stop everything (data kept) | `docker compose down` |
 
 Never run `docker compose down -v`: `-v` deletes the volumes, so the database and the photos.
