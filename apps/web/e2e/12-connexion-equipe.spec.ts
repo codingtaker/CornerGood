@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { accounts, lastCode, outboxSize } from "./helpers";
+import { TEAM_PATH } from "./team-path";
 
 /*
  * Journey 12 (ADR-101): the administrator signs in with four elements. The
@@ -25,8 +26,16 @@ test("l'administrateur se connecte avec un code reçu par e-mail", async ({
   await expect(page).toHaveURL(/\/connexion\?suivant=/);
   await expect(page.locator('a[href*="equipe"]')).toHaveCount(0);
 
-  // The administrator knows the address of the team page.
-  await page.goto("/equipe/connexion");
+  // The folder of the page, readable in the public code, leads nowhere
+  // (ADR-103).
+  const folder = await page.goto("/equipe/connexion");
+  expect(folder?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Connexion de l'équipe" }),
+  ).toHaveCount(0);
+
+  // The administrator knows the secret address of the team page.
+  await page.goto(TEAM_PATH);
   await expect(
     page.getByRole("heading", { name: "Connexion de l'équipe" }),
   ).toBeVisible();

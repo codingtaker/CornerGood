@@ -1,5 +1,6 @@
 import { rmSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
+import { TEAM_PATH } from "./e2e/team-path";
 
 /*
  * Browser tests (ADR-081): a few journeys through the real site, the real API
@@ -61,7 +62,11 @@ export default defineConfig({
       url: WEB,
       timeout: 180_000,
       reuseExistingServer: false,
-      env: { API_URL: API, NEXT_DIST_DIR: ".next-e2e" },
+      env: {
+        API_URL: API,
+        NEXT_DIST_DIR: ".next-e2e",
+        TEAM_SIGN_IN_PATH: TEAM_PATH,
+      },
       stdout: "ignore",
       stderr: "pipe",
     },

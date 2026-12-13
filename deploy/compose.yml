@@ -61,6 +61,8 @@ services:
       LEGAL_HOSTING: ${LEGAL_HOSTING:-}
       # The Android app this site trusts, for assetlinks.json (ADR-092).
       ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+      # The secret address of the team sign-in (ADR-103).
+      TEAM_SIGN_IN_PATH: ${TEAM_SIGN_IN_PATH:-}
     depends_on: [api]
     networks: [internal]
 
