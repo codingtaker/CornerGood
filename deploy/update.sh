@@ -4,6 +4,14 @@
 # key may run this script and nothing else (deploy/README.md).
 set -euo pipefail
 
+# One update at a time: GitHub retries the SSH connection (deploy.yml), and
+# a run cut off by the network may still be going here.
+exec 9>/tmp/cornergood-update.lock
+if ! flock -w 1800 9; then
+  echo "Another update has been running for 30 minutes" >&2
+  exit 1
+fi
+
 deploy_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$deploy_dir/.."
 

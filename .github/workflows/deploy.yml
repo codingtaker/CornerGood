@@ -37,5 +37,18 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           # The server's authorized_keys runs update.sh whatever is asked.
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
-            "deploy@$DEPLOY_HOST" update
+          # The server sometimes does not answer GitHub in time (twice on
+          # 2026-12-13): up to 3 tries, a minute apart. ssh exits 255 when
+          # the connection fails; any other code is update.sh's own, and is
+          # never retried. update.sh waits for a run already going (flock).
+          for attempt in 1 2 3; do
+            status=0
+            ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+              -o ConnectTimeout=30 \
+              -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+              "deploy@$DEPLOY_HOST" update || status=$?
+            if [ "$status" -ne 255 ]; then exit "$status"; fi
+            echo "::warning::SSH failed (try $attempt of 3)"
+            if [ "$attempt" -lt 3 ]; then sleep 60; fi
+          done
+          exit 255

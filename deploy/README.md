@@ -65,7 +65,7 @@ It fetches `main`, builds the images, backs up (once backups are set up), migrat
 
 ## Automatic updates from GitHub
 
-`.github/workflows/deploy.yml` connects to the server over SSH once CI has passed on `main`. Its key may run `update.sh` and nothing else.
+`.github/workflows/deploy.yml` connects to the server over SSH once CI has passed on `main`. Its key may run `update.sh` and nothing else. When the server does not answer (`Connection timed out`, exit code 255), it tries again up to 3 times, a minute apart; a failure of `update.sh` itself is never retried. `update.sh` runs one at a time (`flock` on `/tmp/cornergood-update.lock`): a second run waits for the first, 30 minutes at most. If all 3 tries fail, re-run the job from the Actions tab.
 
 1. On your computer, a key for GitHub only, without passphrase (GitHub cannot type one):
    `ssh-keygen -t ed25519 -N "" -C "github-deploy" -f github-deploy`
