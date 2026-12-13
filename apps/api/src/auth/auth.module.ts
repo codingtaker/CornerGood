@@ -11,9 +11,16 @@ import { DEFAULT_THROTTLE_POLICIES, THROTTLE_POLICIES } from './throttle';
 import { ThrottleService } from './throttle.service';
 import { TeamController } from './team.controller';
 import { TeamService } from './team.service';
+import { TeamSignInController } from './team-sign-in.controller';
+import { TeamSignInService } from './team-sign-in.service';
 
 @Module({
-  controllers: [AuthController, ResetCodeController, TeamController],
+  controllers: [
+    AuthController,
+    ResetCodeController,
+    TeamController,
+    TeamSignInController,
+  ],
   providers: [
     AuthService,
     SessionService,
@@ -22,6 +29,7 @@ import { TeamService } from './team.service';
     MaintenanceService,
     AccountDeletionService,
     TeamService,
+    TeamSignInService,
     { provide: THROTTLE_POLICIES, useValue: DEFAULT_THROTTLE_POLICIES },
     SessionGuard,
     RolesGuard,

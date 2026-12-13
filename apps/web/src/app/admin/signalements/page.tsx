@@ -60,7 +60,7 @@ export default async function ReportsPage({
   searchParams: Promise<{ statut?: string; page?: string }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?suivant=/admin/signalements");
+  if (!user) redirect("/equipe/connexion?suivant=/admin/signalements");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const { lang } = await getUi();
   const t = translator(lang);

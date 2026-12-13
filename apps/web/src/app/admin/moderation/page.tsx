@@ -98,7 +98,7 @@ export default async function ModerationQueuePage({
   searchParams: Promise<{ page?: string }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?suivant=/admin/moderation");
+  if (!user) redirect("/equipe/connexion?suivant=/admin/moderation");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const { lang } = await getUi();
   const t = translator(lang);

@@ -47,6 +47,7 @@ export class SessionService {
   async open(
     userId: string,
     previousToken: string | null = null,
+    teamVerified = false,
   ): Promise<{ token: string; expiresAt: Date }> {
     const token = randomBytes(TOKEN_BYTES).toString('base64url');
     const { role } = await this.db
@@ -69,6 +70,7 @@ export class SessionService {
           token_hash: hashToken(token),
           user_id: userId,
           expires_at: expiresAt,
+          team_verified: teamVerified,
         })
         .execute();
       await trx
@@ -104,11 +106,15 @@ export class SessionService {
       .where((eb) =>
         eb.or([
           eb('users.role', '=', 'PROFESSIONAL'),
-          eb(
-            'sessions.created_at',
-            '>',
-            sql<Date>`now() - ${STAFF_SESSION_HOURS}::int * interval '1 hour'`,
-          ),
+          // The team: only a session opened with a code (ADR-101).
+          eb.and([
+            eb('sessions.team_verified', '=', true),
+            eb(
+              'sessions.created_at',
+              '>',
+              sql<Date>`now() - ${STAFF_SESSION_HOURS}::int * interval '1 hour'`,
+            ),
+          ]),
         ]),
       )
       .where('users.is_active', '=', true)

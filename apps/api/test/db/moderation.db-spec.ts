@@ -28,7 +28,7 @@ import {
   MEDIA_STORAGE,
   newMediaKey,
 } from '../../src/media/media-storage';
-import { phraseChosen } from './staff-phrase';
+import { phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -85,12 +85,9 @@ describeWithDatabase('back-office (S4)', () => {
       })
       .returning('id')
       .executeTakeFirstOrThrow();
-    const response = await http()
-      .post('/api/v1/auth/login')
-      .set('X-Forwarded-For', ip)
-      .send({ phone, password })
-      .expect(200);
-    return { id, cookie: cookieOf(response) };
+    void ip;
+    void password;
+    return { id, cookie: await teamCookie(db, phone) };
   }
 
   /** A complete listing in the given status, with its primary location. */

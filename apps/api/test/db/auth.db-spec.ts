@@ -5,6 +5,8 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { createFirstAdmin } from '../../src/admin/first-admin';
+import { issueTeamCode } from '../../src/admin/team-code';
+import { OtpService } from '../../src/auth/otp.service';
 import { AppModule } from '../../src/app.module';
 import { TERMS_VERSION } from '../../src/auth/account-input';
 import { MaintenanceService } from '../../src/auth/maintenance.service';
@@ -19,6 +21,11 @@ import { Database } from '../../src/database/database.types';
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { SMS_SENDER, SmsSender } from '../../src/sms/sms.module';
+import {
+  MAIL_SENDER,
+  type MailMessage,
+  type MailSender,
+} from '../../src/mail/mail.module';
 
 /** Keeps the SMS in memory instead of sending them. */
 class FakeSms implements SmsSender {
@@ -31,7 +38,9 @@ class FakeSms implements SmsSender {
   async codeFor(to: string): Promise<string> {
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const last = [...this.sent].reverse().find((sms) => sms.to === to);
-      const code = last && /\b(\d{6})\b/.exec(last.text)?.[1];
+      // "482913", or "482 913" in a team message (ADR-101).
+      const found = last && /\b(\d{3}) ?(\d{3})\b/.exec(last.text);
+      const code = found && `${found[1]}${found[2]}`;
       if (code) return code;
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
@@ -39,7 +48,15 @@ class FakeSms implements SmsSender {
   }
 }
 const sms = new FakeSms();
-import { phraseChosen } from './staff-phrase';
+/** E-mails kept here instead of sent (the team sign-in, ADR-101). */
+const mails: MailMessage[] = [];
+const mail: MailSender = {
+  send: (message) => {
+    mails.push(message);
+    return Promise.resolve();
+  },
+};
+import { phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -76,6 +93,46 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
   let app: INestApplication<App>;
   const http = () => request(app.getHttpServer());
 
+  /** The cookie of the team's waiting step (ADR-101). */
+  const stepCookie = (response: request.Response) => {
+    const header = response.headers['set-cookie'] as unknown as
+      string[] | undefined;
+    const cookie = header?.find((value) => value.startsWith('cg_team_step='));
+    if (!cookie) throw new Error('No step cookie in the response');
+    return cookie.split(';')[0];
+  };
+  /** The whole team sign-in: three elements, a code by SMS, the code. */
+  async function teamSignIn(
+    account: { email: string; phone: string; password: string },
+    ip: string,
+  ): Promise<string> {
+    const step = stepCookie(
+      await http()
+        .post('/api/v1/auth/team/login')
+        .set('X-Forwarded-For', ip)
+        .send(account)
+        .expect(200),
+    );
+    sms.sent.length = 0;
+    await http()
+      .post('/api/v1/auth/team/code')
+      .set('Cookie', step)
+      .set('X-Forwarded-For', ip)
+      .send({ channel: 'SMS' })
+      .expect(202);
+    const code = await sms.codeFor(
+      `+228${account.phone.replace(/\D/g, '').slice(-8)}`,
+    );
+    return sessionCookie(
+      await http()
+        .post('/api/v1/auth/team/verify')
+        .set('Cookie', step)
+        .set('X-Forwarded-For', ip)
+        .send({ code })
+        .expect(200),
+    );
+  }
+
   const professional = {
     fullName: 'Kossi Mensah',
     phone: '90 12 34 56',
@@ -104,6 +161,8 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       .useValue(appPool)
       .overrideProvider(SMS_SENDER)
       .useValue(sms)
+      .overrideProvider(MAIL_SENDER)
+      .useValue(mail)
       .compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
@@ -817,7 +876,11 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
   });
 
   describe('back-office sessions last 12 hours (ADR-040)', () => {
-    const moderator = { phone: '97 40 00 01', password: 'équipe douze heures' };
+    const moderator = {
+      email: 'douze@example.org',
+      phone: '97 40 00 01',
+      password: 'équipe douze heures',
+    };
     const owner = { phone: '97 40 00 02', password: 'trente jours de pro' };
     const ids: Record<string, string> = {};
     const HOUR = 3_600_000;
@@ -848,6 +911,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           user_id: userId,
           created_at: sql<Date>`now() - interval '13 hours'`,
           expires_at: sql<Date>`now() + interval '29 days'`,
+          team_verified: true,
         })
         .execute();
       return `${COOKIE}=${token}`;
@@ -865,6 +929,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
             phone: `+228${account.phone.replace(/ /g, '')}`,
             password_hash: await hashPassword(account.password),
             role,
+            email: 'email' in account ? account.email : null,
             terms_version: TERMS_VERSION,
             terms_accepted_at: sql<Date>`now()`,
           })
@@ -875,7 +940,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
     });
 
     it('opens a 12-hour session for the team and a 30-day one for a professional', async () => {
-      const team = await expiry(await signIn(moderator));
+      const team = await expiry(await teamSignIn(moderator, '203.0.113.141'));
       expect(team).toBeGreaterThan(11.9 * HOUR);
       expect(team).toBeLessThanOrEqual(12 * HOUR);
 
@@ -1049,13 +1114,10 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         })
         .returning('id')
         .executeTakeFirstOrThrow();
-      const signedIn = await http()
-        .post('/api/v1/auth/login')
-        .set('X-Forwarded-For', '203.0.113.93')
-        .send({ phone: '97 60 00 99', password: 'mot de passe admin' })
-        .expect(200);
-
-      await deleteMe('mot de passe admin', sessionCookie(signedIn)).expect(409);
+      await deleteMe(
+        'mot de passe admin',
+        await teamCookie(db, '97600099'),
+      ).expect(409);
       const still = await db
         .selectFrom('users')
         .select('deleted_at')
@@ -1167,11 +1229,11 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           role: 'MODERATOR',
         })
         .execute();
-      const login = await http()
-        .post('/api/v1/auth/login')
-        .send({ phone: '90777002', password: 'mot de passe moderateur' })
+      const me = await http()
+        .get('/api/v1/auth/me')
+        .set('Cookie', await teamCookie(db, '90777002'))
         .expect(200);
-      expect(login.body).toMatchObject({ user: { termsPending: false } });
+      expect(me.body).toMatchObject({ user: { termsPending: false } });
     });
   });
 
@@ -1192,19 +1254,23 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         email: null,
         password: 'mot de passe administrateur',
       });
-      const response = await http()
+      // The password alone opens nothing for the team (ADR-101).
+      const refused = await http()
         .post('/api/v1/auth/login')
         .send({ phone: '90000099', password: 'mot de passe administrateur' })
-        .expect(200);
+        .expect(403);
+      expect(refused.body).toMatchObject({ code: 'TEAM_SIGN_IN_REQUIRED' });
+      expect(refused.headers['set-cookie']).toBeUndefined();
+      const cookie = await teamCookie(db, '90000099');
       // A new administrator chooses their secret phrase first (ADR-100).
       const waiting = await http()
         .get('/api/v1/admin/overview')
-        .set('Cookie', sessionCookie(response))
+        .set('Cookie', cookie)
         .expect(403);
       expect(waiting.body).toMatchObject({ code: 'SECURITY_PHRASE_REQUIRED' });
       await http()
         .put('/api/v1/auth/me/security-phrase')
-        .set('Cookie', sessionCookie(response))
+        .set('Cookie', cookie)
         .set('Origin', process.env.WEB_ORIGIN as string)
         .send({
           phrase: 'Bonjour, gardienne du back-office',
@@ -1218,7 +1284,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         .executeTakeFirstOrThrow();
       await http()
         .get('/api/v1/admin/overview')
-        .set('Cookie', sessionCookie(response))
+        .set('Cookie', cookie)
         .expect(200, { professionals: Number(total), pendingListings: 0 });
     });
   });
@@ -1242,13 +1308,8 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           ...phraseChosen(role),
         })
         .execute();
-      return sessionCookie(
-        await http()
-          .post('/api/v1/auth/login')
-          .set('X-Forwarded-For', '203.0.113.180')
-          .send({ phone, password })
-          .expect(200),
-      );
+      void password;
+      return teamCookie(db, phone);
     }
     const issue = (phone: string, as: string) =>
       http()
@@ -1373,13 +1434,8 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           ...phraseChosen('ADMIN'),
         })
         .execute();
-      admin = sessionCookie(
-        await http()
-          .post('/api/v1/auth/login')
-          .set('X-Forwarded-For', '203.0.113.190')
-          .send({ phone: '97760002', password })
-          .expect(200),
-      );
+      void password;
+      admin = await teamCookie(db, '97760002');
       recruitCookie = sessionCookie(
         await http()
           .post('/api/v1/auth/register')
@@ -1406,8 +1462,14 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       expect(promoted.body).toMatchObject({
         member: { id: recruitId, fullName: 'Yawa Recrue', role: 'MODERATOR' },
       });
-      // Same session, no new sign-in: the role is read on every request. The
-      // secret phrase first (ADR-100), then the queue.
+      // The session opened with the password alone no longer counts: a new
+      // member signs in as the team, with a code (ADR-101).
+      await http()
+        .get('/api/v1/admin/moderation')
+        .set('Cookie', recruitCookie)
+        .expect(401);
+      recruitCookie = await teamCookie(db, recruit.phone);
+      // The secret phrase first (ADR-100), then the queue.
       const waiting = await http()
         .get('/api/v1/admin/moderation')
         .set('Cookie', recruitCookie)
@@ -1511,12 +1573,21 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         })
         .returning('id')
         .executeTakeFirstOrThrow();
+      const cookie =
+        role === 'PROFESSIONAL'
+          ? sessionCookie(
+              await http()
+                .post('/api/v1/auth/login')
+                .set('X-Forwarded-For', `203.0.113.${(ip += 1) + 200}`)
+                .send({ phone, password })
+                .expect(200),
+            )
+          : await teamCookie(db, phone);
       const login = await http()
-        .post('/api/v1/auth/login')
-        .set('X-Forwarded-For', `203.0.113.${(ip += 1) + 200}`)
-        .send({ phone, password })
+        .get('/api/v1/auth/me')
+        .set('Cookie', cookie)
         .expect(200);
-      return { id, password, cookie: sessionCookie(login), login };
+      return { id, password, cookie, login };
     }
     const choose = (cookie: string, body: object) =>
       http()
@@ -1632,6 +1703,261 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         security_phrase_sealed: null,
         security_phrase_set_at: null,
       });
+    });
+  });
+
+  describe('the team signs in with four elements (ADR-101)', () => {
+    const origin = process.env.WEB_ORIGIN as string;
+    const phrase = 'Hello, administrateur fainéant';
+    const admin = {
+      email: 'chef@example.org',
+      phone: '97 51 00 01',
+      password: 'mot de passe du chef 101',
+    };
+    const e164 = '+22897510001';
+    let adminId: string;
+    let ip = 0;
+    const nextIp = () => `198.51.100.${(ip += 1)}`;
+
+    const login = (body: object, from = nextIp()) =>
+      http()
+        .post('/api/v1/auth/team/login')
+        .set('X-Forwarded-For', from)
+        .send(body);
+    const askCode = (step: string, channel: string, from = nextIp()) =>
+      http()
+        .post('/api/v1/auth/team/code')
+        .set('Cookie', step)
+        .set('X-Forwarded-For', from)
+        .send({ channel });
+    const verify = (step: string, code: string, from = nextIp()) =>
+      http()
+        .post('/api/v1/auth/team/verify')
+        .set('Cookie', step)
+        .set('X-Forwarded-For', from)
+        .send({ code });
+    const freshStep = async () => stepCookie(await login(admin).expect(200));
+    const lastMail = async () => {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const found = mails.at(-1);
+        if (found) return found;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      throw new Error('No e-mail sent');
+    };
+
+    beforeAll(async () => {
+      adminId = (
+        await db
+          .insertInto('users')
+          .values({
+            full_name: 'Chef Quatre Éléments',
+            phone: e164,
+            email: admin.email,
+            password_hash: await hashPassword(admin.password),
+            role: 'ADMIN',
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow()
+      ).id;
+      // The phrase chosen as in « Mon compte », sealed by the API itself.
+      await http()
+        .put('/api/v1/auth/me/security-phrase')
+        .set('Cookie', await teamCookie(db, admin.phone))
+        .set('Origin', origin)
+        .send({ phrase, password: admin.password })
+        .expect(200);
+      await db.deleteFrom('sessions').where('user_id', '=', adminId).execute();
+    });
+    beforeEach(async () => {
+      sms.sent.length = 0;
+      mails.length = 0;
+      await db
+        .deleteFrom('auth_throttle')
+        .where('key', 'like', 'team-code:%')
+        .execute();
+    });
+
+    it('refuses any wrong element with the same answer, and opens nothing', async () => {
+      const pro = { phone: '97 51 00 02', password: 'je suis professionnel' };
+      await http()
+        .post('/api/v1/auth/register')
+        .set('X-Forwarded-For', nextIp())
+        .send({
+          acceptTerms: true,
+          fullName: 'Pro Pas Équipe',
+          email: 'pro@example.org',
+          ...pro,
+        })
+        .expect(201);
+      for (const wrong of [
+        { ...admin, email: 'autre@example.org' },
+        { ...admin, phone: '97 51 00 09' },
+        { ...admin, password: 'pas le bon' },
+        { phone: admin.phone, password: admin.password },
+        { ...pro, email: 'pro@example.org' },
+      ]) {
+        const refused = await login(wrong).expect(401);
+        expect(refused.body).toEqual({
+          message: 'Ces informations ne permettent pas de vous connecter.',
+        });
+        expect(refused.headers['set-cookie']).toBeUndefined();
+      }
+      // The e-mail is read as typed at sign-up: case does not matter.
+      await login({ ...admin, email: 'Chef@Example.org' }).expect(200);
+    });
+
+    it('opens a session only with the code, which starts with the phrase', async () => {
+      const answer = await login(admin).expect(200);
+      expect(answer.body).toEqual({
+        channels: { EMAIL: 'c•••@example.org', SMS: '+228 97 •• •• 01' },
+      });
+      expect(answer.headers['set-cookie']).toEqual([
+        expect.stringMatching(
+          /^cg_team_step=.+Path=\/api\/v1\/auth\/team; .*HttpOnly/,
+        ),
+      ]);
+      const step = stepCookie(answer);
+      // The step is no session.
+      await http().get('/api/v1/auth/me').set('Cookie', step).expect(401);
+
+      const sent = await askCode(step, 'SMS').expect(202);
+      expect(sent.body).toEqual({
+        message: 'Un code vient d’être envoyé par SMS au +228 97 •• •• 01.',
+      });
+      const code = await sms.codeFor(e164);
+      const text = sms.sent.at(-1)!.text;
+      expect(text.split('\n')[0]).toBe(phrase);
+      expect(text).toContain('ne vous demandera JAMAIS ce code');
+
+      await verify(step, code === '000000' ? '000001' : '000000').expect(400);
+      const opened = await verify(step, code).expect(200);
+      expect(opened.body).toEqual({ ok: true });
+      const cookie = sessionCookie(opened);
+      const me = await http()
+        .get('/api/v1/auth/me')
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(me.body).toMatchObject({
+        user: { id: adminId, phrasePending: false },
+      });
+      await http()
+        .get('/api/v1/admin/overview')
+        .set('Cookie', cookie)
+        .expect(200);
+      // Never the phrase in an answer of the API.
+      for (const body of [answer.body, sent.body, opened.body, me.body]) {
+        expect(JSON.stringify(body)).not.toContain('fainéant');
+      }
+      // The step is gone: the same code, or the same cookie, opens nothing more.
+      const gone = await verify(step, code).expect(401);
+      expect(gone.body).toMatchObject({ code: 'TEAM_STEP_EXPIRED' });
+      const row = await db
+        .selectFrom('users')
+        .select('last_login_at')
+        .where('id', '=', adminId)
+        .executeTakeFirstOrThrow();
+      expect(row.last_login_at).not.toBeNull();
+    });
+
+    it('sends the code by e-mail too, the phrase first', async () => {
+      const step = await freshStep();
+      await askCode(step, 'EMAIL').expect(202, {
+        message: 'Un code vient d’être envoyé à c•••@example.org.',
+      });
+      const sentMail = await lastMail();
+      expect(sentMail.to).toBe(admin.email);
+      expect(sentMail.text.split('\n')[0]).toBe(phrase);
+      expect(sentMail.logText).not.toContain('fainéant');
+      const code = /(\d{3}) (\d{3})/.exec(sentMail.text)!;
+      await verify(step, `${code[1]}${code[2]}`).expect(200);
+      await askCode(step, 'PIGEON').expect(401);
+    });
+
+    it('stops a code after 5 wrong tries, and refuses one not yet asked', async () => {
+      const step = await freshStep();
+      await verify(step, '123456').expect(400);
+      await askCode(step, 'SMS').expect(202);
+      const code = await sms.codeFor(e164);
+      const wrong = code === '000000' ? '000001' : '000000';
+      for (let i = 0; i < 5; i += 1) {
+        await verify(step, wrong).expect(400, {
+          message: 'Code incorrect ou expiré.',
+          field: 'code',
+        });
+      }
+      await verify(step, code).expect(400);
+    });
+
+    it('refuses an expired step or code', async () => {
+      const step = await freshStep();
+      await askCode(step, 'SMS').expect(202);
+      const code = await sms.codeFor(e164);
+      await sql`
+        UPDATE otp_codes
+        SET created_at = now() - interval '20 minutes',
+          expires_at = now() - interval '10 minutes'
+        WHERE user_id = ${adminId} AND purpose = 'TEAM_SIGN_IN'
+      `.execute(db);
+      await verify(step, code).expect(400);
+      await sql`
+        UPDATE team_sign_in_steps
+        SET created_at = now() - interval '20 minutes',
+          expires_at = now() - interval '10 minutes'
+        WHERE user_id = ${adminId}
+      `.execute(db);
+      await askCode(step, 'SMS').expect(401);
+    });
+
+    it('waits between two codes: each SMS costs money', async () => {
+      const step = await freshStep();
+      await askCode(step, 'SMS').expect(202);
+      const again = await askCode(step, 'SMS').expect(429);
+      expect(Number(again.headers['retry-after'])).toBeGreaterThan(0);
+    });
+
+    it('never blocks the account: wrong passwords slow the address only', async () => {
+      const attacker = '198.51.100.250';
+      for (let i = 0; i < 30; i += 1) {
+        await login({ ...admin, password: `essai ${i}` }, attacker).expect(401);
+      }
+      await login(admin, attacker).expect(429);
+      // From the owner's own address, still in.
+      await login(admin).expect(200);
+    });
+
+    it('takes a code printed on the server, as a last resort', async () => {
+      const step = await freshStep();
+      const otp = app.get(OtpService);
+      const issued = await issueTeamCode(db, otp, e164);
+      expect(issued.fullName).toBe('Chef Quatre Éléments');
+      // Nothing was sent.
+      expect(sms.sent).toEqual([]);
+      expect(mails).toEqual([]);
+      await verify(step, issued.code).expect(200);
+      // Never for a professional or an unknown number.
+      await expect(issueTeamCode(db, otp, '+22897510002')).rejects.toThrow(
+        'No active team account',
+      );
+      await expect(issueTeamCode(db, otp, '+22897509999')).rejects.toThrow(
+        'No active team account',
+      );
+    });
+
+    it('sends a team member back to the team sign-in after a forgotten password', async () => {
+      await http()
+        .post('/api/v1/auth/otp')
+        .set('X-Forwarded-For', nextIp())
+        .send({ phone: admin.phone, purpose: 'PASSWORD_RESET' })
+        .expect(202);
+      const code = await sms.codeFor(e164);
+      const reset = await http()
+        .post('/api/v1/auth/password-reset')
+        .set('X-Forwarded-For', nextIp())
+        .send({ phone: admin.phone, code, password: admin.password })
+        .expect(200);
+      expect(reset.body).toMatchObject({ teamSignIn: true });
+      expect(reset.headers['set-cookie']).toBeUndefined();
     });
   });
 });

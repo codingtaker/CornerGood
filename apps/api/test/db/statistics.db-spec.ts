@@ -22,7 +22,7 @@ import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
 import type { Statistics } from '../../src/statistics/statistics.service';
-import { phraseChosen } from './staff-phrase';
+import { phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -73,6 +73,12 @@ describeWithDatabase('statistics (ADR-079)', () => {
   }
 
   async function signIn(phone: string, password: string, ip: string) {
+    const { role } = await db
+      .selectFrom('users')
+      .select('role')
+      .where('phone', '=', `+228${phone.replace(/\D/g, '').slice(-8)}`)
+      .executeTakeFirstOrThrow();
+    if (role !== 'PROFESSIONAL') return teamCookie(db, phone);
     const response = await http()
       .post('/api/v1/auth/login')
       .set('X-Forwarded-For', ip)

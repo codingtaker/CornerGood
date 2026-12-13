@@ -32,6 +32,9 @@ const NOT_ANSWERS = [
   'Si ce numéro a un compte, un code vient de lui être envoyé par SMS. ',
   // The e-mails to the team (ADR-082), written in French, not answers.
   'CornerGood · message automatique envoyé à l’équipe.',
+  // The message that carries a team sign-in code (ADR-101), in French.
+  'Vous n’avez pas encore de phrase secrète : choisissez-la après la connexion.',
+  'CornerGood ne vous demandera JAMAIS ce code, votre mot de passe ou une clé, ni par téléphone, ni par message.',
 ];
 
 describe('englishMessage', () => {

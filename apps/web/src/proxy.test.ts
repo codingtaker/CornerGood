@@ -10,10 +10,17 @@ const request = (path: string, cookie?: string) =>
 
 describe("proxy", () => {
   it("sends a visitor without a session to the sign-in page, keeping where they were going", () => {
-    const response = proxy(request("/admin?onglet=fiches"));
+    const response = proxy(request("/pro/fiches?onglet=1"));
     expect(response.status).toBe(307);
     const location = new URL(response.headers.get("location") as string);
     expect(location.pathname).toBe("/connexion");
+    expect(location.searchParams.get("suivant")).toBe("/pro/fiches?onglet=1");
+  });
+
+  it("sends the back-office to the team sign-in (ADR-101)", () => {
+    const response = proxy(request("/admin?onglet=fiches"));
+    const location = new URL(response.headers.get("location") as string);
+    expect(location.pathname).toBe("/equipe/connexion");
     expect(location.searchParams.get("suivant")).toBe("/admin?onglet=fiches");
   });
 

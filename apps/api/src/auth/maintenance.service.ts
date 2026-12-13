@@ -9,6 +9,7 @@ import { Kysely, sql } from 'kysely';
 import { KYSELY } from '../database/database.module';
 import type { Database } from '../database/database.types';
 import { OtpService } from './otp.service';
+import { TeamSignInService } from './team-sign-in.service';
 import { SessionService } from './session.service';
 import { ThrottleService } from './throttle.service';
 
@@ -37,6 +38,7 @@ export class MaintenanceService
     private readonly sessions: SessionService,
     private readonly throttle: ThrottleService,
     private readonly otp: OtpService,
+    private readonly teamSteps: TeamSignInService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -56,6 +58,7 @@ export class MaintenanceService
         this.sessions.purgeExpired(),
         this.throttle.purgeStale(),
         this.otp.purgeExpired(),
+        this.teamSteps.purgeExpired(),
         this.eraseOldReportContacts(),
       ]);
     } catch (error) {

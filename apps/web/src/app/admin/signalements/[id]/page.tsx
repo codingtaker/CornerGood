@@ -45,7 +45,7 @@ export default async function ReportPage({
 }) {
   const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/connexion?suivant=/admin/signalements/${id}`);
+  if (!user) redirect(`/equipe/connexion?suivant=/admin/signalements/${id}`);
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const { lang } = await getUi();
   const t = translator(lang);

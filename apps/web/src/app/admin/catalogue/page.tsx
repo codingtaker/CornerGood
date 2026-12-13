@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function CataloguePage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?suivant=/admin/catalogue");
+  if (!user) redirect("/equipe/connexion?suivant=/admin/catalogue");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const t = await getT();
   const admin = user.role === "ADMIN";

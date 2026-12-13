@@ -38,7 +38,7 @@ import {
   SearchService,
   type ScoreWeights,
 } from '../../src/search/search.service';
-import { phraseChosen } from './staff-phrase';
+import { phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -868,6 +868,7 @@ describeWithDatabase('public search', () => {
         })
         .onConflict((oc) => oc.column('phone').doNothing())
         .execute();
+      if (role !== 'PROFESSIONAL') return teamCookie(db, phone);
       const response = await request(app.getHttpServer())
         .post('/api/v1/auth/login')
         .set('X-Forwarded-For', `203.0.113.${phone.slice(-2)}`)

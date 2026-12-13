@@ -17,7 +17,7 @@ import { Database, UserRole } from '../../src/database/database.types';
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
-import { phraseChosen } from './staff-phrase';
+import { phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -63,6 +63,7 @@ describeWithDatabase('catalogue', () => {
       .returning('id')
       .executeTakeFirstOrThrow();
     if (role === 'PROFESSIONAL') proId = id;
+    if (role !== 'PROFESSIONAL') return teamCookie(db, phone);
     const response = await http()
       .post('/api/v1/auth/login')
       .set('X-Forwarded-For', nextIp())

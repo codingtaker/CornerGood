@@ -83,7 +83,7 @@ export default async function EvaluationPage({
   }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion?suivant=/admin/evaluation");
+  if (!user) redirect("/equipe/connexion?suivant=/admin/evaluation");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const ui = await getUi();
   const t = translator(ui.lang);

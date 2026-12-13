@@ -115,7 +115,7 @@ export default async function ReviewPage({
 }) {
   const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/connexion?suivant=/admin/fiches/${id}`);
+  if (!user) redirect(`/equipe/connexion?suivant=/admin/fiches/${id}`);
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const ui = await getUi();
   const lang = ui.lang;

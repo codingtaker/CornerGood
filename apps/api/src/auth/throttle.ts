@@ -25,6 +25,11 @@ export interface ThrottlePolicies {
   registerIp: ThrottlePolicy;
   /** Every SMS code request for a number, whether it has an account or not. */
   otpPhone: ThrottlePolicy;
+  /**
+   * Team sign-in codes per account (ADR-101): one, then 1, 2, 4… minutes
+   * before the next. Each SMS costs money.
+   */
+  teamCode: ThrottlePolicy;
   /** SMS code requests per address: each SMS costs money (SMS pumping). */
   otpIp: ThrottlePolicy;
   /** Wrong codes per address, on top of the 5 tries of each code. */
@@ -64,6 +69,12 @@ export const DEFAULT_THROTTLE_POLICIES: ThrottlePolicies = {
   // One code, then wait 1, 2, 4… minutes before the next, up to 1 hour.
   otpPhone: {
     windowSeconds: 24 * 3600,
+    threshold: 1,
+    baseBlockSeconds: 60,
+    maxBlockSeconds: 3600,
+  },
+  teamCode: {
+    windowSeconds: 3600,
     threshold: 1,
     baseBlockSeconds: 60,
     maxBlockSeconds: 3600,

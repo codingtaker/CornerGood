@@ -1,4 +1,16 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import {
+  ConsoleMailSender,
+  type MailMessage,
+} from '../../src/mail/mail.module';
+import { ConsoleSmsSender } from '../../src/sms/sms.module';
+import { DEFAULT_THROTTLE_POLICIES } from '../../src/auth/throttle';
 import { phraseChosen } from '../db/staff-phrase';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -33,7 +45,18 @@ import {
 export const API_PORT = 3201;
 export const WEB_ORIGIN = 'http://localhost:3200';
 
-type Account = { name: string; phone: string; password: string };
+type Account = {
+  name: string;
+  phone: string;
+  password: string;
+  email?: string;
+};
+
+/**
+ * The SMS and e-mails the API would send, one JSON per line, read by the
+ * browser tests for the team sign-in codes (ADR-101). Emptied at each run.
+ */
+export const OUTBOX = join(tmpdir(), 'cornergood-e2e-outbox.jsonl');
 const accounts = JSON.parse(
   // Kept with the browser tests (apps/web/e2e), which sign in with them.
   readFileSync(resolve(__dirname, '../../../web/e2e/accounts.json'), 'utf8'),
@@ -109,6 +132,7 @@ async function prepare(testUrl: string): Promise<Photos> {
         .values({
           full_name: account.name,
           phone: `+228${account.phone.replace(/ /g, '')}`,
+          email: account.email ?? null,
           password_hash: await hashPassword(account.password),
           role: roles[key],
           ...(key === 'newcomer' ? {} : phraseChosen(roles[key])),
@@ -227,6 +251,30 @@ async function main(): Promise<void> {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, photos.bytes!);
   }
+  // The console senders also write to the outbox: the tests read the codes.
+  writeFileSync(OUTBOX, '');
+  const keep = (to: string, text: string) =>
+    appendFileSync(OUTBOX, `${JSON.stringify({ to, text })}\n`);
+  ConsoleSmsSender.prototype.send = (to: string, text: string) => {
+    keep(to, text);
+    return Promise.resolve();
+  };
+  ConsoleMailSender.prototype.send = (message: MailMessage) => {
+    keep(message.to, message.text);
+    return Promise.resolve();
+  };
+  process.env.MAIL_PROVIDER = 'console';
+  // Every journey signs the team in from the same address, again and again:
+  // the code limits would stop them, not a guesser (ADR-101).
+  DEFAULT_THROTTLE_POLICIES.teamCode = {
+    ...DEFAULT_THROTTLE_POLICIES.teamCode,
+    threshold: 1000,
+  };
+  DEFAULT_THROTTLE_POLICIES.otpIp = {
+    ...DEFAULT_THROTTLE_POLICIES.otpIp,
+    threshold: 1000,
+  };
+
   // Loaded only now: main.ts starts the server as soon as it is read.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('../../src/main');

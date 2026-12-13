@@ -41,6 +41,13 @@ const EXACT: Record<string, string> = {
   'Demande inconnue.': 'Unknown request.',
   'Adresse e-mail invalide.': 'Invalid email address.',
   'Mot de passe incorrect.': 'Wrong password.',
+  'Ces informations ne permettent pas de vous connecter.':
+    'These details do not let you sign in.',
+  'Cette étape a expiré. Recommencez la connexion depuis le début.':
+    'This step has expired. Start signing in again from the beginning.',
+  'Choisissez l’e-mail ou le SMS.': 'Choose e-mail or SMS.',
+  'Les membres de l’équipe se connectent sur la page de l’équipe.':
+    'Team members sign in on the team page.',
   'Choisissez d’abord votre phrase secrète dans « Mon compte ».':
     'First choose your secret phrase in “My account”.',
   'Utilisez seulement des lettres, des chiffres et des signes.':
@@ -286,6 +293,14 @@ const EXACT: Record<string, string> = {
 
 /** Messages with a number or a word inside: the same sentence, in English. */
 const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
+  [
+    /^Un code vient d’être envoyé à (\S+)\.$/,
+    (email) => `A code has just been sent to ${email}.`,
+  ],
+  [
+    /^Un code vient d’être envoyé par SMS au (.+)\.$/,
+    (phone) => `A code has just been sent by SMS to ${phone}.`,
+  ],
   [
     /^Écrivez une phrase de (\d+) à (\d+) caractères\.$/,
     (min, max) => `Write a phrase of ${min} to ${max} characters.`,

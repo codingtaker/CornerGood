@@ -12,8 +12,11 @@ import { AfricaSmsSender } from './africasms.sender';
  */
 
 export interface SmsSender {
-  /** `to` is an E.164 number; resolves once the provider accepted it. */
-  send(to: string, text: string): Promise<void>;
+  /**
+   * `to` is an E.164 number; resolves once the provider accepted it.
+   * `logText` is what a log may show instead of the text (ADR-100).
+   */
+  send(to: string, text: string, logText?: string): Promise<void>;
 }
 
 export const SMS_SENDER = Symbol('SMS_SENDER');
@@ -22,8 +25,8 @@ export const SMS_SENDER = Symbol('SMS_SENDER');
 export class ConsoleSmsSender implements SmsSender {
   private readonly logger = new Logger('SMS');
 
-  send(to: string, text: string): Promise<void> {
-    this.logger.log(`To ${to}: ${text}`);
+  send(to: string, text: string, logText?: string): Promise<void> {
+    this.logger.log(`To ${to}: ${logText ?? text}`);
     return Promise.resolve();
   }
 }
