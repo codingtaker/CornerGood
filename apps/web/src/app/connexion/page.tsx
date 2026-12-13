@@ -32,11 +32,6 @@ export default async function SignInPage({
           {t("Créer un compte", "Create an account")}
         </Link>
       </p>
-      <p className="text-center text-sm">
-        <Link href="/equipe/connexion" className="text-muted underline">
-          {t("Connexion de l'équipe CornerGood", "CornerGood team sign-in")}
-        </Link>
-      </p>
     </main>
   );
 }

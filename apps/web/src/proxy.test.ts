@@ -17,10 +17,10 @@ describe("proxy", () => {
     expect(location.searchParams.get("suivant")).toBe("/pro/fiches?onglet=1");
   });
 
-  it("sends the back-office to the team sign-in (ADR-101)", () => {
+  it("never shows the address of the team sign-in (ADR-101)", () => {
     const response = proxy(request("/admin?onglet=fiches"));
     const location = new URL(response.headers.get("location") as string);
-    expect(location.pathname).toBe("/equipe/connexion");
+    expect(location.pathname).toBe("/connexion");
     expect(location.searchParams.get("suivant")).toBe("/admin?onglet=fiches");
   });
 

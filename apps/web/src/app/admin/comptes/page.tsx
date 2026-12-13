@@ -68,7 +68,7 @@ export default async function AccountsPage({
   searchParams: Promise<{ q?: string; etat?: string; page?: string }>;
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/equipe/connexion?suivant=/admin/comptes");
+  if (!user) redirect("/connexion?suivant=/admin/comptes");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const { lang } = await getUi();
   const t = translator(lang);

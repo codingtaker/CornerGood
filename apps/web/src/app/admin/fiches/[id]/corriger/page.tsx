@@ -30,7 +30,7 @@ export default async function CorrectPage({
 }) {
   const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/equipe/connexion?suivant=/admin/fiches/${id}/corriger`);
+  if (!user) redirect(`/connexion?suivant=/admin/fiches/${id}/corriger`);
   if (user.role !== "ADMIN") return <AccessDenied />;
   const t = translator((await getUi()).lang);
   const back = {

@@ -51,10 +51,21 @@ export function PasswordResetForm() {
       });
       if (response.ok) {
         const done = (await response.json().catch(() => ({}))) as {
-          teamSignIn?: boolean;
+          user?: unknown;
         };
-        // A team member then signs in with a code (ADR-101).
-        router.replace(done.teamSignIn ? "/equipe/connexion" : "/pro");
+        // No session for a team member, who signs in with a code (ADR-101);
+        // nothing here says which page, nor that the account is the team's.
+        if (!done.user) {
+          setPending(false);
+          setInfo(
+            t(
+              "Votre mot de passe est changé. Vous pouvez vous connecter.",
+              "Your password is changed. You can sign in.",
+            ),
+          );
+          return;
+        }
+        router.replace("/pro");
         router.refresh();
         return;
       }

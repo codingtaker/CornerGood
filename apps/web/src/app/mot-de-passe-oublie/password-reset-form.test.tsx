@@ -55,6 +55,32 @@ describe("PasswordResetForm", () => {
     });
   });
 
+  it("says nothing of the team, nor where it signs in (ADR-101)", async () => {
+    fireEvent.change(screen.getByLabelText("Numéro de téléphone"), {
+      target: { value: "97 80 00 02" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "J'ai déjà un code" }));
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ done: true }), { status: 200 }),
+    );
+    fireEvent.change(screen.getByLabelText(/Code reçu/), {
+      target: { value: "042137" },
+    });
+    fireEvent.change(screen.getByLabelText(/Nouveau mot de passe/), {
+      target: { value: "mot de passe tout neuf" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Changer mon mot de passe" }),
+    );
+    expect(
+      await screen.findByText(
+        "Votre mot de passe est changé. Vous pouvez vous connecter.",
+      ),
+    ).toBeTruthy();
+    expect(replace).not.toHaveBeenCalled();
+    expect(document.body.innerHTML).not.toContain("equipe");
+  });
+
   it("asks for the number first", () => {
     fireEvent.click(screen.getByRole("button", { name: "J'ai déjà un code" }));
     expect(screen.getByRole("alert").textContent).toMatch(/numéro/);

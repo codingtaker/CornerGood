@@ -60,7 +60,7 @@ export default async function AccountPage({
 }) {
   const { id } = await params;
   const user = await getCurrentUser();
-  if (!user) redirect(`/equipe/connexion?suivant=/admin/comptes/${id}`);
+  if (!user) redirect(`/connexion?suivant=/admin/comptes/${id}`);
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const { lang } = await getUi();
   const t = translator(lang);

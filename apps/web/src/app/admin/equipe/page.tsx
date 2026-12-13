@@ -33,7 +33,7 @@ interface Member {
  */
 export default async function TeamPage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/equipe/connexion?suivant=/admin/equipe");
+  if (!user) redirect("/connexion?suivant=/admin/equipe");
   if (!ADMIN_ROLES.includes(user.role)) return <AccessDenied />;
   const t = await getT();
 
