@@ -35,6 +35,12 @@ const NOT_ANSWERS = [
   // The message that carries a team sign-in code (ADR-101), in French.
   'Vous n’avez pas encore de phrase secrète : choisissez-la après la connexion.',
   'CornerGood ne vous demandera JAMAIS ce code, votre mot de passe ou une clé, ni par téléphone, ni par message.',
+  // The attack alert and the sign-in notice of the team (ADR-102), in French.
+  'CornerGood ne vous demandera JAMAIS de code, de mot de passe ou de clé, ni par téléphone, ni par message.',
+  'Vous n’avez rien à faire : le site a refusé ces essais et ralentit l’adresse qui les fait. Votre compte n’est pas bloqué.',
+  'Si vous pensez que votre mot de passe est connu, ouvrez vous-même le site CornerGood et changez-le dans « Mon compte ».',
+  'Si c’est vous, vous n’avez rien à faire.',
+  'Si ce n’est pas vous, ouvrez vous-même le site CornerGood, changez votre mot de passe dans « Mon compte », puis votre phrase secrète.',
 ];
 
 describe('englishMessage', () => {

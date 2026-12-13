@@ -3,6 +3,7 @@ import {
   clientKey,
   DEFAULT_THROTTLE_POLICIES,
   tooManyAttemptsMessage,
+  TEAM_ALERT_AFTER,
 } from './throttle';
 
 describe('blockSeconds', () => {
@@ -47,5 +48,23 @@ describe('tooManyAttemptsMessage', () => {
     expect(tooManyAttemptsMessage(61)).toBe(
       'Trop de tentatives. Réessayez dans 2 minutes.',
     );
+  });
+});
+
+describe('the limits of the team sign-in (ADR-102)', () => {
+  const { teamLoginIp, teamAccountFailures, teamAlert } =
+    DEFAULT_THROTTLE_POLICIES;
+
+  it('blocks an address after 10 failures, 15 minutes then doubling up to 12 hours', () => {
+    expect(blockSeconds(9, teamLoginIp)).toBe(0);
+    expect(blockSeconds(10, teamLoginIp)).toBe(15 * 60);
+    expect(blockSeconds(11, teamLoginIp)).toBe(30 * 60);
+    expect(blockSeconds(100, teamLoginIp)).toBe(12 * 3600);
+  });
+
+  it('never blocks a team account, whatever the failures', () => {
+    expect(blockSeconds(1_000_000, teamAccountFailures)).toBe(0);
+    expect(blockSeconds(1_000_000, teamAlert)).toBe(0);
+    expect(TEAM_ALERT_AFTER).toBe(5);
   });
 });

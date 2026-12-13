@@ -12,13 +12,18 @@ import { spendVerificationTime, verifyPassword } from './password-hasher';
 import { PhraseSealer } from './security-phrase';
 import { hashToken } from './session.service';
 import {
+  attackAlertMessage,
   maskEmail,
   maskPhone,
+  signInNoticeMessage,
   TEAM_STEP_MINUTES,
   teamCodeMessage,
+  type SecurityMessage,
   type TeamChannel,
   type TeamSignInInput,
 } from './team-sign-in';
+import { TEAM_ALERT_AFTER } from './throttle';
+import { ThrottleService } from './throttle.service';
 
 /** A waiting step: the three elements were right, the code is still due. */
 export interface TeamStep {
@@ -44,6 +49,7 @@ export class TeamSignInService {
     @Inject(SMS_SENDER) private readonly sms: SmsSender,
     @Inject(MAIL_SENDER) private readonly mail: MailSender,
     private readonly otp: OtpService,
+    private readonly throttle: ThrottleService,
     config: ConfigService<AppEnvironment, true>,
   ) {
     this.sealer = new PhraseSealer(config.get('OTP_SECRET', { infer: true }));
@@ -77,6 +83,96 @@ export class TeamSignInService {
       user.email !== null &&
       user.email.toLowerCase() === input.email;
     return right ? user.id : null;
+  }
+
+  /**
+   * The active team accounts a failed attempt aimed at: the one with this
+   * phone, and the one with this e-mail (ADR-102).
+   */
+  async targets(input: { phone: string; email?: string }): Promise<string[]> {
+    const rows = await this.db
+      .selectFrom('users')
+      .select('id')
+      .where('is_active', '=', true)
+      .where('role', '<>', 'PROFESSIONAL')
+      .where((eb) =>
+        input.email
+          ? eb.or([
+              eb('phone', '=', input.phone),
+              eb(sql<string>`lower(email)`, '=', input.email),
+            ])
+          : eb('phone', '=', input.phone),
+      )
+      .execute();
+    return rows.map((row) => row.id);
+  }
+
+  /**
+   * Counts one failure aimed at these team accounts, never blocking them
+   * (ADR-102). From the TEAM_ALERT_AFTER-th in 24 hours, an alert with the
+   * phrase, one per hour at most: the counters are atomic, so two requests
+   * at once cannot both send it.
+   */
+  async recordFailure(userIds: string[]): Promise<void> {
+    const { teamAccountFailures, teamAlert } = this.throttle.policies;
+    for (const userId of userIds) {
+      const failures = await this.throttle.record(
+        `team-fail:user:${userId}`,
+        teamAccountFailures,
+      );
+      if (failures < TEAM_ALERT_AFTER) continue;
+      const alerts = await this.throttle.record(
+        `team-alert:user:${userId}`,
+        teamAlert,
+      );
+      if (alerts === 1) {
+        this.inBackground(
+          this.mailUser(userId, (phrase) =>
+            attackAlertMessage(phrase, failures),
+          ),
+          'an attack alert',
+        );
+      }
+    }
+  }
+
+  /** The notice « Nouvelle connexion », after the code (ADR-102). */
+  noticeInBackground(userId: string, at: Date): void {
+    this.inBackground(
+      this.mailUser(userId, (phrase) => signInNoticeMessage(phrase, at)),
+      'a sign-in notice',
+    );
+  }
+
+  /** An e-mail to this member, opened by their phrase. */
+  private async mailUser(
+    userId: string,
+    build: (phrase: string | null) => SecurityMessage,
+  ): Promise<void> {
+    const user = await this.db
+      .selectFrom('users')
+      .select(['email', 'security_phrase_sealed'])
+      .where('id', '=', userId)
+      .executeTakeFirstOrThrow();
+    if (!user.email) return;
+    const message = build(
+      user.security_phrase_sealed
+        ? this.sealer.open(user.security_phrase_sealed)
+        : null,
+    );
+    await this.mail.send({
+      to: user.email,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+      logText: message.logText,
+    });
+  }
+
+  private inBackground(work: Promise<void>, what: string): void {
+    work.catch((error: unknown) => {
+      this.logger.error(`Could not send ${what}: ${(error as Error).message}`);
+    });
   }
 
   /** Opens the waiting step; a member has one at most. */

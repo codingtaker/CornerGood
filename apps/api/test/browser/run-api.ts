@@ -270,6 +270,11 @@ async function main(): Promise<void> {
     ...DEFAULT_THROTTLE_POLICIES.teamCode,
     threshold: 1000,
   };
+  // Journey 12 fails on purpose from that same address (ADR-102).
+  DEFAULT_THROTTLE_POLICIES.teamLoginIp = {
+    ...DEFAULT_THROTTLE_POLICIES.teamLoginIp,
+    threshold: 1000,
+  };
   DEFAULT_THROTTLE_POLICIES.otpIp = {
     ...DEFAULT_THROTTLE_POLICIES.otpIp,
     threshold: 1000,

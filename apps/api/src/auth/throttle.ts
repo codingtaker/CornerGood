@@ -21,6 +21,18 @@ export interface ThrottlePolicies {
    * public address (carrier-grade NAT), so a low limit would block strangers.
    */
   loginIp: ThrottlePolicy;
+  /**
+   * Failures on the team sign-in, per address (ADR-102): stricter than
+   * loginIp, since only a handful of people sign in there.
+   */
+  teamLoginIp: ThrottlePolicy;
+  /**
+   * Failures aimed at one team account, never blocking (ADR-102): whoever
+   * knows a number cannot lock its owner out. Only counted, for the alert.
+   */
+  teamAccountFailures: ThrottlePolicy;
+  /** Attack alerts sent to one team account: one per window at most. */
+  teamAlert: ThrottlePolicy;
   /** Every sign-up attempt counts, successful or not. */
   registerIp: ThrottlePolicy;
   /** Every SMS code request for a number, whether it has an account or not. */
@@ -59,6 +71,24 @@ export const DEFAULT_THROTTLE_POLICIES: ThrottlePolicies = {
     threshold: 30,
     baseBlockSeconds: 60,
     maxBlockSeconds: 1800,
+  },
+  teamLoginIp: {
+    windowSeconds: 3600,
+    threshold: 10,
+    baseBlockSeconds: 15 * 60,
+    maxBlockSeconds: 12 * 3600,
+  },
+  teamAccountFailures: {
+    windowSeconds: 24 * 3600,
+    threshold: Number.POSITIVE_INFINITY,
+    baseBlockSeconds: 0,
+    maxBlockSeconds: 0,
+  },
+  teamAlert: {
+    windowSeconds: 3600,
+    threshold: Number.POSITIVE_INFINITY,
+    baseBlockSeconds: 0,
+    maxBlockSeconds: 0,
   },
   registerIp: {
     windowSeconds: 3600,
@@ -112,6 +142,9 @@ export const DEFAULT_THROTTLE_POLICIES: ThrottlePolicies = {
     maxBlockSeconds: 600,
   },
 };
+
+/** The failure aimed at a team account that sends the attack alert. */
+export const TEAM_ALERT_AFTER = 5;
 
 export const THROTTLE_POLICIES = Symbol('THROTTLE_POLICIES');
 
