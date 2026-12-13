@@ -134,7 +134,16 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [me, setMe] = useState<Me>({ kind: "off" });
-  const locate = useRef<() => void>(() => {});
+  /**
+   * « Me situer » touched before the map is ready: kept, and done as soon as
+   * it is, instead of being lost (a slow phone taps early).
+   */
+  const wantsMe = useRef(false);
+  const remember = () => {
+    wantsMe.current = true;
+    setMe({ kind: "locating" });
+  };
+  const locate = useRef<() => void>(remember);
 
   useEffect(() => {
     let cancelled = false;
@@ -395,6 +404,10 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                 },
               });
               locate.current = () => follow(true);
+              if (wantsMe.current) {
+                wantsMe.current = false;
+                follow(true);
+              }
               ask();
               askOsm();
               // Already allowed ("Autour de moi"): shown without asking.
@@ -483,7 +496,7 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
       clearTimeout(timer);
       request?.abort();
       stopFollowing?.();
-      locate.current = () => {};
+      locate.current = remember;
       map?.remove();
     };
   }, [criteria, ui]);
