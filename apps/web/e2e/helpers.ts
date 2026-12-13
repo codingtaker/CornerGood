@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 // Here, inside apps/web: the Docker image of the site copies nothing else.
 import accounts from "./accounts.json";
+import { TEAM_PATH } from "./team-path";
 
 export { accounts };
 export type Account = {
@@ -47,7 +48,7 @@ export async function lastCode(to: string, after = 0): Promise<string> {
 
 /** The team sign-in: three elements, a code by SMS, the code (ADR-101). */
 export async function signInTeam(page: Page, account: Account): Promise<void> {
-  await page.goto("/equipe/connexion");
+  await page.goto(TEAM_PATH);
   await page.getByLabel("E-mail").fill(account.email ?? "");
   await page.getByLabel("Numéro de téléphone").fill(account.phone);
   await page
@@ -63,7 +64,8 @@ export async function signInTeam(page: Page, account: Account): Promise<void> {
   );
   await page.getByLabel("Code reçu par SMS").fill(code);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page).not.toHaveURL(/\/connexion/);
+  // The secret address holds no "/connexion": wait to have left it.
+  await page.waitForURL((url) => url.pathname !== TEAM_PATH);
 }
 
 /** Signs in with a test account of accounts.json (cornergood_test only). */
