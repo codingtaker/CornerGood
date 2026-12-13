@@ -75,6 +75,18 @@ export function readRecoveryPhone(env: NodeJS.ProcessEnv): string {
 }
 
 /**
+ * For admin:recover: ADMIN_EMAIL, optional, sets the account's e-mail. The
+ * team page asks for it (ADR-101), so an account without one cannot sign in.
+ */
+export function readRecoveryEmail(env: NodeJS.ProcessEnv): string | null {
+  const email = (env.ADMIN_EMAIL ?? '').trim().toLowerCase() || null;
+  if (email !== null && (!EMAIL_PATTERN.test(email) || email.length > 254)) {
+    throw new FirstAdminError('ADMIN_EMAIL is not a valid email address');
+  }
+  return email;
+}
+
+/**
  * Serialises admin:create and admin:recover until the end of the transaction,
  * so two runs cannot both see "no administrator" or "no active administrator".
  */

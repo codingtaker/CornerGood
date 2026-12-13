@@ -1010,7 +1010,7 @@ describeWithDatabase('database schema', () => {
 
         await expect(
           recoverAdmin(db, input.phone, newPassword),
-        ).resolves.toEqual({ id, wasActive: false });
+        ).resolves.toEqual({ id, wasActive: false, hasEmail: true });
 
         const admin = await db
           .selectFrom('users')
@@ -1030,6 +1030,57 @@ describeWithDatabase('database schema', () => {
           .where('user_id', '=', id)
           .execute();
         expect(sessions).toEqual([]);
+      });
+
+      it('sets the e-mail the team page asks for, when given', async () => {
+        await db
+          .updateTable('users')
+          .set({ email: null })
+          .where('phone', '=', input.phone)
+          .execute();
+        await expect(
+          recoverAdmin(db, input.phone, newPassword),
+        ).resolves.toMatchObject({ hasEmail: false });
+
+        await expect(
+          recoverAdmin(
+            db,
+            input.phone,
+            newPassword,
+            'afi.nouvelle@example.org',
+          ),
+        ).resolves.toMatchObject({ hasEmail: true });
+        const { email } = await db
+          .selectFrom('users')
+          .select('email')
+          .where('phone', '=', input.phone)
+          .executeTakeFirstOrThrow();
+        expect(email).toBe('afi.nouvelle@example.org');
+
+        // Without ADMIN_EMAIL, the e-mail stays.
+        await recoverAdmin(db, input.phone, newPassword);
+        const kept = await db
+          .selectFrom('users')
+          .select('email')
+          .where('phone', '=', input.phone)
+          .executeTakeFirstOrThrow();
+        expect(kept.email).toBe('afi.nouvelle@example.org');
+      });
+
+      it('refuses an e-mail already used by another account', async () => {
+        await db
+          .updateTable('users')
+          .set({ email: 'deja.prise@example.org' })
+          .where('phone', '=', '+22890000001')
+          .execute();
+        await expect(
+          recoverAdmin(db, input.phone, newPassword, 'deja.prise@example.org'),
+        ).rejects.toThrow('ADMIN_EMAIL is already used by another account.');
+        await db
+          .updateTable('users')
+          .set({ email: null })
+          .where('phone', '=', '+22890000001')
+          .execute();
       });
 
       it('refuses while another administrator is active', async () => {

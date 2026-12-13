@@ -437,12 +437,12 @@ The command refuses to run when `ADMIN_PASSWORD` is set, when an administrator a
 
 ### When no administrator can sign in any more
 
-If the only administrator was deactivated or has forgotten their password, restore that account from the server instead of editing the database by hand:
+If the only administrator was deactivated, has forgotten their password, or has no e-mail on their account (the team page asks for it, ADR-101), restore that account from the server instead of editing the database by hand:
 
-1. Set `ADMIN_PHONE` to the phone of the administrator account, in `.env` or in your shell.
+1. Set `ADMIN_PHONE` to the phone of the administrator account, in `.env` or in your shell. To set its e-mail too, add `ADMIN_EMAIL`.
 2. Run `npm run admin:recover` in an interactive terminal and type the new password twice.
 
-The account is reactivated, gets the new password, and all its sessions are closed. The command refuses when another administrator is still active (that administrator does it from the application), when the account is not an administrator, or when `ADMIN_PASSWORD` is set. It needs access to the server and its database, so keep that access as restricted as the database itself.
+The account is reactivated, gets the new password (and the e-mail, when `ADMIN_EMAIL` is set), and all its sessions are closed. Without `ADMIN_EMAIL`, the e-mail stays; an account left without one gets a warning, since the team page refuses it. The command refuses when the e-mail belongs to another account, when another administrator is still active (that administrator does it from the application), when the account is not an administrator, or when `ADMIN_PASSWORD` is set. It needs access to the server and its database, so keep that access as restricted as the database itself.
 
 ## Field survey import (ADR-090)
 
