@@ -38,6 +38,7 @@ describe("the back-office menus", () => {
       "Signalements",
       "Évaluation H4",
       "Statistiques",
+      "Cette semaine",
       "Catalogue",
       "Affiche",
       "Comptes",
@@ -53,6 +54,7 @@ describe("the back-office menus", () => {
   it("hides the administrator's sections from a moderator", () => {
     frame("MODERATOR");
     expect(names(side())).not.toContain("Comptes");
+    expect(names(side())).not.toContain("Cette semaine");
     expect(names(side())).not.toContain("Équipe");
   });
 

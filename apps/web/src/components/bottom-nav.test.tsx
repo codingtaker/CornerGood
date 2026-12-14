@@ -70,4 +70,22 @@ describe("bottom navigation", () => {
     );
     for (const link of links) expect(link.querySelector("svg")).not.toBeNull();
   });
+
+  it("puts a dot on « Accueil » from Friday to Sunday (ADR-106)", () => {
+    location.pathname = "/recherche";
+    location.search = "";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-17T12:00:00Z")); // Thursday
+      render(<BottomNav />);
+      expect(screen.queryByTestId("semaine")).toBeNull();
+      cleanup();
+      vi.setSystemTime(new Date("2026-12-18T12:00:00Z")); // Friday
+      render(<BottomNav />);
+      expect(screen.getByTestId("semaine")).toBeTruthy();
+      expect(screen.getByText(/la page de la semaine est sortie/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

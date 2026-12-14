@@ -22,6 +22,7 @@ export const TAKEN = new Set([
   "admin",
   "api",
   "compte-supprime",
+  "cette-semaine",
   "conditions",
   "confidentialite",
   "connexion",

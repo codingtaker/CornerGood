@@ -140,6 +140,25 @@ const EXACT: Record<string, string> = {
   // Statistics (ADR-079).
   'Période inconnue : 30, 90 ou all.': 'Unknown period: 30, 90 or all.',
   'Nombre de semaines : 4, 12 ou 52.': 'Number of weeks: 4, 12 or 52.',
+  'Introduction : 280 caractères au plus.':
+    'Introduction: 280 characters at most.',
+  'Choisissez au plus 5 fiches.': 'Choose 5 listings at most.',
+  'Choisissez des fiches publiées, chacune une fois.':
+    'Choose published listings, each once.',
+  'Le mot sur une fiche : 140 caractères au plus.':
+    'The note on a listing: 140 characters at most.',
+  'Au plus 5 actualités.': '5 news items at most.',
+  'Chaque actualité a un titre de 1 à 120 caractères.':
+    'Each news item has a title of 1 to 120 characters.',
+  'Le texte d’une actualité : 400 caractères au plus.':
+    'The text of a news item: 400 characters at most.',
+  'Chaque actualité nomme sa source et donne son adresse (https://…).':
+    'Each news item names its source and gives its address (https://…).',
+  'Choisissez un lundi, au format AAAA-MM-JJ.':
+    'Choose a Monday, as YYYY-MM-DD.',
+  'Rien n’est écrit pour cette semaine.': 'Nothing is written for this week.',
+  'Ajoutez au moins une fiche, une actualité ou une introduction.':
+    'Add at least a listing, a news item or an introduction.',
   "Compte du professionnel désactivé par l'administrateur.":
     "The professional's account was deactivated by the administrator.",
   "Cette catégorie n'existe pas pour ce type de fiche.":
