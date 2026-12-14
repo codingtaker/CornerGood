@@ -20,6 +20,8 @@ What the project is, and how a visitor uses it (about 30 s). The same video is i
 
 The two applications live in one repository and share a single `package-lock.json` (npm workspaces). In production they run as two containers behind Caddy (`deploy/`).
 
+The architecture as it runs today, drawn from the code: [docs/architecture.md](docs/architecture.md).
+
 ## Requirements
 
 - Node.js 22 (see `.nvmrc`)
