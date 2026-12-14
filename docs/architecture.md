@@ -57,7 +57,7 @@ Each box is a folder of `apps/api/src`. Role names are those of `@Roles`; a
 route without a role is public.
 
 ```mermaid
-flowchart TB
+flowchart LR
   visitor(["Visitor"])
   pro(["Professional"])
   team(["Admin · Moderator"])
