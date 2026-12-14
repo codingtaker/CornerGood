@@ -58,6 +58,12 @@ export const SIDE_LINKS: Section[] = [
     icon: "sliders",
   },
   {
+    href: "/admin/semaine",
+    label: ["Cette semaine", "This week"],
+    icon: "sun",
+    adminOnly: true,
+  },
+  {
     href: "/admin/catalogue",
     label: ["Catalogue", "Catalogue"],
     icon: "grid",
@@ -93,6 +99,7 @@ export function adminSection(pathname: string): string {
   if (pathname.startsWith("/admin/comptes")) return "/admin/comptes";
   if (pathname.startsWith("/admin/catalogue")) return "/admin/catalogue";
   if (pathname.startsWith("/admin/affiche")) return "/admin/affiche";
+  if (pathname.startsWith("/admin/semaine")) return "/admin/semaine";
   if (pathname.startsWith("/admin/statistiques")) return "/admin/statistiques";
   return "/admin";
 }

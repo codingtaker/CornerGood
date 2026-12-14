@@ -333,7 +333,41 @@ export interface PublicLocationsView {
   geom: Geography | null;
 }
 
+/** « Cette semaine » (ADR-106). */
+export type WeeklyStatus = 'DRAFT' | 'PUBLISHED';
+
+export interface WeeklyEditionsTable {
+  id: Generated<string>;
+  /** The Monday of the week. */
+  week_start: string;
+  status: ColumnType<WeeklyStatus, WeeklyStatus | undefined, WeeklyStatus>;
+  intro: string | null;
+  published_by: string | null;
+  published_at: Timestamp | null;
+  updated_at: ColumnType<Date, Date | string | undefined, Date | string>;
+}
+
+export interface WeeklyDiscoveriesTable {
+  edition_id: string;
+  establishment_id: string;
+  position: number;
+  note: string | null;
+}
+
+export interface WeeklyNewsTable {
+  id: Generated<string>;
+  edition_id: string;
+  position: number;
+  title: string;
+  body: string | null;
+  source_label: string;
+  source_url: string;
+}
+
 export interface Database {
+  weekly_editions: WeeklyEditionsTable;
+  weekly_discoveries: WeeklyDiscoveriesTable;
+  weekly_news: WeeklyNewsTable;
   regions: RegionsTable;
   prefectures: PrefecturesTable;
   communes: CommunesTable;

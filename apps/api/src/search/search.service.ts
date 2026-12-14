@@ -354,6 +354,40 @@ export class SearchService {
   }
 
   /** One page of results, in the given order, with the total. */
+  /**
+   * Result cards of chosen published listings, kept in the given order, or
+   * of those published since a date, newest first: for « Cette semaine »
+   * (ADR-106). The same cards as a search, without score nor distance.
+   */
+  async cards(
+    filter: { ids: string[] } | { publishedSince: Date },
+    limit: number,
+  ): Promise<SearchResult[]> {
+    const where =
+      'ids' in filter
+        ? sql`e.id = ANY(${filter.ids}::uuid[])`
+        : sql`e.published_at >= ${filter.publishedSince}`;
+    const order =
+      'ids' in filter
+        ? sql`array_position(${filter.ids}::uuid[], e.id)`
+        : sql`e.published_at DESC, e.name`;
+    if ('ids' in filter && filter.ids.length === 0) return [];
+    const { data } = await this.page({ page: 1, limit } as SearchQuery, {
+      from: sql`
+        FROM establishments e
+        JOIN categories c ON c.id = e.category_id
+        LEFT JOIN categories pc ON pc.id = c.parent_id
+        JOIN public_locations pl ON pl.establishment_id = e.id AND pl.is_primary
+        JOIN communes co ON co.id = pl.commune_id
+        WHERE e.publication_status = 'PUBLISHED' AND ${where}`,
+      order,
+      distance: sql`NULL`,
+      openNow: this.openNowColumn(),
+      matched: sql`FALSE`,
+    });
+    return data;
+  }
+
   private async page(
     query: SearchQuery,
     {

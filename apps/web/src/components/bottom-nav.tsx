@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { Icon, type IconName } from "@/components/icon";
 import { useUi } from "@/components/lang-provider";
+import { isWeekEnd } from "@/lib/weekly";
 
 type Section = "home" | "explore" | "map" | "profile";
 
@@ -14,6 +16,9 @@ const ITEMS: { section: Section; href: string; icon: IconName }[] = [
   // Visitors need no account; the profile is the professionals' space.
   { section: "profile", href: "/pro", icon: "user" },
 ];
+
+/** The day changes no more than the page; nothing to listen to. */
+const noChange = () => () => {};
 
 /** Which item a page belongs to. */
 export function currentSection(
@@ -50,6 +55,13 @@ export function BottomNav() {
   const pathname = usePathname();
   const view = useSearchParams().get("vue");
   const current = currentSection(pathname, view);
+  // Friday to Sunday, a dot on « Accueil »: « Cette semaine » is at the
+  // top of the home page (ADR-106). Read in the browser, at the day of use.
+  const weekEnd = useSyncExternalStore(
+    noChange,
+    () => isWeekEnd(new Date()),
+    () => false,
+  );
   if (!showsBottomNav(pathname)) return null;
   return (
     <>
@@ -76,8 +88,23 @@ export function BottomNav() {
                       : "flex-col gap-0.5 text-muted"
                   }`}
                 >
-                  <Icon name={item.icon} size={22} />
+                  <span className="relative">
+                    <Icon name={item.icon} size={22} />
+                    {item.section === "home" && weekEnd && (
+                      <span
+                        data-testid="semaine"
+                        className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-accent ring-2 ring-surface"
+                      />
+                    )}
+                  </span>
                   {ui.nav[item.section]}
+                  {item.section === "home" && weekEnd && (
+                    <span className="sr-only">
+                      {ui.lang === "en"
+                        ? " (this week's page is out)"
+                        : " (la page de la semaine est sortie)"}
+                    </span>
+                  )}
                 </Link>
               </li>
             );

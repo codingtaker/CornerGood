@@ -40,6 +40,11 @@ import {
   UsageStatisticsController,
 } from './usage/usage.controller';
 import { UsageService } from './usage/usage.service';
+import {
+  WeeklyAdminController,
+  WeeklyController,
+} from './weekly/weekly.controller';
+import { WeeklyService } from './weekly/weekly.service';
 
 @Module({
   imports: [
@@ -70,6 +75,8 @@ import { UsageService } from './usage/usage.service';
     StatisticsController,
     UsageEventsController,
     UsageStatisticsController,
+    WeeklyController,
+    WeeklyAdminController,
     CatalogueController,
   ],
   providers: [
@@ -84,6 +91,7 @@ import { UsageService } from './usage/usage.service';
     AccountsService,
     StatisticsService,
     UsageService,
+    WeeklyService,
     TeamAlertsService,
     CatalogueService,
   ],

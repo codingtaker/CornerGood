@@ -325,6 +325,13 @@ Measured before and after with the two commands above, on the same seed.
 - **The team sees totals only**, on `/admin/statistiques/usage` (`GET /admin/statistics/usage?weeks=4|12|52`, moderators and administrator): searches, those with no result and their words (the actors to recruit), contacts by way, category and commune, visitors coming back, where they come from.
 - Changing it changed the privacy page, so the conditions moved to version `2026-12-13`: each professional accepts them again once (ADR-089).
 
+## « Cette semaine » (ADR-106)
+
+- **One page a week for the whole of Grand Lomé**, Monday to Sunday, at `/cette-semaine`: up to 5 published listings to discover (each with an optional word), up to 5 news items that always name and link their source, an optional introduction, and the **newcomers**, the listings published in the last 7 days (computed, never typed).
+- **Only the administrator writes and publishes it**, in the back-office under « Cette semaine » (`/admin/semaine`, any week by its Monday). A week not published never shows; a listing no longer published drops out by itself. Migration `0020`.
+- **Visitors find it** through a light block at the top of the home page (text only, left out when the week has nothing), a dot on « Accueil » from Friday to Sunday, and a « Partager sur WhatsApp » button (`?src=partage`, ADR-105).
+- Not yet: the on-duty pharmacies (they wait for a colleague's API) and notifications.
+
 ## Search engines
 
 - **`/sitemap.xml`** lists the home page, `/recherche`, `/inscription` and every published listing (`/fiches/{slug}`, with the date it last changed), from `GET /listings` of the API (slug and date only, published listings only, cached one hour). If the API cannot answer, the public pages are still listed.

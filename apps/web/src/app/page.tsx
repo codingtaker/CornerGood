@@ -7,12 +7,14 @@ import { LegalLinks } from "@/components/legal-page";
 import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
 import { loadDiscover } from "@/lib/discover";
+import { loadWeekly } from "@/lib/weekly-server";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
 import { getUi } from "@/lib/lang";
 import { AroundMe } from "./around-me";
 import { DiscoverStrip } from "./discover-strip";
 import { Onboarding } from "./onboarding";
 import { VisualSearch } from "./visual-search";
+import { WeeklyBlock } from "./weekly-block";
 
 /**
  * The home page is the search (ADR-014), kept to what a visitor needs first:
@@ -26,10 +28,11 @@ export default async function HomePage() {
   // still read again at most every hour (reference-data.ts).
   await connection();
   const ui = await getUi();
-  const [categories, communes, discover] = await Promise.all([
+  const [categories, communes, discover, weekly] = await Promise.all([
     loadCategories(),
     loadCommunes(),
     loadDiscover(),
+    loadWeekly(),
   ]);
   // The cards name first-level categories; the search takes in their
   // subcategories (ADR-065).
@@ -66,6 +69,8 @@ export default async function HomePage() {
             {ui.home.greeting}
           </p>
         </div>
+
+        <WeeklyBlock page={weekly} lang={ui.lang} />
 
         <div className="flex flex-col gap-2">
           <VisualSearch categories={categories} />

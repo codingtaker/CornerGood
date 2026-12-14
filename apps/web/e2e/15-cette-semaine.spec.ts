@@ -1,0 +1,70 @@
+import { expect, test } from "@playwright/test";
+import { accounts, signIn } from "./helpers";
+
+/*
+ * Journey 15 (ADR-106): the administrator writes « Cette semaine » — a
+ * listing to discover and a news item with its source — and publishes it;
+ * a visitor finds it from the home page. Taken off the page, it is gone.
+ */
+test("l'administrateur publie la semaine, un visiteur la lit", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, accounts.admin);
+  await page.goto("/admin/semaine");
+  // A run stopped halfway may have left the week published or filled in.
+  const unpublish = page.getByRole("button", { name: "Retirer de la page" });
+  if (await unpublish.isVisible()) await unpublish.click();
+  await expect(page.getByText("Pas publiée")).toBeVisible();
+  for (const remove of [/^Retirer$/, "Retirer cette actualité"]) {
+    const button = page.getByRole("button", { name: remove });
+    while ((await button.count()) > 0) await button.first().click();
+  }
+
+  await page.getByLabel("Chercher une fiche publiée").fill("Kodjo");
+  await page.getByRole("button", { name: "Chercher" }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: "Atelier Navigateur Kodjo" })
+    .getByRole("button", { name: "Ajouter" })
+    .click();
+  await page
+    .getByLabel("Un mot pour la présenter (facultatif)")
+    .fill("Répare les téléphones en une heure.");
+
+  await page.getByRole("button", { name: "Ajouter une actualité" }).click();
+  await page.getByLabel("Titre").fill("Marché de Noël à Bè");
+  await page.getByLabel("Nom de la source").fill("Mairie Golfe 1");
+  await page.getByLabel("Adresse de la source").fill("http://exemple.tg/x");
+  await page.getByRole("button", { name: "Publier la semaine" }).click();
+  await expect(page.getByText("La semaine est publiée.")).toBeVisible();
+  await expect(page.getByText("Publiée", { exact: true })).toBeVisible();
+
+  const visitor = await browser.newPage();
+  await visitor.goto("/");
+  await visitor.getByRole("button", { name: "Passer" }).click();
+  const block = visitor.getByRole("link", { name: /Cette semaine/ });
+  await expect(block).toContainText("1 à découvrir · 1 actualité");
+  await block.click();
+  await expect(visitor).toHaveURL(/\/cette-semaine$/);
+  await expect(
+    visitor.getByRole("heading", { name: "À découvrir cette semaine" }),
+  ).toBeVisible();
+  await expect(
+    visitor.getByText("Répare les téléphones en une heure."),
+  ).toBeVisible();
+  await expect(
+    visitor.getByRole("link", { name: "Mairie Golfe 1" }),
+  ).toHaveAttribute("href", "http://exemple.tg/x");
+  await expect(
+    visitor.getByRole("link", { name: "Partager sur WhatsApp" }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=.*src%3Dpartage/);
+
+  await page.getByRole("button", { name: "Retirer de la page" }).click();
+  await expect(page.getByText("Pas publiée")).toBeVisible();
+  await visitor.reload();
+  await expect(
+    visitor.getByRole("heading", { name: "À découvrir cette semaine" }),
+  ).toHaveCount(0);
+  await visitor.close();
+});
