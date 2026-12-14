@@ -17,7 +17,8 @@ describe("loadDiscover", () => {
     expect(await loadDiscover()).toEqual([{ slug: "a" }]);
     expect(fetchMock).toHaveBeenCalledWith(
       "http://api.test/api/v1/search?entityType=BUSINESS&limit=6",
-      { next: { revalidate: 60 } },
+      // Not counted as a visitor's search (ADR-105).
+      { next: { revalidate: 60 }, headers: { "X-CornerGood-Usage": "skip" } },
     );
   });
 

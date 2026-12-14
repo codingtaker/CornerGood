@@ -15,6 +15,14 @@ import {
 } from "@/lib/contact-links";
 import { LINK_FIELDS, presentLinks, shortLink } from "@/lib/links";
 import { formatDate, type PublicListing } from "@/lib/listings";
+import {
+  coverUrl,
+  jsonForScript,
+  listingJsonLd,
+  listingUrl,
+} from "@/lib/listing-seo";
+import { loadNearby } from "@/lib/nearby";
+import { siteUrl } from "@/lib/seo";
 import { loadCategories } from "@/lib/reference-data";
 import { getUi } from "@/lib/lang";
 import { categoryName } from "@/lib/ui-text";
@@ -26,6 +34,7 @@ import {
   type ListingAction,
   ContactLink,
 } from "./listing-actions";
+import { NearbyActors } from "./nearby-actors";
 import { PhotoGallery } from "./photo-gallery";
 import { PlaceMapLoader } from "./place-map-loader";
 import { ReportForm } from "./report-form";
@@ -62,10 +71,22 @@ export async function generateMetadata({
     categoryName(ui, listing.category),
     listing.location?.commune.name ?? "",
   );
+  const site = siteUrl();
+  const url = listingUrl(site, listing.slug);
+  const image = coverUrl(site, listing);
   return {
     title: `${listing.name} · CornerGood`,
     description,
-    openGraph: { title: listing.name, description, type: "website" },
+    // One address for Google, whatever ?src= the visitor came with (ADR-105).
+    alternates: { canonical: url },
+    openGraph: {
+      title: listing.name,
+      description,
+      type: "website",
+      url,
+      // The cover photo in the preview of a link shared on WhatsApp.
+      ...(image ? { images: [{ url: image }] } : {}),
+    },
   };
 }
 
@@ -77,6 +98,7 @@ export default async function PublicListingPage({
   const listing = await loadListing((await params).slug);
   if (!listing) notFound();
   const ui = await getUi();
+  const site = siteUrl();
   // The parent of a subcategory, for its drawing (ADR-065).
   const categories = await loadCategories();
   const own = categories.find((c) => c.slug === listing.category.slug);
@@ -143,8 +165,23 @@ export default async function PublicListingPage({
     },
   ];
 
+  // Other actors of the commune, the same activity first (ADR-105).
+  const nearby = listing.location
+    ? await loadNearby(
+        listing.slug,
+        parentSlug ?? listing.category.slug,
+        listing.location.commune.slug,
+      )
+    : [];
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonForScript(listingJsonLd(site, listing)),
+        }}
+      />
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-6">
         <PageHeader
           title=""
@@ -356,6 +393,14 @@ export default async function PublicListingPage({
             formatDate(listing.updatedAt, ui.lang === "en" ? "en-GB" : "fr-FR"),
           )}
         </p>
+        <NearbyActors
+          results={nearby}
+          title={
+            ui.lang === "en"
+              ? "Discover other actors nearby"
+              : "Découvrez d'autres acteurs près d'ici"
+          }
+        />
         {/* Reached from a shop's poster (ADR-091), or a shared link. */}
         <InstallCard />
         <ReportForm slug={listing.slug} />

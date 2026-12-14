@@ -27,7 +27,8 @@ describe("the anonymous measure of use, on the phone (ADR-104)", () => {
 
   it("keeps where the visit comes from as a kind, never the address", () => {
     expect(visitSource("?src=qr", "")).toBe("QR");
-    expect(visitSource("?src=whatsapp", "")).toBe("WHATSAPP");
+    expect(visitSource("?src=partage", "")).toBe("SHARE");
+    expect(visitSource("?src=whatsapp", "")).toBeNull();
     expect(visitSource("", "https://www.google.tg/")).toBe("SEARCH_ENGINE");
     expect(visitSource("", "https://www.bing.com/search?q=x")).toBe(
       "SEARCH_ENGINE",

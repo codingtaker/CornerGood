@@ -20,7 +20,8 @@ const HEIGHT = 1122;
 
 const data = (file, type) =>
   `data:image/${type};base64,${readFileSync(file).toString("base64")}`;
-const code = qrPath(`https://${ADDRESS}`);
+// ?src=qr: a visit from the poster, for the anonymous measure (ADR-105).
+const code = qrPath(`https://${ADDRESS}?src=qr`);
 
 /** The same drawings as src/components/icon.tsx. */
 const ICONS = {

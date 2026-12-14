@@ -99,6 +99,12 @@ function tile(primary?: boolean): string {
   }`;
 }
 
+/** The address to share: the page, without its parameters, ?src=partage. */
+export function sharedLinkUrl(href: string): string {
+  const url = new URL(href);
+  return `${url.origin}${url.pathname}?src=partage`;
+}
+
 /**
  * The phone's own share sheet (WhatsApp, SMS…) where there is one;
  * otherwise the address is copied, and the button says so.
@@ -115,7 +121,9 @@ function ShareButton({
       type="button"
       className={tile()}
       onClick={async () => {
-        const url = window.location.href;
+        // The listing's own address, marked as a shared link for the
+        // anonymous measure (ADR-105), whatever the app chosen.
+        const url = sharedLinkUrl(window.location.href);
         try {
           if (navigator.share) {
             await navigator.share({ ...share, url });

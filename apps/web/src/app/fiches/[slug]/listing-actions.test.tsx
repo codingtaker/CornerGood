@@ -14,6 +14,7 @@ import {
   ReadMore,
   SERVICES_SHOWN,
   ServicesHighlights,
+  sharedLinkUrl,
 } from "./listing-actions";
 
 describe("read more", () => {
@@ -110,7 +111,7 @@ describe("listing actions", () => {
     expect(share).toHaveBeenCalledWith(
       expect.objectContaining({
         title: "Atelier Afi",
-        url: window.location.href,
+        url: sharedLinkUrl(window.location.href),
       }),
     );
 
@@ -125,7 +126,7 @@ describe("listing actions", () => {
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Partager" })),
     );
-    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(writeText).toHaveBeenCalledWith(sharedLinkUrl(window.location.href));
     expect(screen.getByRole("button").textContent).toBe("Lien copié");
   });
 });
@@ -201,5 +202,13 @@ describe("the contacts counted (ADR-104)", () => {
     expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toMatchObject({
       channel: "WEBSITE",
     });
+  });
+});
+
+describe("the shared link (ADR-105)", () => {
+  it("is the listing's own address, marked as shared", () => {
+    expect(
+      sharedLinkUrl("https://cornergoodtg.com/fiches/atelier?src=qr#ou"),
+    ).toBe("https://cornergoodtg.com/fiches/atelier?src=partage");
   });
 });

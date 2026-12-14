@@ -203,6 +203,12 @@ describeWithDatabase('the anonymous measure of use (ADR-104)', () => {
       .get('/api/v1/search')
       .query({ q: 'couture', bbox: '1.1,6.1,1.3,6.2' });
     await http().get('/api/v1/search');
+    // Nor a list the site's own pages ask for (ADR-105).
+    await http()
+      .get('/api/v1/search')
+      .set('X-CornerGood-Usage', 'skip')
+      .query({ entityType: 'BUSINESS', limit: 6 })
+      .expect(200);
     await settle();
     expect(await events()).toHaveLength(1);
   });
@@ -246,6 +252,20 @@ describeWithDatabase('the anonymous measure of use (ADR-104)', () => {
       category_slug: 'reparation',
       commune_slug: 'golfe-1',
     });
+  });
+
+  it('counts a shared link as SHARE, by any app (ADR-105)', async () => {
+    await send({
+      type: 'VISIT',
+      returningWeekly: false,
+      source: 'SHARE',
+    }).expect(204);
+    await send({
+      type: 'VISIT',
+      returningWeekly: false,
+      source: 'WHATSAPP',
+    }).expect(400);
+    expect((await events()).map((row) => row.source)).toEqual(['SHARE']);
   });
 
   it('records nothing while USAGE_TRACKING is off', async () => {

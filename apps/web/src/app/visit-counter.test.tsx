@@ -35,6 +35,19 @@ describe("the weekly visit (ADR-104)", () => {
     expect(window.localStorage.length).toBe(1);
   });
 
+  it("counts where it comes from, then drops ?src= from the address", () => {
+    pathname = "/fiches/atelier";
+    window.history.replaceState(null, "", "/fiches/atelier?src=qr&q=1");
+    render(<VisitCounter />);
+    expect(JSON.parse(fetch.mock.calls[0][1].body as string)).toMatchObject({
+      source: "QR",
+    });
+    expect(window.location.pathname + window.location.search).toBe(
+      "/fiches/atelier?q=1",
+    );
+    window.history.replaceState(null, "", "/");
+  });
+
   it("is never sent from the back-office or the professional space", () => {
     for (pathname of ["/admin", "/admin/statistiques", "/pro/compte"]) {
       render(<VisitCounter />);

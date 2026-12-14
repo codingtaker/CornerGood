@@ -2,6 +2,12 @@ import "server-only";
 import { API_URL } from "./api-url";
 import type { SearchPage, SearchResult } from "./search";
 
+/**
+ * Sent with the lists the site's pages ask for themselves: the API does not
+ * count them as a visitor's search (ADR-105).
+ */
+export const SKIP_USAGE = { "X-CornerGood-Usage": "skip" };
+
 /** How many listings "À découvrir" shows on the home page. */
 export const DISCOVER_COUNT = 6;
 
@@ -16,7 +22,7 @@ export async function loadDiscover(): Promise<SearchResult[] | null> {
   try {
     const response = await fetch(
       `${API_URL}/search?entityType=BUSINESS&limit=${DISCOVER_COUNT}`,
-      { next: { revalidate: 60 } },
+      { next: { revalidate: 60 }, headers: SKIP_USAGE },
     );
     if (!response.ok) return null;
     return ((await response.json()) as SearchPage).data;

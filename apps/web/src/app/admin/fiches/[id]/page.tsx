@@ -458,14 +458,22 @@ export default async function ReviewPage({
         }`}
         actions={
           listing.status === "PUBLISHED" && (
-            <Link
-              href={`/fiches/${listing.slug}`}
-              className="btn-secondary"
-              target="_blank"
-            >
-              <Icon name="globe" size={18} />
-              {t("Voir la page publique", "See the public page")}
-            </Link>
+            <>
+              <Link
+                href={`/fiches/${listing.slug}`}
+                className="btn-secondary"
+                target="_blank"
+              >
+                <Icon name="globe" size={18} />
+                {t("Voir la page publique", "See the public page")}
+              </Link>
+              <Link
+                href={`/admin/fiches/${encodeURIComponent(id)}/affiche`}
+                className="btn-secondary"
+              >
+                {t("Autocollant à imprimer", "Sticker to print")}
+              </Link>
+            </>
           )
         }
       />

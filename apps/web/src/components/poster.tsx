@@ -10,10 +10,14 @@ export function Poster({
   title,
   text,
   url,
+  address = url,
 }: {
   title: string;
   text: string;
+  /** What the QR code opens, with ?src=qr for the anonymous measure. */
   url: string;
+  /** What is printed under it to type by hand: the plain address. */
+  address?: string;
 }) {
   const { size, path } = qrPath(url);
   return (
@@ -45,7 +49,7 @@ export function Poster({
         </svg>
         <p className="text-lg print:text-3xl">{text}</p>
         <p className="text-sm break-all print:text-xl">
-          {url.replace(/^https?:\/\//, "")}
+          {address.replace(/^https?:\/\//, "")}
         </p>
       </article>
       <PrintButton />

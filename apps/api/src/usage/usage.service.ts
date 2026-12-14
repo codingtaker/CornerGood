@@ -72,6 +72,9 @@ export interface UsageStatistics {
  * map moving (bbox) nor the next pages, which would count the same search
  * again and again.
  */
+/** Sent by the web server for the lists its pages ask for (ADR-105). */
+export const USAGE_SKIP_HEADER = 'x-cornergood-usage';
+
 export function countsAsSearch(query: SearchQuery): boolean {
   return (
     query.page === 1 &&
