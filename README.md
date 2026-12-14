@@ -1,6 +1,7 @@
 # CornerGood
 
 Geolocated discovery platform for small businesses, independent professionals and community places in Grand Lomé, Togo. Academic project (mémoire) and working prototype.
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/codingtaker/cornergood?utm_source=readme&utm_medium=badge)
 
 ## See it in 30 seconds
 
