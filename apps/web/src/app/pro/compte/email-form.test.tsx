@@ -58,6 +58,7 @@ describe("EmailForm (ADR-082)", () => {
       ),
     );
     render(<EmailForm initial="old@example.org" team={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
     fireEvent.change(field(), { target: { value: "pas-une-adresse" } });
     fireEvent.click(save());
 
@@ -72,6 +73,7 @@ describe("EmailForm (ADR-082)", () => {
       new Response('{"email":null}', { status: 200 }),
     );
     render(<EmailForm initial="old@example.org" team={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
     fireEvent.change(field(), { target: { value: "" } });
     fireEvent.click(save());
 
@@ -80,5 +82,29 @@ describe("EmailForm (ADR-082)", () => {
         "Adresse retirée.",
       ),
     );
+  });
+
+  it("is a row with the address in use, opened by « Modifier » (ADR-115)", () => {
+    render(<EmailForm initial="old@example.org" team={false} />);
+    expect(screen.getByText("old@example.org")).toBeTruthy();
+    const edit = screen.getByRole("button", { name: "Modifier" });
+    expect(edit.getAttribute("aria-expanded")).toBe("false");
+    // Folded: the form is there, not shown.
+    expect(
+      screen.queryByRole("button", { name: "Enregistrer l'adresse" }),
+    ).toBeNull();
+    fireEvent.click(edit);
+    expect(save()).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Fermer" })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
+
+  it("is open from the start without an address", () => {
+    render(<EmailForm initial={null} team={false} />);
+    expect(screen.getByText("Aucune adresse")).toBeTruthy();
+    expect(save()).toBeTruthy();
   });
 });
