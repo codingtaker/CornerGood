@@ -51,8 +51,11 @@ export function NewsSection({
   const t = translator(lang);
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="actualites">
-      <h2 id="actualites" className="text-lg font-semibold">
+    <section
+      className="flex scroll-mt-4 flex-col gap-3"
+      aria-labelledby="actualites"
+    >
+      <h2 id="actualites" className="scroll-mt-4 text-lg font-semibold">
         {t("Actualités", "News")}
       </h2>
       <AutoCarousel

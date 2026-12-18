@@ -190,3 +190,42 @@ export function weeklySlides(
   }
   return slides;
 }
+
+/**
+ * The pills of the cover of « Cette semaine » (ADR-112): one per part that
+ * has something, with its count, leading to the part's heading.
+ */
+export function weekParts(
+  page: WeeklyPage,
+  lang: "fr" | "en",
+): { href: string; label: string }[] {
+  const en = lang === "en";
+  const edition = page.edition;
+  const parts: { href: string; label: string }[] = [];
+  const news = edition?.news.length ?? 0;
+  if (news > 0) {
+    parts.push({
+      href: "#actualites",
+      label: en
+        ? `${news} news item${news === 1 ? "" : "s"}`
+        : `${news} actualité${news === 1 ? "" : "s"}`,
+    });
+  }
+  const discoveries = edition?.discoveries.length ?? 0;
+  if (discoveries > 0) {
+    parts.push({
+      href: "#a-decouvrir",
+      label: `${discoveries} ${en ? "to discover" : "à découvrir"}`,
+    });
+  }
+  const newcomers = page.newcomers.length;
+  if (newcomers > 0) {
+    parts.push({
+      href: "#nouveaux-venus",
+      label: en
+        ? `${newcomers} newcomer${newcomers === 1 ? "" : "s"}`
+        : `${newcomers} ${newcomers === 1 ? "nouveau venu" : "nouveaux venus"}`,
+    });
+  }
+  return parts;
+}

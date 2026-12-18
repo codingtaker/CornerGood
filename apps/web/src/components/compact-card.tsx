@@ -15,9 +15,12 @@ import { categoryName } from "@/lib/ui-text";
 export function CompactCard({
   result,
   priority = false,
+  note,
 }: {
   result: SearchResult;
   priority?: boolean;
+  /** A word of the team, in quotes (« Cette semaine », ADR-112). */
+  note?: string | null;
 }) {
   const ui = useUi();
   return (
@@ -72,6 +75,11 @@ export function CompactCard({
           )}
           <span className="truncate text-muted">{result.commune.name}</span>
         </span>
+        {note && (
+          <span className="mt-0.5 line-clamp-2 text-xs text-accent italic">
+            « {note} »
+          </span>
+        )}
       </span>
     </Link>
   );
