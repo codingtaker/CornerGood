@@ -1,12 +1,13 @@
 import { AutoCarousel } from "@/components/auto-carousel";
-import { ResultCard } from "@/components/result-card";
+import { CompactCard } from "@/components/compact-card";
 import type { SearchResult } from "@/lib/search";
 import { translator } from "@/lib/ui-text";
 
 /**
  * The newcomers of the week (ADR-107): the ten last published in the past
  * seven days, as the API sends them, newest first, in a carousel that slides
- * by itself. A busy week of fifty newcomers stays one row high.
+ * by itself, small cards two and a half in view (ADR-112). A busy week of
+ * fifty newcomers stays one row high.
  */
 export function NewcomersSection({
   newcomers,
@@ -17,8 +18,11 @@ export function NewcomersSection({
 }) {
   const t = translator(lang);
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="nouveaux-venus">
-      <h2 id="nouveaux-venus" className="text-lg font-semibold">
+    <section
+      className="flex scroll-mt-4 flex-col gap-3"
+      aria-labelledby="nouveaux-venus"
+    >
+      <h2 id="nouveaux-venus" className="scroll-mt-4 text-lg font-semibold">
         {t("Nouveaux venus", "Newcomers")}
       </h2>
       <p className="text-sm text-muted">
@@ -30,8 +34,9 @@ export function NewcomersSection({
       <AutoCarousel
         label={t("Nouveaux venus", "Newcomers")}
         slides={newcomers.map((card) => (
-          <ResultCard key={card.slug} result={card} className="h-full" />
+          <CompactCard key={card.slug} result={card} />
         ))}
+        itemWidth="w-[42%]"
       />
     </section>
   );

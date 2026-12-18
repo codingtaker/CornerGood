@@ -3,6 +3,7 @@ import {
   hasContent,
   isWeekEnd,
   weekLabel,
+  weekParts,
   whatsappShare,
   type WeeklyPage,
 } from "./weekly";
@@ -59,5 +60,38 @@ describe("« Cette semaine » (ADR-106)", () => {
     expect(link.searchParams.get("text")).toBe(
       "Cette semaine sur CornerGood : https://cornergoodtg.com/cette-semaine?src=partage",
     );
+  });
+});
+
+describe("the cover of « Cette semaine » (ADR-112)", () => {
+  it("has a pill per part that has something, with its count", () => {
+    const page = {
+      ...empty,
+      edition: {
+        intro: null,
+        publishedAt: "x",
+        discoveries: [{}, {}, {}],
+        news: [{}, {}],
+      },
+      newcomers: [{}],
+    } as unknown as WeeklyPage;
+    expect(weekParts(page, "fr")).toEqual([
+      { href: "#actualites", label: "2 actualités" },
+      { href: "#a-decouvrir", label: "3 à découvrir" },
+      { href: "#nouveaux-venus", label: "1 nouveau venu" },
+    ]);
+    expect(weekParts(page, "en").map((part) => part.label)).toEqual([
+      "2 news items",
+      "3 to discover",
+      "1 newcomer",
+    ]);
+  });
+
+  it("has no pill for an empty part", () => {
+    const page = { ...empty, newcomers: [{}, {}] } as unknown as WeeklyPage;
+    expect(weekParts(page, "fr")).toEqual([
+      { href: "#nouveaux-venus", label: "2 nouveaux venus" },
+    ]);
+    expect(weekParts(empty, "fr")).toEqual([]);
   });
 });

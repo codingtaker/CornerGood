@@ -14,9 +14,12 @@ export const SLIDE_MS = 3000;
 export function AutoCarousel({
   label,
   slides,
+  itemWidth,
 }: {
   label: string;
   slides: ReactNode[];
+  /** The width of a card, as a class: small cards, two and a half in view (ADR-112). */
+  itemWidth?: string;
 }) {
   const track = useRef<HTMLUListElement>(null);
   const [current, setCurrent] = useState(0);
@@ -70,7 +73,7 @@ export function AutoCarousel({
         {slides.map((slide, index) => (
           <li
             key={index}
-            className={`shrink-0 snap-start ${count > 1 ? "w-[88%]" : "w-full"}`}
+            className={`shrink-0 snap-start ${itemWidth ?? (count > 1 ? "w-[88%]" : "w-full")}`}
           >
             {slide}
           </li>

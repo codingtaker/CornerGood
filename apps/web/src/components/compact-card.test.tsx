@@ -53,4 +53,19 @@ describe("the small card of « À découvrir » (ADR-109)", () => {
     expect(container.querySelector("img")?.getAttribute("src")).toBe("/p.webp");
     expect(screen.getByText("Vérifiée")).toBeTruthy();
   });
+
+  it("shows the team's note in quotes, and nothing without one (ADR-112)", () => {
+    render(
+      <CompactCard
+        result={listing({})}
+        note="Répare les écrans en une heure."
+      />,
+    );
+    expect(
+      screen.getByText("« Répare les écrans en une heure. »"),
+    ).toBeTruthy();
+    cleanup();
+    render(<CompactCard result={listing({})} />);
+    expect(screen.queryByText(/«/)).toBeNull();
+  });
 });

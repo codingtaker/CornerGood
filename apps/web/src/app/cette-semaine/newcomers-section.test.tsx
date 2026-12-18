@@ -37,4 +37,15 @@ describe("the newcomers of the week (ADR-107)", () => {
     // One dot per card: it slides, it is not a list down the page.
     expect(container.querySelectorAll("[data-current]")).toHaveLength(10);
   });
+
+  it("shows them as small cards, two and a half in view (ADR-112)", () => {
+    render(
+      <NewcomersSection newcomers={[newcomer(1), newcomer(2)]} lang="fr" />,
+    );
+    const carousel = screen.getByRole("list", { name: "Nouveaux venus" });
+    const items = carousel.querySelectorAll("li");
+    expect(items[0].className).toContain("w-[42%]");
+    // The small card: no « Voir » button of the large one.
+    expect(within(carousel).queryByText("Voir")).toBeNull();
+  });
 });
