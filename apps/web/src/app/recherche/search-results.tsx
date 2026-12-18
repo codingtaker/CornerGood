@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SAVED_AT_HEADER, savedAtLabel } from "@/lib/offline";
 import { useUi } from "@/components/lang-provider";
-import { ResultCard } from "@/components/result-card";
+import { ResultRow } from "@/components/result-row";
 import { searchHref, type SearchCriteria, type SearchPage } from "@/lib/search";
 
 type State =
@@ -20,9 +20,12 @@ type State =
 export function SearchResults({
   criteria,
   query,
+  subject,
 }: {
   criteria: SearchCriteria;
   query: string;
+  /** What is looked for, in words (« Réparation · Golfe 1 »), after the count. */
+  subject?: string;
 }) {
   const ui = useUi();
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -89,11 +92,17 @@ export function SearchResults({
   return (
     <section aria-live="polite" className="flex flex-col gap-3">
       {copyNote}
-      <p className="text-sm text-muted">{ui.results.count(meta.total)}</p>
-      <ul className="flex flex-col gap-3">
-        {data.map((result) => (
+      <p className="text-sm text-muted">
+        <span className="font-semibold text-brown">
+          {ui.results.count(meta.total)}
+        </span>
+        {subject && ` · ${subject}`}
+      </p>
+      {/* Compact rows, four or five a screen (ADR-110). */}
+      <ul className="flex flex-col gap-2">
+        {data.map((result, index) => (
           <li key={result.slug}>
-            <ResultCard result={result} />
+            <ResultRow result={result} priority={index === 0} />
           </li>
         ))}
       </ul>

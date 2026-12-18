@@ -56,18 +56,33 @@ describe("SearchResults", () => {
         meta: { page: 1, limit: 20, total: 2 },
       }),
     );
-    render(<SearchResults criteria={{ q: "ecran" }} query="q=ecran" />);
+    render(
+      <SearchResults
+        criteria={{ q: "ecran" }}
+        query="q=ecran"
+        subject="« ecran » · Golfe 1"
+      />,
+    );
 
     expect(await screen.findByText("2 résultats")).toBeTruthy();
+    // The count says what was looked for (ADR-110).
+    expect(screen.getByText("2 résultats").parentElement?.textContent).toBe(
+      "2 résultats · « ecran » · Golfe 1",
+    );
     expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/search?q=ecran");
     const kossi = screen.getByRole("link", { name: /Atelier Kossi/ });
     expect(kossi.getAttribute("href")).toBe("/fiches/atelier-kossi");
     expect(kossi.textContent).toContain("Golfe 1 · 640 m");
     expect(kossi.textContent).toContain("Remplacement d'écran de téléphone");
     expect(kossi.textContent).toContain("Vérifiée");
-    // The drawing of its category, the photo being there.
-    expect(kossi.querySelector("[data-art=repair]")).not.toBeNull();
+    // A compact row (ADR-110): its photo as a small picture on the left.
+    expect(kossi.querySelector("img")?.getAttribute("src")).toBe(
+      "/api/v1/listings/atelier-kossi/photos/p1",
+    );
     const ama = screen.getByRole("link", { name: /Plombier Ama/ });
+    // Without a photo, the drawing of its category.
+    expect(ama.querySelector("img")).toBeNull();
+    expect(ama.querySelector("[data-art]")).not.toBeNull();
     expect(ama.textContent).toContain("Golfe 1 · Se déplace");
     expect(ama.textContent).not.toContain("Vérifiée");
     // Hours unknown today: neither open nor closed is claimed.

@@ -10,6 +10,7 @@ import {
 } from "@/components/voice-search";
 import { useUi } from "@/components/lang-provider";
 import { CategoryPicker, CommunePicker, ServicePicker } from "./search-pickers";
+import { SearchFilters } from "./recherche/search-filters";
 import type { CatalogueService, Category, Commune } from "@/lib/listings";
 import {
   hasCriterion,
@@ -22,16 +23,20 @@ import {
  * What the visitor looks for, where (contract §4.1), above the results and
  * prefilled with the current search: one field, then the activity, the
  * commune and the service as pills; each opens a panel of large rows
- * (search-pickers.tsx) and a choice searches at once. "Nearest first" is one of the filters below (search-filters.tsx).
+ * (search-pickers.tsx) and a choice searches at once. With `filters`,
+ * "Ouvert maintenant" and "Le plus proche" (search-filters.tsx) close the
+ * same row, which scrolls sideways: one line above the results (ADR-110).
  */
 export function SearchForm({
   categories,
   communes,
   initial = {},
+  filters = false,
 }: {
   categories: Category[];
   communes: Commune[];
   initial?: SearchCriteria;
+  filters?: boolean;
 }) {
   const router = useRouter();
   const ui = useUi();
@@ -50,6 +55,7 @@ export function SearchForm({
       : null,
   );
   const [message, setMessage] = useState<string | null>(null);
+  const [filterMessage, setFilterMessage] = useState<string | null>(null);
 
   // Services belong to the activity (ADR-006, ADR-065): read again when it
   // changes. The API lets the browser keep the list a day (§8).
@@ -148,8 +154,8 @@ export function SearchForm({
       </div>
       <VoiceStatus listening={voice.listening} message={voice.message} />
 
-      {/* Two even columns; a third choice (the service) takes a whole row. */}
-      <div className="grid grid-cols-2 gap-2 [&>button:nth-of-type(3)]:col-span-2">
+      {/* One row of pills that scrolls sideways (ADR-110). */}
+      <div className="-mx-4 flex gap-2 no-scrollbar overflow-x-auto px-4 pb-0.5">
         <CategoryPicker
           categories={categories}
           value={category}
@@ -182,7 +188,15 @@ export function SearchForm({
             }}
           />
         )}
+        {filters && (
+          <SearchFilters criteria={initial} onMessage={setFilterMessage} />
+        )}
       </div>
+      {filterMessage && (
+        <p role="alert" className="text-sm text-danger">
+          {filterMessage}
+        </p>
+      )}
 
       {position && (
         <p className="flex items-center justify-between gap-2 text-sm text-muted">

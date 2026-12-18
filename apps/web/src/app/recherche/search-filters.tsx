@@ -11,12 +11,22 @@ import { useUi } from "@/components/lang-provider";
  * The filters as small pills that stay pressed: "Ouvert maintenant" (by
  * the opening hours) and "Le plus proche" (nearest first; without a
  * position yet, the phone is asked for it). Each change starts again from
- * the first page.
+ * the first page. In the search form's row of pills (ADR-110), the form
+ * shows the message under the row (onMessage).
  */
-export function SearchFilters({ criteria }: { criteria: SearchCriteria }) {
+export function SearchFilters({
+  criteria,
+  onMessage,
+}: {
+  criteria: SearchCriteria;
+  onMessage?: (message: string | null) => void;
+}) {
   const ui = useUi();
   const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
+  const [ownMessage, setOwnMessage] = useState<string | null>(null);
+  const message = onMessage ? null : ownMessage;
+  const setMessage = (next: string | null) =>
+    onMessage ? onMessage(next) : setOwnMessage(next);
   const [locating, setLocating] = useState(false);
 
   const go = (next: SearchCriteria) =>
@@ -44,11 +54,11 @@ export function SearchFilters({ criteria }: { criteria: SearchCriteria }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <>
       <div
         role="group"
         aria-label={ui.filters.label}
-        className="grid grid-cols-2 gap-2"
+        className="flex shrink-0 gap-2"
       >
         <Toggle
           icon="clock"
@@ -71,7 +81,7 @@ export function SearchFilters({ criteria }: { criteria: SearchCriteria }) {
           {message}
         </p>
       )}
-    </div>
+    </>
   );
 }
 
@@ -94,7 +104,7 @@ function Toggle({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium disabled:opacity-60 ${
+      className={`flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium whitespace-nowrap disabled:opacity-60 ${
         pressed
           ? "border-accent bg-brand/15 text-accent"
           : "bg-surface text-brown"

@@ -269,4 +269,23 @@ describe("SearchForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
     expect(push).toHaveBeenCalledWith("/recherche?q=couture");
   });
+
+  it("puts the pickers and the filters on one row that scrolls (ADR-110)", () => {
+    render(<SearchForm categories={categories} communes={communes} filters />);
+    const open = screen.getByRole("button", { name: /Ouvert maintenant/ });
+    const activity = screen.getByRole("button", { name: /Activité/ });
+    const row = activity.parentElement as HTMLElement;
+    expect(row.className).toContain("overflow-x-auto");
+    expect(row.contains(open)).toBe(true);
+    expect(row.contains(screen.getByRole("button", { name: /Commune/ }))).toBe(
+      true,
+    );
+  });
+
+  it("leaves the filters out without `filters`", () => {
+    render(<SearchForm categories={categories} communes={communes} />);
+    expect(
+      screen.queryByRole("button", { name: /Ouvert maintenant/ }),
+    ).toBeNull();
+  });
 });

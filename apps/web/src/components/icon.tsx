@@ -28,6 +28,7 @@ const ICONS = {
   arrowDown: `<path d="M12 4v12M6 10.5l6 6 6-6M5 20h14"/>`,
   arrowLeft: `<path d="M19 12H5M11 6l-6 6 6 6"/>`,
   chevronDown: `<path d="M6 9l6 6 6-6"/>`,
+  chevronRight: `<path d="M9 6l6 6-6 6"/>`,
   sliders: `<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>`,
   trash: `<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>`,
   close: `<path d="M6 6l12 12M18 6L6 18"/>`,
