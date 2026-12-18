@@ -207,11 +207,40 @@ describe("AccountForm, sign-up", () => {
     ).toBeTruthy();
   });
 
-  it("leaves the sign-up fields as they were", () => {
+  it("gives every sign-up field its icon, and +228 before the number (ADR-117)", () => {
     render(<AccountForm mode="register" next="/pro" />);
-    expect(document.body.textContent).not.toContain("+228");
+    for (const label of [
+      "Nom complet",
+      "Numéro de téléphone",
+      "E-mail (facultatif)",
+      "Mot de passe",
+    ]) {
+      const field = screen.getByLabelText(label);
+      // The icon sits in the box around the field, not in its name.
+      expect(field.parentElement!.querySelector("svg")).not.toBeNull();
+    }
+    expect(
+      screen.getByLabelText("Numéro de téléphone").parentElement!.textContent,
+    ).toContain("+228");
     expect(
       screen.queryByRole("link", { name: "Mot de passe oublié ?" }),
     ).toBeNull();
+  });
+
+  it("counts the 8 characters while the password is typed (ADR-117)", () => {
+    render(<AccountForm mode="register" next="/pro" />);
+    const password = screen.getByLabelText("Mot de passe");
+    const hint = () => document.getElementById("account-password-length")!;
+    expect(password.getAttribute("aria-describedby")).toBe(
+      "account-password-length",
+    );
+    expect(hint().textContent).toContain("0 / 8");
+    fireEvent.change(password, { target: { value: "abcdef" } });
+    expect(hint().textContent).toContain("6 / 8");
+    expect(hint().className).not.toContain("text-ok");
+    fireEvent.change(password, { target: { value: "abcdefgh" } });
+    expect(hint().textContent).not.toContain("/ 8");
+    expect(hint().className).toContain("text-ok");
+    expect(hint().querySelector("svg")).not.toBeNull();
   });
 });

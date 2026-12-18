@@ -33,15 +33,18 @@ export default async function SignUpPage({
         )}
       </AuthHeading>
       <AccountForm mode="register" next={next} />
-      <p className="text-center">
-        {t("Déjà un compte ?", "Already have an account?")}{" "}
+      {/* A real button, as « Inscrire mon activité » on the sign-in page (ADR-117). */}
+      <div className="flex flex-col items-center gap-2">
+        <p className="text-sm text-muted">
+          {t("Déjà un compte ?", "Already have an account?")}
+        </p>
         <Link
           href={`/connexion?suivant=${encodeURIComponent(next)}`}
-          className="font-semibold text-accent underline"
+          className="flex min-h-12 w-full items-center justify-center rounded-2xl border border-accent px-4 font-semibold text-accent"
         >
           {t("Se connecter", "Sign in")}
         </Link>
-      </p>
+      </div>
     </main>
   );
 }
