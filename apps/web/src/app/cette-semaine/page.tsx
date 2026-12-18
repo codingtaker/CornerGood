@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/seo";
 import { translator } from "@/lib/ui-text";
 import { hasContent, weekLabel, whatsappShare } from "@/lib/weekly";
 import { loadWeekly } from "@/lib/weekly-server";
+import { NewcomersSection } from "./newcomers-section";
 import { NewsSection } from "./news-section";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -104,27 +105,7 @@ export default async function WeeklyPageView() {
           )}
 
           {page.newcomers.length > 0 && (
-            <section
-              className="flex flex-col gap-3"
-              aria-labelledby="nouveaux-venus"
-            >
-              <h2 id="nouveaux-venus" className="text-lg font-semibold">
-                {t("Nouveaux venus", "Newcomers")}
-              </h2>
-              <p className="text-sm text-muted">
-                {t(
-                  "Publiés sur CornerGood ces 7 derniers jours.",
-                  "Published on CornerGood in the last 7 days.",
-                )}
-              </p>
-              <ul className="flex flex-col gap-3">
-                {page.newcomers.map((card) => (
-                  <li key={card.slug}>
-                    <ResultCard result={card} />
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <NewcomersSection newcomers={page.newcomers} lang={ui.lang} />
           )}
         </>
       )}
