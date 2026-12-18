@@ -86,4 +86,55 @@ describe("PasswordResetForm", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/numéro/);
     expect(screen.queryByLabelText(/Code reçu/)).toBeNull();
   });
+
+  const toStep2 = (number = "90 12 34 56") => {
+    fireEvent.change(screen.getByLabelText("Numéro de téléphone"), {
+      target: { value: number },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "J'ai déjà un code" }));
+  };
+
+  it("says which of the two steps one is at (ADR-118)", () => {
+    expect(screen.getByText(/Étape 1 sur 2/).textContent).toContain(
+      "Votre numéro",
+    );
+    toStep2();
+    expect(screen.queryByText(/Étape 1 sur 2/)).toBeNull();
+    expect(screen.getByText(/Étape 2 sur 2/)).toBeTruthy();
+  });
+
+  it("shows +228 before the number, then the number in a box to change (ADR-118)", () => {
+    const phone = screen.getByLabelText("Numéro de téléphone");
+    expect(phone.parentElement!.textContent).toContain("+228");
+    toStep2();
+    expect(screen.getByText("+228 90 12 34 56")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Changer" }));
+    expect(
+      (screen.getByLabelText("Numéro de téléphone") as HTMLInputElement).value,
+    ).toBe("90 12 34 56");
+  });
+
+  it("does not add +228 to a number typed with its country code", () => {
+    toStep2("+228 90 12 34 56");
+    expect(screen.getByText("+228 90 12 34 56")).toBeTruthy();
+  });
+
+  it("writes the code large and spaced (ADR-118)", () => {
+    toStep2();
+    const code = screen.getByLabelText(/Code reçu/);
+    expect(code.className).toContain("text-2xl");
+    expect(code.className).toContain("text-center");
+  });
+
+  it("counts the 8 characters of the new password (ADR-118)", () => {
+    toStep2();
+    const password = screen.getByLabelText("Nouveau mot de passe");
+    const hint = () => document.getElementById("reset-password-length")!;
+    expect(password.parentElement!.querySelector("svg")).not.toBeNull();
+    fireEvent.change(password, { target: { value: "abcdef" } });
+    expect(hint().textContent).toContain("6 / 8");
+    fireEvent.change(password, { target: { value: "abcdefgh" } });
+    expect(hint().textContent).not.toContain("/ 8");
+    expect(hint().className).toContain("text-ok");
+  });
 });

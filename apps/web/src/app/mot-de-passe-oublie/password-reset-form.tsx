@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { useT } from "@/components/lang-provider";
 import { PasswordInput } from "@/components/password-input";
 import { requestSmsCode } from "@/lib/sms-code";
@@ -9,6 +10,33 @@ import { requestSmsCode } from "@/lib/sms-code";
 type Field = "phone" | "code" | "password";
 
 const inputClass = "field";
+
+/** The shortest password the API takes. */
+const MIN_PASSWORD = 8;
+
+/** Where one is in the two steps, with a small bar (ADR-118). */
+function StepHeader({ step, title }: { step: 1 | 2; title: string }) {
+  const t = useT();
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-semibold text-accent">
+        {t(`Étape ${step} sur 2`, `Step ${step} of 2`)} · {title}
+      </p>
+      <div aria-hidden="true" className="flex gap-1.5">
+        <span className="h-1.5 flex-1 rounded-full bg-accent" />
+        <span
+          className={`h-1.5 flex-1 rounded-full ${step === 2 ? "bg-accent" : "bg-line"}`}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The number as it will be read: +228 in front unless already typed. */
+function shownNumber(phone: string): string {
+  const typed = phone.trim();
+  return typed.startsWith("+") ? typed : `+228 ${typed}`;
+}
 
 /** Step 1: the number receives a code. Step 2: code and new password. */
 export function PasswordResetForm() {
@@ -22,6 +50,7 @@ export function PasswordResetForm() {
     Partial<Record<Field, string>>
   >({});
   const [pending, setPending] = useState(false);
+  const [passwordLength, setPasswordLength] = useState(0);
 
   async function sendCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -118,22 +147,38 @@ export function PasswordResetForm() {
         className="card flex flex-col gap-4"
         noValidate
       >
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">
+        <StepHeader step={1} title={t("Votre numéro", "Your number")} />
+        <div className="flex flex-col gap-1">
+          <label htmlFor="reset-phone" className="font-medium">
             {t("Numéro de téléphone", "Phone number")}
+          </label>
+          {/*
+            As on the sign-in page: « +228 » is only shown, hidden from the
+            label; the number sent is what is typed (ADR-118).
+          */}
+          <span className="relative block">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center gap-2 text-accent"
+            >
+              <Icon name="phone" size={18} />
+              <span className="font-medium text-brown">+228</span>
+              <span className="h-5 w-px bg-line" />
+            </span>
+            <input
+              id="reset-phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="90 12 34 56"
+              required
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              className={`${inputClass} pl-24`}
+            />
           </span>
-          <input
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="90 12 34 56"
-            required
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            className={inputClass}
-          />
-        </label>
+        </div>
         {alerts}
         <button type="submit" disabled={pending} className="btn-primary">
           {pending
@@ -177,19 +222,24 @@ export function PasswordResetForm() {
       className="card flex flex-col gap-4"
       noValidate
     >
-      <p>
-        {t("Numéro :", "Number:")} <strong>{phone}</strong>{" "}
+      <StepHeader step={2} title={t("Nouveau mot de passe", "New password")} />
+      <div className="flex items-center gap-2 rounded-xl bg-cream px-3 py-2 text-brown">
+        <Icon name="phone" size={18} className="shrink-0 text-accent" />
+        <p className="flex-1 font-medium">
+          <span className="sr-only">{t("Numéro :", "Number:")} </span>
+          {shownNumber(phone)}
+        </p>
         <button
           type="button"
           onClick={() => {
             setStep("phone");
             setInfo(null);
           }}
-          className="text-accent underline"
+          className="min-h-11 px-1 font-semibold text-accent"
         >
           {t("Changer", "Change")}
         </button>
-      </p>
+      </div>
       <label className="flex flex-col gap-1">
         <span className="font-medium">
           {t(
@@ -204,31 +254,60 @@ export function PasswordResetForm() {
           placeholder={t("6 chiffres", "6 digits")}
           required
           aria-invalid={fieldErrors.code ? true : undefined}
-          className={inputClass}
+          // Large and spaced, to copy it from the SMS without a slip (ADR-118).
+          className={`${inputClass} text-center text-2xl font-semibold tracking-[0.4em] placeholder:text-base placeholder:font-normal placeholder:tracking-normal`}
         />
         {fieldErrors.code && (
           <span className="text-sm text-danger">{fieldErrors.code}</span>
         )}
       </label>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">
+      <div className="flex flex-col gap-1">
+        <label htmlFor="reset-password" className="font-medium">
           {t("Nouveau mot de passe", "New password")}
+        </label>
+        <span className="relative block">
+          <Icon
+            name="lock"
+            size={18}
+            className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-accent"
+          />
+          <PasswordInput
+            id="reset-password"
+            name="password"
+            autoComplete="new-password"
+            required
+            aria-invalid={fieldErrors.password ? true : undefined}
+            aria-describedby="reset-password-length"
+            onChange={(event) => setPasswordLength(event.target.value.length)}
+            className={`${inputClass} pl-11`}
+          />
         </span>
-        <PasswordInput
-          name="password"
-          autoComplete="new-password"
-          required
-          aria-invalid={fieldErrors.password ? true : undefined}
-          className={inputClass}
-        />
         {fieldErrors.password ? (
-          <span className="text-sm text-danger">{fieldErrors.password}</span>
+          <span id="reset-password-length" className="text-sm text-danger">
+            {fieldErrors.password}
+          </span>
         ) : (
-          <span className="text-sm text-muted">
-            {t("8 caractères au moins.", "At least 8 characters.")}
+          // Counted while typing, as on the sign-up page (ADR-118).
+          <span
+            id="reset-password-length"
+            className={`flex items-center gap-1.5 text-sm ${
+              passwordLength >= MIN_PASSWORD
+                ? "font-medium text-ok"
+                : "text-muted"
+            }`}
+          >
+            {passwordLength >= MIN_PASSWORD && (
+              <Icon name="checkCircle" size={16} />
+            )}
+            {t("8 caractères au moins", "At least 8 characters")}
+            {passwordLength < MIN_PASSWORD && (
+              <span aria-hidden="true">
+                ({passwordLength} / {MIN_PASSWORD})
+              </span>
+            )}
           </span>
         )}
-      </label>
+      </div>
       {alerts}
       <button type="submit" disabled={pending} className="btn-primary">
         {pending
