@@ -32,7 +32,9 @@ test("un visiteur se situe sur la carte et voit à quelle distance est un lieu",
   await page.goto("/recherche?vue=carte");
   const map = page.getByRole("region", { name: "Carte des résultats" });
   await expect(map.locator("canvas")).toBeVisible();
-  await expect(page.getByText("Touchez « Me situer »")).toBeVisible();
+  // A round button on the full-screen map (ADR-114); nothing shown yet.
+  await expect(page.getByRole("button", { name: "Me situer" })).toBeVisible();
+  await expect(page.getByText("Vous êtes au point bleu")).toHaveCount(0);
 
   await context.grantPermissions(["geolocation"]);
   const copy = page.waitForResponse(/\/data\/osm-places\.json$/);
@@ -70,7 +72,10 @@ test("un visiteur se situe sur la carte et voit à quelle distance est un lieu",
   const again = page.waitForResponse(/\/data\/osm-places\.json$/);
   await page.getByRole("button", { name: "Zoom in" }).click();
   await again;
-  const card = page.locator(".maplibregl-popup");
+  // The card of the place touched, at the bottom of the map (ADR-114).
+  const card = page
+    .getByRole("button", { name: "Fermer la carte" })
+    .locator("..");
   await expect(async () => {
     const box = (await map.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -109,10 +114,11 @@ test("toucher « Me situer » pendant la recherche de la position amène la cart
     };
   }, me);
   await page.goto("/recherche?vue=carte");
+  // The round button says so in its name only, and pulses (ADR-114).
   const button = page.getByRole("button", {
-    name: /Me situer|Recherche de votre position/,
+    name: "Recherche de votre position",
   });
-  await expect(button).toContainText("Recherche de votre position");
+  await expect(button).toBeVisible();
   await button.click();
   // The map comes close enough to ask for the known places.
   const copy = page.waitForResponse(/\/data\/osm-places\.json$/);

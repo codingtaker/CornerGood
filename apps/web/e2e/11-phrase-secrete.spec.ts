@@ -30,8 +30,14 @@ test("une recrue choisit sa phrase secrète avant le back-office", async ({
     page.getByRole("link", { name: "Fiches à examiner" }).first(),
   ).toBeVisible();
 
+  // On the account page, a row of « Sécurité », closed once the phrase is
+  // set (ADR-115); opened, it gives the date, never the phrase.
   await page.goto("/pro/compte");
-  const section = page.getByRole("region", { name: "Phrase secrète" });
+  const section = page.locator("details#phrase");
+  const row = section.locator("summary");
+  await expect(row).toContainText("Phrase secrète");
+  await expect(row).toContainText("Définie");
+  await row.click();
   await expect(section.getByText(/Phrase enregistrée le /)).toBeVisible();
   await expect(page.getByText(PHRASE)).toHaveCount(0);
   await expect(section.getByLabel("Nouvelle phrase secrète")).toHaveValue("");

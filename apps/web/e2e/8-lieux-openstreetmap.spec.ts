@@ -37,7 +37,10 @@ test("un visiteur touche un lieu OpenStreetMap et obtient l'itinéraire", async 
   await page.getByRole("button", { name: "Zoom in" }).click();
   await copy;
 
-  const card = page.locator(".maplibregl-popup");
+  // The card of the place touched, at the bottom of the map (ADR-114).
+  const card = page
+    .getByRole("button", { name: "Fermer la carte" })
+    .locator("..");
   await expect(async () => {
     const box = (await map.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
