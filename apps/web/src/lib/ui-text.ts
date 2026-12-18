@@ -143,6 +143,8 @@ export const fr = {
     osmClaim: "Votre activité ? Créez sa fiche",
     osmLegend:
       "Petit rond blanc, en zoomant : lieu connu d'OpenStreetMap, pas encore sur CornerGood. Touchez-le pour l'itinéraire.",
+    legendTitle: "Légende",
+    closeCard: "Fermer la carte",
   },
   listing: {
     back: "Retour",
@@ -437,6 +439,8 @@ export const en: UiText = {
     osmClaim: "Your business? Create its listing",
     osmLegend:
       "Small white circle, when zoomed in: a place known by OpenStreetMap, not on CornerGood yet. Tap it for directions.",
+    legendTitle: "Legend",
+    closeCard: "Close the card",
   },
   listing: {
     back: "Back",

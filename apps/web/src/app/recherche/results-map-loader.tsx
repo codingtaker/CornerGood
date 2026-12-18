@@ -8,7 +8,7 @@ export const ResultsMapLoader = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[60dvh] min-h-80 w-full animate-pulse rounded-2xl bg-foreground/5" />
+      <div className="-mx-4 min-h-72 flex-1 animate-pulse bg-foreground/5" />
     ),
   },
 );

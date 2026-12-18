@@ -75,23 +75,41 @@ async function markerImage(key: ArtKey): Promise<HTMLImageElement> {
   return image;
 }
 
-/** The card of a tapped listing, built from nodes: names are never parsed as HTML. */
-function card(
+/**
+ * The card of a tapped listing, at the bottom of the map (ADR-114): its photo
+ * or drawing, then its name, what and where, how far, open or not, and the
+ * way to its page. Built from nodes: names are never parsed as HTML.
+ */
+export function listingCard(
   result: SearchResult,
   ui: UiText,
   away: string | null,
 ): HTMLElement {
   const box = document.createElement("div");
-  box.className = "flex flex-col items-center gap-1 text-center";
-  // The drawing of its category: a constant of category-art.tsx.
-  const art = document.createElement("span");
-  art.setAttribute("aria-hidden", "true");
-  art.className =
-    "mb-1 flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-cream";
-  art.innerHTML = artSvg(
-    avatarArt(result.avatar, result.category.slug, result.category.parentSlug),
-    44,
-  );
+  box.className = "flex items-start gap-3 pr-8 text-left";
+  const thumb = document.createElement("span");
+  thumb.setAttribute("aria-hidden", "true");
+  thumb.className =
+    "flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-cream";
+  if (result.coverPhotoUrl) {
+    const photo = document.createElement("img");
+    photo.src = result.coverPhotoUrl;
+    photo.alt = "";
+    photo.className = "h-full w-full object-cover";
+    thumb.append(photo);
+  } else {
+    // The drawing of its category: a constant of category-art.tsx.
+    thumb.innerHTML = artSvg(
+      avatarArt(
+        result.avatar,
+        result.category.slug,
+        result.category.parentSlug,
+      ),
+      44,
+    );
+  }
+  const text = document.createElement("div");
+  text.className = "flex min-w-0 flex-1 flex-col gap-0.5";
   const name = document.createElement("strong");
   name.className = "text-base leading-snug font-semibold text-brown";
   name.textContent = result.name;
@@ -104,13 +122,21 @@ function card(
   ]
     .filter(Boolean)
     .join(" · ");
+  text.append(name, what, ...awayLine(away));
+  if (result.openNow !== null) {
+    const open = document.createElement("span");
+    open.className = `text-sm font-medium ${result.openNow ? "text-ok" : "text-muted"}`;
+    open.textContent = result.openNow ? ui.card.open : ui.card.closed;
+    text.append(open);
+  }
   const link = document.createElement("a");
   link.href = `/fiches/${encodeURIComponent(result.slug)}`;
   link.textContent = ui.map.see;
   // A real button: the one thing to do from here.
   link.className =
     "mt-2 flex min-h-10 w-full items-center justify-center rounded-lg bg-accent px-3 text-sm font-medium text-on-accent";
-  box.append(art, name, what, ...awayLine(away), link);
+  text.append(link);
+  box.append(thumb, text);
   return box;
 }
 
@@ -134,6 +160,11 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "loading" });
   const [me, setMe] = useState<Me>({ kind: "off" });
+  /** The card at the bottom: shown or not; its content is set by the map. */
+  const sheet = useRef<HTMLDivElement>(null);
+  const [card, setCard] = useState(false);
+  const [legend, setLegend] = useState(false);
+  const close = useRef<() => void>(() => setCard(false));
   /**
    * « Me situer » touched before the map is ready: kept, and done as soon as
    * it is, instead of being lost (a slow phone taps early).
@@ -195,6 +226,7 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
               me: { type: "geojson", data: empty },
               "me-area": { type: "geojson", data: empty },
               points: { type: "geojson", data: empty },
+              selected: { type: "geojson", data: empty },
             },
             layers: [
               { id: "tiles", type: "raster", source: "tiles" },
@@ -232,6 +264,19 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                   ],
                   "circle-stroke-color": BROWN,
                   "circle-stroke-width": 2,
+                },
+              },
+              {
+                // The ring of the place whose card is open (ADR-114).
+                id: "selected",
+                type: "circle",
+                source: "selected",
+                paint: {
+                  "circle-color": "#ffffff",
+                  "circle-opacity": 0.9,
+                  "circle-radius": 30,
+                  "circle-stroke-color": ACCENT,
+                  "circle-stroke-width": 3,
                 },
               },
             ],
@@ -422,6 +467,24 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
           askOsm();
         });
 
+        const ring = (where: { lng: number; lat: number } | null) =>
+          (current.getSource("selected") as GeoJSONSource | undefined)?.setData(
+            where
+              ? {
+                  type: "Feature",
+                  properties: {},
+                  geometry: {
+                    type: "Point",
+                    coordinates: [where.lng, where.lat],
+                  },
+                }
+              : empty,
+          );
+        close.current = () => {
+          setCard(false);
+          ring(null);
+        };
+
         // One card per tap: a listing first, then the nearest known place,
         // then the sector of a home.
         current.on("click", (event) => {
@@ -437,28 +500,29 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
                 )
               : [];
           const open = (content: HTMLElement, where = event.lngLat) => {
-            const popup = new maplibre.Popup({
-              closeButton: true,
-              maxWidth: "240px",
-              offset: 12,
-            })
-              .setLngLat(where)
-              .setDOMContent(content)
-              .addTo(current);
-            // A tall card may pass the edge: the map slides to show it whole.
-            const box = popup.getElement().getBoundingClientRect();
-            const frame = current.getContainer().getBoundingClientRect();
-            const below = box.bottom - (frame.bottom - EDGE_PX);
-            const above = frame.top + EDGE_PX - box.top;
-            if (below > 0) current.panBy([0, below]);
-            else if (above > 0) current.panBy([0, -above]);
+            sheet.current?.replaceChildren(content);
+            setCard(true);
+            ring(where);
+            // Under the card, the place slides up to stay in view.
+            requestAnimationFrame(() => {
+              const height = sheet.current?.offsetHeight ?? 0;
+              const frame = current.getContainer().clientHeight;
+              const spot = current.project(where);
+              const below = spot.y - (frame - height - EDGE_PX - 32);
+              if (below > 0) current.panBy([0, below]);
+            });
           };
           const listing = (layer: string) =>
             bySlug.get(String(at(layer)[0]?.properties.slug));
 
           const point = listing("points");
           if (point) {
-            return void open(card(point, ui, away(point.position)));
+            return void open(
+              listingCard(point, ui, away(point.position)),
+              point.position
+                ? new maplibre.LngLat(point.position.lng, point.position.lat)
+                : event.lngLat,
+            );
           }
           const near = at("osm", TOUCH_PX)
             .map((feature) => shown[Number(feature.properties.place)])
@@ -476,7 +540,13 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
           }
           const sector = listing("sectors");
           // Its sector only: the distance is not exact either.
-          if (sector) open(card(sector, ui, away(sector.position, true)));
+          if (sector) {
+            return void open(
+              listingCard(sector, ui, away(sector.position, true)),
+            );
+          }
+          // A tap on nothing closes the card.
+          close.current();
         });
 
         for (const layer of ["points", "osm", "sectors"]) {
@@ -505,45 +575,91 @@ export function ResultsMap({ criteria }: { criteria: SearchCriteria }) {
     return <p role="alert">{ui.map.failed}</p>;
   }
 
+  const located = me.kind === "on" || me.kind === "error";
   return (
-    <section className="flex flex-col gap-2">
-      {/* Above the map: below it, the bottom bar of a phone would hide it. */}
-      <p
-        role={me.kind === "error" ? "alert" : undefined}
-        className={`text-sm ${me.kind === "error" ? "text-danger" : ""}`}
-      >
-        {me.kind === "error"
-          ? me.text
-          : me.kind === "on"
-            ? ui.map.hereYouAre(ui.distance(me.accuracyM))
-            : ui.map.locateHint}
-      </p>
-      <div className="relative">
-        <div
-          ref={container}
-          role="region"
-          aria-label={ui.map.label}
-          className="h-[60dvh] min-h-80 w-full overflow-hidden rounded-2xl border border-line"
-        />
+    // The whole screen between the filters and the bottom bar (ADR-114).
+    // What is left of the screen under the filters (ADR-114).
+    <section className="relative -mx-4 flex min-h-72 flex-1 flex-col">
+      <div
+        ref={container}
+        role="region"
+        aria-label={ui.map.label}
+        // Grows with flex: MapLibre makes its container position: relative.
+        className="min-h-0 w-full flex-1 overflow-hidden"
+      />
+      {/* What the map shows, and where the visitor is, floating on top. */}
+      <div className="pointer-events-none absolute inset-x-14 top-3 flex flex-col items-center gap-2">
+        <p
+          aria-live="polite"
+          role={status.kind === "error" ? "alert" : undefined}
+          className={`rounded-full bg-surface px-3 py-1.5 text-center text-sm font-medium shadow-soft ${
+            status.kind === "error" ? "text-danger" : "text-brown"
+          }`}
+        >
+          {status.kind === "loading" ? ui.map.loading : status.text}
+        </p>
+        {located && (
+          <p
+            role={me.kind === "error" ? "alert" : undefined}
+            className={`rounded-xl bg-surface px-3 py-1.5 text-center text-xs shadow-soft ${
+              me.kind === "error" ? "text-danger" : "text-brown"
+            }`}
+          >
+            {me.kind === "error"
+              ? me.text
+              : ui.map.hereYouAre(ui.distance(me.accuracyM))}
+          </p>
+        )}
+      </div>
+      {/* Round buttons, under the zoom ones, as in every map app. */}
+      <div className="absolute top-24 right-2.5 flex flex-col gap-2">
         <button
           type="button"
           onClick={() => locate.current()}
-          className="absolute top-3 left-3 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-brown shadow-soft"
+          aria-label={me.kind === "locating" ? ui.home.locating : ui.map.locate}
+          title={ui.map.locate}
+          className={`flex h-11 w-11 items-center justify-center rounded-full bg-surface text-accent shadow-soft ${
+            me.kind === "locating" ? "animate-pulse" : ""
+          }`}
         >
-          <Icon name="locate" size={20} className="shrink-0 text-accent" />
-          {me.kind === "locating" ? ui.home.locating : ui.map.locate}
+          <Icon name="locate" size={22} />
+        </button>
+        <button
+          type="button"
+          onClick={() => setLegend((open) => !open)}
+          aria-label={ui.map.legendTitle}
+          aria-expanded={legend}
+          aria-controls="legende-carte"
+          title={ui.map.legendTitle}
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-brown shadow-soft"
+        >
+          <Icon name="info" size={22} />
         </button>
       </div>
-      <p
-        aria-live="polite"
-        role={status.kind === "error" ? "alert" : undefined}
-        className={`text-sm ${status.kind === "error" ? "text-danger" : ""}`}
+      <div
+        id="legende-carte"
+        hidden={!legend}
+        className="absolute top-24 right-16 left-3 rounded-2xl bg-surface p-3 text-xs text-brown shadow-soft"
       >
-        {status.kind === "loading" ? ui.map.loading : status.text}
-      </p>
-      <p className="text-xs text-muted">
-        {ui.map.legend} {ui.map.osmLegend}
-      </p>
+        <p className="mb-1 font-semibold">{ui.map.legendTitle}</p>
+        <p>{ui.map.legend}</p>
+        <p className="mt-1">{ui.map.osmLegend}</p>
+      </div>
+      {/* The card of the place touched, above the credits of the map. */}
+      <div
+        hidden={!card}
+        className="absolute inset-x-3 bottom-8 rounded-2xl bg-surface p-3 shadow-soft"
+      >
+        <div ref={sheet} />
+        <button
+          type="button"
+          onClick={() => close.current()}
+          aria-label={ui.map.closeCard}
+          className="absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full text-muted"
+        >
+          <Icon name="close" size={18} />
+        </button>
+      </div>
     </section>
   );
 }
