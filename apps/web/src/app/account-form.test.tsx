@@ -175,4 +175,43 @@ describe("AccountForm, sign-up", () => {
     render(<AccountForm mode="login" next="/pro" />);
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
+
+  it("shows +228 before the number, and sends only what is typed (ADR-116)", async () => {
+    fetchMock.mockReturnValue(answer(200, { user: { role: "PROFESSIONAL" } }));
+    render(<AccountForm mode="login" next="/pro" />);
+    const phone = screen.getByLabelText("Numéro de téléphone");
+    // « +228 » shown beside it, not read as part of its name.
+    expect(phone.parentElement!.textContent).toContain("+228");
+    fireEvent.change(phone, { target: { value: "90 12 34 56" } });
+    fireEvent.change(screen.getByLabelText("Mot de passe"), {
+      target: { value: "secret-123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string) as {
+      phone: string;
+    };
+    expect(body.phone).toBe("90 12 34 56");
+  });
+
+  it("puts « Mot de passe oublié ? » beside the label, above the button (ADR-116)", () => {
+    render(<AccountForm mode="login" next="/pro" />);
+    const forgotten = screen.getByRole("link", {
+      name: "Mot de passe oublié ?",
+    });
+    expect(forgotten.getAttribute("href")).toBe("/mot-de-passe-oublie");
+    const submit = screen.getByRole("button", { name: "Se connecter" });
+    expect(
+      forgotten.compareDocumentPosition(submit) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("leaves the sign-up fields as they were", () => {
+    render(<AccountForm mode="register" next="/pro" />);
+    expect(document.body.textContent).not.toContain("+228");
+    expect(
+      screen.queryByRole("link", { name: "Mot de passe oublié ?" }),
+    ).toBeNull();
+  });
 });
