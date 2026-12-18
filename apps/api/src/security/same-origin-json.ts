@@ -15,8 +15,9 @@ import type { NextFunction, Request, Response } from 'express';
  *    these headers do not come from a browser (curl, server to server), so no
  *    visitor's cookies can be abused through them.
  *
- * One exception to rule 1: the photo upload, and that of the image of a
- * listing's icon, is multipart. Since an HTML form can send that too, its
+ * One exception to rule 1: the photo upload, that of the image of a
+ * listing's icon, and that of the photo of a news item (ADR-107), is
+ * multipart. Since an HTML form can send that too, its
  * Origin is then required, not only checked.
  *
  * Reads (GET, HEAD, OPTIONS) change nothing and are left alone.
@@ -24,8 +25,12 @@ import type { NextFunction, Request, Response } from 'express';
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-/** POST /api/v1/pro/listings/:id/media or …/media/icon, nothing else. */
-const UPLOAD_PATH = /^\/api\/v1\/pro\/listings\/[^/]+\/media(\/icon)?\/?$/;
+/**
+ * POST /api/v1/pro/listings/:id/media, …/media/icon or
+ * /api/v1/admin/weekly/photos, nothing else.
+ */
+const UPLOAD_PATH =
+  /^\/api\/v1\/(?:pro\/listings\/[^/]+\/media(\/icon)?|admin\/weekly\/photos)\/?$/;
 
 function isPhotoUpload(request: Request): boolean {
   const mediaType = (request.headers['content-type'] ?? '')

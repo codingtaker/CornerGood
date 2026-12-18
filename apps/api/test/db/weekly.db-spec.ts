@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Kysely, sql } from 'kysely';
 import { Pool } from 'pg';
+import sharp from 'sharp';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
@@ -234,6 +235,8 @@ describeWithDatabase('« Cette semaine » (ADR-106)', () => {
         body: null,
         sourceLabel: 'Mairie Golfe 1',
         sourceUrl: 'https://golfe1.tg/agenda',
+        photoId: null,
+        section: null,
       },
     ]);
 
@@ -249,6 +252,69 @@ describeWithDatabase('« Cette semaine » (ADR-106)', () => {
 
     await post('unpublish', admin).expect(200);
     expect((await publicPage()).edition).toBeNull();
+  });
+
+  it('shows the photo of a news item only while its week is published (ADR-107)', async () => {
+    const jpeg = await sharp({
+      create: { width: 900, height: 600, channels: 3, background: '#c2410c' },
+    })
+      .jpeg()
+      .withExif({ IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '6/1 13/1 12/1' } })
+      .toBuffer();
+    const sendPhoto = (cookie: string) =>
+      http()
+        .post('/api/v1/admin/weekly/photos')
+        .set('Origin', origin)
+        .set('Cookie', cookie)
+        .attach('file', jpeg, 'marche.jpg');
+    await sendPhoto(moderator).expect(403);
+    const sent = await sendPhoto(admin).expect(201);
+    const photoId = (sent.body as { photo: { id: string } }).photo.id;
+
+    // The administrator sees it at once; everyone else, not yet.
+    const own = await http()
+      .get(`/api/v1/admin/weekly/photos/${photoId}`)
+      .set('Cookie', admin)
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    const stored = await sharp(own.body as Buffer).metadata();
+    expect(stored.format).toBe('webp');
+    expect(stored.exif).toBeUndefined();
+    await http().get(`/api/v1/weekly/photos/${photoId}`).expect(404);
+
+    const news = {
+      title: 'Marché de Noël',
+      sourceLabel: 'Mairie Golfe 1',
+      sourceUrl: 'https://golfe1.tg/agenda',
+      section: 'Fêtes',
+    };
+    await edit(admin)
+      .send({
+        news: [{ ...news, photoId: '0b7e8a52-4c1d-4f3e-9a6b-2d5c8e1f0a3b' }],
+      })
+      .expect(400);
+    await edit(admin)
+      .send({ news: [{ ...news, photoId }] })
+      .expect(200);
+    await http().get(`/api/v1/weekly/photos/${photoId}`).expect(404);
+
+    await post('publish', admin).expect(200);
+    expect((await publicPage()).edition?.news[0]).toMatchObject({
+      photoId,
+      section: 'Fêtes',
+    });
+    await http()
+      .get(`/api/v1/weekly/photos/${photoId}`)
+      .expect(200)
+      .expect('Content-Type', 'image/webp');
+
+    await post('unpublish', admin).expect(200);
+    await http().get(`/api/v1/weekly/photos/${photoId}`).expect(404);
   });
 
   it('refuses to publish an empty week', async () => {

@@ -3,10 +3,18 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnsupportedMediaTypeException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Kysely, sql } from 'kysely';
 import { KYSELY } from '../database/database.module';
 import { Database, WeeklyStatus } from '../database/database.types';
+import {
+  MEDIA_STORAGE,
+  newMediaKey,
+  type MediaStorage,
+} from '../media/media-storage';
+import { cleanPhoto, UnsupportedPhotoError } from '../media/photo-processor';
 import { SearchService, type SearchResult } from '../search/search.service';
 import { mondayOf, sundayOf, type WeeklyEditionInput } from './weekly-input';
 
@@ -20,6 +28,9 @@ export interface WeeklyNews {
   body: string | null;
   sourceLabel: string;
   sourceUrl: string;
+  /** Shown at /weekly/photos/:id while the edition is published (ADR-107). */
+  photoId: string | null;
+  section: string | null;
 }
 
 /** The public page « Cette semaine » (ADR-106). */
@@ -58,6 +69,7 @@ export class WeeklyService {
   constructor(
     @Inject(KYSELY) private readonly db: Kysely<Database>,
     private readonly search: SearchService,
+    @Inject(MEDIA_STORAGE) private readonly storage: MediaStorage,
   ) {}
 
   /** The clock; tests set it to read a chosen week. */
@@ -91,7 +103,14 @@ export class WeeklyService {
         .execute(),
       this.db
         .selectFrom('weekly_news')
-        .select(['title', 'body', 'source_label', 'source_url'])
+        .select([
+          'title',
+          'body',
+          'source_label',
+          'source_url',
+          'photo_id',
+          'section',
+        ])
         .where('edition_id', '=', editionId)
         .orderBy('position')
         .execute(),
@@ -103,6 +122,8 @@ export class WeeklyService {
         body: item.body,
         sourceLabel: item.source_label,
         sourceUrl: item.source_url,
+        photoId: item.photo_id,
+        section: item.section,
       })),
     };
   }
@@ -191,6 +212,25 @@ export class WeeklyService {
               )
               .where('publication_status', '=', 'PUBLISHED')
               .execute();
+      const photoIds = [
+        ...new Set(
+          input.news.flatMap((item) => (item.photoId ? [item.photoId] : [])),
+        ),
+      ];
+      const photos =
+        photoIds.length === 0
+          ? []
+          : await trx
+              .selectFrom('weekly_photos')
+              .select('id')
+              .where('id', 'in', photoIds)
+              .execute();
+      if (photos.length !== photoIds.length) {
+        throw new BadRequestException({
+          message: 'Vérifiez les champs indiqués.',
+          fields: { news: 'Envoyez de nouveau la photo de cette actualité.' },
+        });
+      }
       if (listings.length !== input.discoveries.length) {
         throw new BadRequestException({
           message: 'Vérifiez les champs indiqués.',
@@ -244,6 +284,8 @@ export class WeeklyService {
               body: item.body,
               source_label: item.sourceLabel,
               source_url: item.sourceUrl,
+              photo_id: item.photoId,
+              section: item.section,
             })),
           )
           .execute();
@@ -294,5 +336,64 @@ export class WeeklyService {
       });
     }
     return this.get(weekStart);
+  }
+
+  /**
+   * Keeps a photo for a news item (ADR-107): cleaned like every photo
+   * (ADR-019), stored, then given an id the news item points to.
+   */
+  async addPhoto(bytes: Buffer): Promise<{ id: string }> {
+    let clean: Buffer;
+    try {
+      clean = await cleanPhoto(bytes);
+    } catch (error) {
+      if (error instanceof UnsupportedPhotoError) {
+        throw new UnsupportedMediaTypeException({
+          message:
+            'Cette photo est illisible. Choisissez une image JPEG, PNG ou WebP.',
+        });
+      }
+      throw error;
+    }
+    const id = randomUUID();
+    const key = newMediaKey(id);
+    await this.storage.put(key, clean);
+    try {
+      await this.db
+        .insertInto('weekly_photos')
+        .values({ id, storage_key: key })
+        .execute();
+    } catch (error) {
+      await this.storage.delete(key);
+      throw error;
+    }
+    return { id };
+  }
+
+  /**
+   * A photo of a news item. For everyone, only while a published edition
+   * shows it; the administrator sees it from the moment it is sent.
+   */
+  async readPhoto(id: string, admin: boolean): Promise<Buffer> {
+    let query = this.db
+      .selectFrom('weekly_photos as p')
+      .select('p.storage_key')
+      .where('p.id', '=', id);
+    if (!admin) {
+      query = query.where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('weekly_news as n')
+            .innerJoin('weekly_editions as e', 'e.id', 'n.edition_id')
+            .select('n.id')
+            .whereRef('n.photo_id', '=', 'p.id')
+            .where('e.status', '=', 'PUBLISHED'),
+        ),
+      );
+    }
+    const photo = await query.executeTakeFirst();
+    const bytes = photo ? await this.storage.get(photo.storage_key) : null;
+    if (!bytes) throw new NotFoundException();
+    return bytes;
   }
 }

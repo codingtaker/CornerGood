@@ -20,7 +20,16 @@ export interface WeeklyNewsInput {
   body: string | null;
   sourceLabel: string;
   sourceUrl: string;
+  /** A photo sent beforehand by the administrator (ADR-107). */
+  photoId: string | null;
+  /** A short section name, such as « Santé » (ADR-107). */
+  section: string | null;
 }
+
+/** Longest section name of a news item (ADR-107). */
+export const MAX_SECTION = 30;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export interface WeeklyEditionInput {
   intro: string | null;
@@ -160,7 +169,24 @@ export function readWeeklyEdition(body: unknown): WeeklyEditionInput {
           'Chaque actualité nomme sa source et donne son adresse (https://…).';
         break;
       }
-      news.push({ title, body: newsBody, sourceLabel, sourceUrl });
+      const section = text(item.section);
+      if (section && section.length > MAX_SECTION) {
+        problems.news = 'La rubrique d’une actualité : 30 caractères au plus.';
+        break;
+      }
+      const photoId = text(item.photoId)?.toLowerCase() ?? null;
+      if (photoId && !UUID.test(photoId)) {
+        problems.news = 'Envoyez de nouveau la photo de cette actualité.';
+        break;
+      }
+      news.push({
+        title,
+        body: newsBody,
+        sourceLabel,
+        sourceUrl,
+        photoId,
+        section,
+      });
     }
   }
 

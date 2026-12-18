@@ -8,6 +8,7 @@ import { siteUrl } from "@/lib/seo";
 import { translator } from "@/lib/ui-text";
 import { hasContent, weekLabel, whatsappShare } from "@/lib/weekly";
 import { loadWeekly } from "@/lib/weekly-server";
+import { NewsSection } from "./news-section";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = translator((await getUi()).lang);
@@ -53,7 +54,9 @@ export default async function WeeklyPageView() {
               {weekLabel(page.week, ui.lang)}
             </p>
             {edition?.intro && (
-              <p className="text-lg leading-snug text-brown">{edition.intro}</p>
+              <p className="text-justify text-lg leading-snug text-brown hyphens-auto">
+                {edition.intro}
+              </p>
             )}
             <a
               href={whatsappShare(`${siteUrl()}/cette-semaine`, ui.lang)}
@@ -97,33 +100,7 @@ export default async function WeeklyPageView() {
           )}
 
           {edition && edition.news.length > 0 && (
-            <section
-              className="flex flex-col gap-3"
-              aria-labelledby="actualites"
-            >
-              <h2 id="actualites" className="text-lg font-semibold">
-                {t("Actualités", "News")}
-              </h2>
-              <ul className="flex flex-col gap-3">
-                {edition.news.map((item) => (
-                  <li key={item.title} className="card flex flex-col gap-1">
-                    <h3 className="font-semibold text-brown">{item.title}</h3>
-                    {item.body && <p className="text-sm">{item.body}</p>}
-                    <p className="text-xs text-muted">
-                      {t("Source : ", "Source: ")}
-                      <a
-                        href={item.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="text-accent underline"
-                      >
-                        {item.sourceLabel}
-                      </a>
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            <NewsSection news={edition.news} lang={ui.lang} />
           )}
 
           {page.newcomers.length > 0 && (

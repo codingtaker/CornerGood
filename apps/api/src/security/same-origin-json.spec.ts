@@ -86,6 +86,19 @@ describe('sameOriginJson', () => {
       );
     });
 
+    it('lets the administrator send the photo of a news item (ADR-107)', () => {
+      const weekly = '/api/v1/admin/weekly/photos';
+      expect(run('POST', { ...multipart, origin }, weekly).status).toBe('next');
+      expect(run('POST', multipart, weekly).status).toBe(415);
+      expect(run('POST', { ...multipart, origin }, `${weekly}/x`).status).toBe(
+        415,
+      );
+      expect(
+        run('POST', { ...multipart, origin }, '/api/v1/admin/weekly/2026-12-14')
+          .status,
+      ).toBe(415);
+    });
+
     it('requires the Origin, and refuses another site', () => {
       expect(run('POST', multipart, path).status).toBe(415);
       expect(

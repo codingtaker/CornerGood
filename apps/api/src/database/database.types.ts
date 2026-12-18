@@ -362,12 +362,24 @@ export interface WeeklyNewsTable {
   body: string | null;
   source_label: string;
   source_url: string;
+  /** Its photo (ADR-107); null when it has none. */
+  photo_id: string | null;
+  /** A short section name, such as « Santé » (ADR-107). */
+  section: string | null;
+}
+
+/** A photo of a news item (ADR-107), stored like those of listings. */
+export interface WeeklyPhotosTable {
+  id: Generated<string>;
+  storage_key: string;
+  created_at: ColumnType<Date, Date | string | undefined, never>;
 }
 
 export interface Database {
   weekly_editions: WeeklyEditionsTable;
   weekly_discoveries: WeeklyDiscoveriesTable;
   weekly_news: WeeklyNewsTable;
+  weekly_photos: WeeklyPhotosTable;
   regions: RegionsTable;
   prefectures: PrefecturesTable;
   communes: CommunesTable;

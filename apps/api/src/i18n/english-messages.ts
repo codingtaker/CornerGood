@@ -154,6 +154,10 @@ const EXACT: Record<string, string> = {
     'The text of a news item: 400 characters at most.',
   'Chaque actualité nomme sa source et donne son adresse (https://…).':
     'Each news item names its source and gives its address (https://…).',
+  'La rubrique d’une actualité : 30 caractères au plus.':
+    'The section of a news item: 30 characters at most.',
+  'Envoyez de nouveau la photo de cette actualité.':
+    'Send the photo of this news item again.',
   'Choisissez un lundi, au format AAAA-MM-JJ.':
     'Choose a Monday, as YYYY-MM-DD.',
   'Rien n’est écrit pour cette semaine.': 'Nothing is written for this week.',

@@ -41,8 +41,27 @@ describe('readWeeklyEdition', () => {
     ).toEqual({
       intro: null,
       discoveries: [{ id: ID, note: 'Très bon' }],
-      news: [{ ...news, title: 'Marché de Noël' }],
+      news: [
+        { ...news, title: 'Marché de Noël', photoId: null, section: null },
+      ],
     });
+  });
+
+  it('keeps the photo and the section of a news item (ADR-107)', () => {
+    expect(
+      readWeeklyEdition({
+        news: [{ ...news, photoId: ID.toUpperCase(), section: ' Santé ' }],
+      }).news[0],
+    ).toMatchObject({ photoId: ID, section: 'Santé' });
+  });
+
+  it('refuses a photo that is not an id, and a long section (ADR-107)', () => {
+    expect(() =>
+      readWeeklyEdition({ news: [{ ...news, photoId: '../../etc/passwd' }] }),
+    ).toThrow(InvalidInputError);
+    expect(() =>
+      readWeeklyEdition({ news: [{ ...news, section: 'x'.repeat(31) }] }),
+    ).toThrow(InvalidInputError);
   });
 
   it('refuses a news item without its source, and a listing twice', () => {
