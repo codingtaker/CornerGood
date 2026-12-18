@@ -73,13 +73,13 @@ export default async function HomePage() {
           </p>
         </div>
 
+        <VisualSearch categories={categories} />
+
         <WeeklyCarousel
           page={weekly}
           slides={weeklySlides(weekly, ui.lang)}
           lang={ui.lang}
         />
-
-        <VisualSearch categories={categories} />
 
         <CategoryTabs
           groups={[
@@ -91,19 +91,24 @@ export default async function HomePage() {
 
         <DiscoverStrip results={discover} />
 
-        <InstallCard />
-
-        {/* Professionals: one line; their space is under "Profil". */}
-        <Link href="/inscription" className="card flex items-center gap-3 py-3">
-          <Icon name="store" size={20} className="shrink-0 text-accent" />
-          <span className="flex flex-1 flex-col">
-            <span className="text-sm font-semibold text-brown">
-              {ui.home.proTitle}
-            </span>
-            <span className="text-sm text-muted">{ui.home.proSignUp}</span>
+        {/* Professionals: a light orange banner, their way in (ADR-109). */}
+        <Link
+          href="/inscription"
+          className="flex items-center gap-3 rounded-2xl border border-brand/30 bg-cream p-4 focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand/15 text-accent">
+            <Icon name="store" size={24} />
           </span>
-          <Icon name="arrowRight" size={18} className="text-accent" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="font-semibold text-brown">{ui.home.proTitle}</span>
+            <span className="text-sm text-muted">{ui.home.proFree}</span>
+          </span>
+          <span className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-sm font-semibold text-surface">
+            {ui.home.proCta}
+          </span>
         </Link>
+
+        <InstallCard />
 
         <footer className="flex flex-col items-center">
           <LegalLinks />

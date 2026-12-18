@@ -44,6 +44,8 @@ export const fr = {
     proText:
       "Créez sa fiche gratuitement : elle sera visible après vérification par l'équipe.",
     proSignUp: "Créer un compte pro",
+    proFree: "Inscrivez-la, c'est gratuit",
+    proCta: "Inscrire",
     proSpace: "Espace pro",
   },
   nav: {
@@ -334,6 +336,8 @@ export const en: UiText = {
     proText:
       "Create its listing for free: it will be visible once the team has checked it.",
     proSignUp: "Create a pro account",
+    proFree: "List it, it's free",
+    proCta: "List it",
     proSpace: "Pro space",
   },
   nav: {

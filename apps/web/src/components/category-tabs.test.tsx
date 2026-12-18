@@ -77,4 +77,24 @@ describe("category tabs on the home page", () => {
       screen.getByRole("link", { name: /Tout voir/ }).getAttribute("href"),
     ).toBe("/recherche");
   });
+
+  it("shows every category in one row that scrolls, without « Plus » (ADR-109)", () => {
+    const many = Array.from({ length: 10 }, (_, i) =>
+      category(`c${i + 1}`, `Catégorie ${i + 1}`),
+    );
+    render(
+      <CategoryTabs
+        groups={[{ label: "Activités", categories: many }]}
+        moreHref="/recherche"
+      />,
+    );
+    const row = screen.getByRole("tabpanel");
+    expect(row.className).toContain("overflow-x-auto");
+    expect(row.className).not.toContain("grid");
+    const links = Array.from(row.querySelectorAll("a"));
+    expect(links.map((link) => link.textContent?.trim())).toEqual(
+      many.map((c) => c.name),
+    );
+    expect(screen.queryByRole("link", { name: "Plus" })).toBeNull();
+  });
 });

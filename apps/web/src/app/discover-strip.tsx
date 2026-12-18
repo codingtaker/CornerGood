@@ -1,7 +1,7 @@
 "use client";
 
 import { SectionTitle } from "@/components/page-header";
-import { ResultCard } from "@/components/result-card";
+import { CompactCard } from "@/components/compact-card";
 import { searchHref } from "@/lib/search";
 import type { SearchResult } from "@/lib/search";
 import { useUi } from "@/components/lang-provider";
@@ -26,15 +26,11 @@ export function DiscoverStrip({ results }: { results: SearchResult[] | null }) {
       {results.length === 0 ? (
         <p className="text-sm text-muted">{ui.home.discoverEmpty}</p>
       ) : (
-        // Swiped sideways, one card and the edge of the next in view.
-        <ul className="-mx-4 flex snap-x snap-mandatory gap-3 no-scrollbar overflow-x-auto px-4 pb-2">
+        // Swiped sideways, two cards and the edge of a third in view (ADR-109).
+        <ul className="-mx-4 flex snap-x snap-mandatory gap-3 no-scrollbar overflow-x-auto scroll-px-4 px-4 pb-2">
           {results.map((result, index) => (
-            <li key={result.slug} className="w-[82%] shrink-0 snap-center">
-              <ResultCard
-                result={result}
-                className="h-full"
-                priority={index === 0}
-              />
+            <li key={result.slug} className="w-[42%] shrink-0 snap-start">
+              <CompactCard result={result} priority={index === 0} />
             </li>
           ))}
         </ul>
