@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "@/components/icon";
-import type { OpeningHours } from "@/lib/listings";
-import { openState, type OpenState } from "@/lib/opening";
+import type { Day, OpeningHours } from "@/lib/listings";
+import { lomeMoment, openState, type OpenState } from "@/lib/opening";
 import { useUi } from "@/components/lang-provider";
 import { sendUsage, type ContactChannel } from "@/lib/usage";
 
@@ -34,7 +34,13 @@ export function ListingActions({
   listing: string;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-2 [&>li:last-child:nth-child(odd)]:col-span-2">
+    // One row of round buttons, call first and filled (ADR-111).
+    <ul
+      className="grid gap-1"
+      style={{
+        gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))`,
+      }}
+    >
       {actions.map((action) => (
         <li key={action.label}>
           {action.share ? (
@@ -45,7 +51,7 @@ export function ListingActions({
               {...(action.external
                 ? { target: "_blank", rel: "noopener noreferrer" }
                 : {})}
-              className={tile(action.primary)}
+              className={tile()}
               onClick={
                 action.contact
                   ? () =>
@@ -57,7 +63,7 @@ export function ListingActions({
                   : undefined
               }
             >
-              <Icon name={action.icon} size={18} />
+              <Round icon={action.icon} primary={action.primary} />
               {action.label}
             </a>
           )}
@@ -91,12 +97,23 @@ export function ContactLink({
   );
 }
 
-function tile(primary?: boolean): string {
-  return `flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium ${
-    primary
-      ? "bg-accent text-on-accent"
-      : "border border-line bg-surface text-brown"
-  }`;
+function tile(): string {
+  return "flex w-full flex-col items-center gap-1.5 rounded-xl py-1 text-center text-xs font-medium text-brown focus-visible:ring-2 focus-visible:ring-accent";
+}
+
+/** The round part of an action: filled for the main one (Appeler). */
+function Round({ icon, primary }: { icon: IconName; primary?: boolean }) {
+  return (
+    <span
+      className={`flex h-12 w-12 items-center justify-center rounded-full ${
+        primary
+          ? "bg-accent text-on-accent shadow-soft"
+          : "bg-cream text-accent"
+      }`}
+    >
+      <Icon name={icon} size={22} />
+    </span>
+  );
 }
 
 /** The address to share: the page, without its parameters, ?src=partage. */
@@ -136,7 +153,7 @@ function ShareButton({
         }
       }}
     >
-      <Icon name={copied ? "check" : icon} size={18} />
+      <Round icon={copied ? "check" : icon} />
       <span aria-live="polite">{copied ? ui.listing.shareCopied : label}</span>
     </button>
   );
@@ -259,5 +276,34 @@ export function ServicesHighlights({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * Today's hours in « Infos pratiques » (ADR-111): « Aujourd'hui : 8 h –
+ * 18 h », or closed; nothing when today is not given. Worked out in the
+ * browser (Lomé time), like OpenNow, for a page kept offline.
+ */
+export function TodayHours({ hours }: { hours: OpeningHours }) {
+  const ui = useUi();
+  const [day, setDay] = useState<Day | null>(null);
+  useEffect(() => {
+    const update = () => setDay(lomeMoment(new Date()).day);
+    update();
+    const timer = setInterval(update, 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  if (!day || !(day in hours)) return null;
+  const ranges = hours[day] ?? [];
+  const text =
+    ranges.length === 0
+      ? ui.closedDay
+      : ranges
+          .map(([from, to]) => `${ui.time(from)} – ${ui.time(to)}`)
+          .join(", ");
+  return (
+    <span>
+      {ui.today} : {text}
+    </span>
   );
 }

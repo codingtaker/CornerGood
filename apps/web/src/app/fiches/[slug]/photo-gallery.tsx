@@ -24,9 +24,15 @@ type Photo = { id: string; src: string };
 export function PhotoGallery({
   photos,
   name,
+  hero = false,
 }: {
   photos: Photo[];
   name: string;
+  /**
+   * The top of the listing page (ADR-111): edge to edge, without corners
+   * nor the row of small photos, the count clear of the card below.
+   */
+  hero?: boolean;
 }) {
   const ui = useUi();
   const trackRef = useRef<HTMLUListElement>(null);
@@ -64,7 +70,7 @@ export function PhotoGallery({
         aria-roledescription={ui.listing.gallery}
         aria-label={ui.listing.galleryOf(name)}
         onKeyDown={onKey}
-        className="relative overflow-hidden rounded-2xl bg-line"
+        className={`relative overflow-hidden bg-line ${hero ? "" : "rounded-2xl"}`}
       >
         <ul
           ref={trackRef}
@@ -100,7 +106,7 @@ export function PhotoGallery({
         {/* What the photo does, said once, for those new to such screens. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white"
+          className={`pointer-events-none absolute right-3 ${hero ? "bottom-16" : "bottom-3"} flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white`}
         >
           <Icon name="photo" size={14} />
           {many ? `${index + 1} / ${photos.length}` : ui.listing.tapToEnlarge}
@@ -128,7 +134,7 @@ export function PhotoGallery({
         )}
       </div>
 
-      {many && (
+      {many && !hero && (
         <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {photos.map((photo, i) => (
             <li key={photo.id} className="shrink-0">

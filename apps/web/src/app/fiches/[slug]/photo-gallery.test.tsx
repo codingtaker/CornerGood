@@ -111,4 +111,12 @@ describe("photo gallery", () => {
     fireEvent.click(buttons[0]);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("at the top of the page: edge to edge, without the small photos (ADR-111)", () => {
+    render(<PhotoGallery hero name="Chez Ama" photos={PHOTOS} />);
+    expect(screen.getByRole("group").className).not.toContain("rounded");
+    expect(screen.queryByRole("button", { name: /^Voir la photo/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Photo suivante" }));
+    expect(screen.getByText("2 / 3")).toBeTruthy();
+  });
 });
