@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { useT } from "@/components/lang-provider";
 import { PasswordInput } from "@/components/password-input";
 import { requestSmsCode } from "@/lib/sms-code";
@@ -124,62 +125,138 @@ export function AccountForm({ mode, next }: AccountFormProps) {
       className="card flex flex-col gap-4"
       noValidate
     >
-      {fields.map((field) => (
-        <label key={field} className="flex flex-col gap-1">
-          <span className="font-medium">{t(...LABELS[field])}</span>
-          {field === "password" ? (
-            <PasswordInput
-              name="password"
-              autoComplete={
-                mode === "register" ? "new-password" : "current-password"
-              }
-              required
-              aria-invalid={fieldErrors.password ? true : undefined}
-            />
-          ) : (
-            <input
-              name={field}
-              type={
-                field === "phone" ? "tel" : field === "email" ? "email" : "text"
-              }
-              inputMode={
-                field === "phone"
-                  ? "tel"
-                  : field === "code"
-                    ? "numeric"
-                    : undefined
-              }
-              placeholder={
-                field === "phone"
-                  ? "90 12 34 56"
-                  : field === "code"
-                    ? t("6 chiffres", "6 digits")
-                    : undefined
-              }
-              autoComplete={
-                field === "fullName"
-                  ? "name"
-                  : field === "phone"
+      {fields.map((field) =>
+        field === "password" && mode === "login" ? (
+          // « Mot de passe oublié ? » beside the label, where one looks when
+          // stuck (ADR-116); a link cannot sit inside a label.
+          <div key={field} className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <label htmlFor="login-password" className="font-medium">
+                {t(...LABELS.password)}
+              </label>
+              <Link
+                href="/mot-de-passe-oublie"
+                className="text-sm font-semibold text-accent"
+              >
+                {t("Mot de passe oublié ?", "Forgotten password?")}
+              </Link>
+            </div>
+            <span className="relative block">
+              <Icon
+                name="lock"
+                size={18}
+                className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-accent"
+              />
+              <PasswordInput
+                id="login-password"
+                name="password"
+                autoComplete="current-password"
+                required
+                aria-invalid={fieldErrors.password ? true : undefined}
+                className="field pl-11"
+              />
+            </span>
+            {fieldErrors.password && (
+              <span className="text-sm text-danger">
+                {fieldErrors.password}
+              </span>
+            )}
+          </div>
+        ) : field === "phone" && mode === "login" ? (
+          <div key={field} className="flex flex-col gap-1">
+            <label htmlFor="login-phone" className="font-medium">
+              {t(...LABELS.phone)}
+            </label>
+            {/*
+              A Togolese number of 8 digits: « +228 » is only shown, outside
+              the label; the number sent is what is typed (ADR-116).
+            */}
+            <span className="relative block">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center gap-2 text-accent"
+              >
+                <Icon name="phone" size={18} />
+                <span className="font-medium text-brown">+228</span>
+                <span className="h-5 w-px bg-line" />
+              </span>
+              <input
+                id="login-phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                placeholder="90 12 34 56"
+                autoComplete="tel"
+                required
+                aria-invalid={fieldErrors.phone ? true : undefined}
+                className="field pl-24"
+              />
+            </span>
+            {fieldErrors.phone && (
+              <span className="text-sm text-danger">{fieldErrors.phone}</span>
+            )}
+          </div>
+        ) : (
+          <label key={field} className="flex flex-col gap-1">
+            <span className="font-medium">{t(...LABELS[field])}</span>
+            {field === "password" ? (
+              <PasswordInput
+                name="password"
+                autoComplete={
+                  mode === "register" ? "new-password" : "current-password"
+                }
+                required
+                aria-invalid={fieldErrors.password ? true : undefined}
+              />
+            ) : (
+              <input
+                name={field}
+                type={
+                  field === "phone"
+                    ? "tel"
+                    : field === "email"
+                      ? "email"
+                      : "text"
+                }
+                inputMode={
+                  field === "phone"
                     ? "tel"
                     : field === "code"
-                      ? "one-time-code"
-                      : "email"
-              }
-              required={field !== "email"}
-              aria-invalid={fieldErrors[field] ? true : undefined}
-              className="field"
-            />
-          )}
-          {fieldErrors[field] && (
-            <span className="text-sm text-danger">{fieldErrors[field]}</span>
-          )}
-          {field === "password" && mode === "register" && (
-            <span className="text-sm text-muted">
-              {t("8 caractères au moins.", "At least 8 characters.")}
-            </span>
-          )}
-        </label>
-      ))}
+                      ? "numeric"
+                      : undefined
+                }
+                placeholder={
+                  field === "phone"
+                    ? "90 12 34 56"
+                    : field === "code"
+                      ? t("6 chiffres", "6 digits")
+                      : undefined
+                }
+                autoComplete={
+                  field === "fullName"
+                    ? "name"
+                    : field === "phone"
+                      ? "tel"
+                      : field === "code"
+                        ? "one-time-code"
+                        : "email"
+                }
+                required={field !== "email"}
+                aria-invalid={fieldErrors[field] ? true : undefined}
+                className="field"
+              />
+            )}
+            {fieldErrors[field] && (
+              <span className="text-sm text-danger">{fieldErrors[field]}</span>
+            )}
+            {field === "password" && mode === "register" && (
+              <span className="text-sm text-muted">
+                {t("8 caractères au moins.", "At least 8 characters.")}
+              </span>
+            )}
+          </label>
+        ),
+      )}
 
       {mode === "register" && (
         <div className="flex flex-col gap-1">
@@ -260,12 +337,6 @@ export function AccountForm({ mode, next }: AccountFormProps) {
             ? t("Créer mon compte", "Create my account")
             : t("Se connecter", "Sign in")}
       </button>
-
-      {mode === "login" && (
-        <Link href="/mot-de-passe-oublie" className="text-accent underline">
-          {t("Mot de passe oublié ?", "Forgotten password?")}
-        </Link>
-      )}
     </form>
   );
 }
