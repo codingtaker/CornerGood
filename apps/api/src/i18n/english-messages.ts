@@ -163,6 +163,10 @@ const EXACT: Record<string, string> = {
   'Rien n’est écrit pour cette semaine.': 'Nothing is written for this week.',
   'Ajoutez au moins une fiche, une actualité ou une introduction.':
     'Add at least a listing, a news item or an introduction.',
+  'Un titre de 1 à 80 caractères.': 'A title of 1 to 80 characters.',
+  'Un message de 1 à 500 caractères.': 'A message of 1 to 500 characters.',
+  'Un lien complet, qui commence par https://.':
+    'A full link, starting with https://.',
   "Compte du professionnel désactivé par l'administrateur.":
     "The professional's account was deactivated by the administrator.",
   "Cette catégorie n'existe pas pour ce type de fiche.":

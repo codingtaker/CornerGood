@@ -36,6 +36,7 @@ const ICONS = {
   mail: `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>`,
   flag: `<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>`,
   news: `<path d="M4 5h12v14a1 1 0 0 0 1 1H6a2 2 0 0 1-2-2Z"/><path d="M16 9h4v9a2 2 0 0 1-2 2h-1"/><path d="M7 9h6M7 13h6M7 16h4"/>`,
+  bell: `<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>`,
   sun: `<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>`,
   moon: `<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>`,
   device: `<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>`,

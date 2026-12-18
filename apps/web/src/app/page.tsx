@@ -4,6 +4,7 @@ import { CategoryTabs } from "@/components/category-tabs";
 import { Icon } from "@/components/icon";
 import { InstallCard } from "@/components/install-app";
 import { LegalLinks } from "@/components/legal-page";
+import { NotificationBell } from "@/components/notification-bell";
 import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
 import { loadDiscover } from "@/lib/discover";
@@ -57,7 +58,10 @@ export default async function HomePage() {
               className="logo-plate h-auto w-20"
             />
           </h1>
-          <Preferences />
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <Preferences />
+          </div>
         </header>
         <div className="flex flex-col gap-1">
           <p className="flex items-center gap-1 text-sm text-muted">

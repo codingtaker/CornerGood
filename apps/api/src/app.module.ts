@@ -45,6 +45,11 @@ import {
   WeeklyController,
 } from './weekly/weekly.controller';
 import { WeeklyService } from './weekly/weekly.service';
+import {
+  AnnouncementsAdminController,
+  AnnouncementsController,
+} from './announcements/announcements.controller';
+import { AnnouncementsService } from './announcements/announcements.service';
 
 @Module({
   imports: [
@@ -77,6 +82,8 @@ import { WeeklyService } from './weekly/weekly.service';
     UsageStatisticsController,
     WeeklyController,
     WeeklyAdminController,
+    AnnouncementsController,
+    AnnouncementsAdminController,
     CatalogueController,
   ],
   providers: [
@@ -92,6 +99,7 @@ import { WeeklyService } from './weekly/weekly.service';
     StatisticsService,
     UsageService,
     WeeklyService,
+    AnnouncementsService,
     TeamAlertsService,
     CatalogueService,
   ],

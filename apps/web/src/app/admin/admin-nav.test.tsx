@@ -39,6 +39,7 @@ describe("the back-office menus", () => {
       "Évaluation H4",
       "Statistiques",
       "Cette semaine",
+      "Notifications",
       "Catalogue",
       "Affiche",
       "Comptes",
@@ -55,6 +56,7 @@ describe("the back-office menus", () => {
     frame("MODERATOR");
     expect(names(side())).not.toContain("Comptes");
     expect(names(side())).not.toContain("Cette semaine");
+    expect(names(side())).not.toContain("Notifications");
     expect(names(side())).not.toContain("Équipe");
   });
 

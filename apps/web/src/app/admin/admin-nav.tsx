@@ -64,6 +64,12 @@ export const SIDE_LINKS: Section[] = [
     adminOnly: true,
   },
   {
+    href: "/admin/annonces",
+    label: ["Notifications", "Notifications"],
+    icon: "bell",
+    adminOnly: true,
+  },
+  {
     href: "/admin/catalogue",
     label: ["Catalogue", "Catalogue"],
     icon: "grid",

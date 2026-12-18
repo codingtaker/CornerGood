@@ -9,6 +9,7 @@ import { categoryName, translator } from "@/lib/ui-text";
 import { ADMIN_ROLES, apiFetch, getCurrentUser } from "@/lib/session";
 import { SignOutButton } from "../sign-out-button";
 import { StatusBadge } from "./status-badge";
+import { NotificationBell } from "@/components/notification-bell";
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = await getUi();
@@ -54,6 +55,7 @@ export default async function ProPage({
             {t("Bonjour", "Hello")} {user.fullName}
           </p>
         </div>
+        <NotificationBell />
         <SignOutButton />
       </header>
 

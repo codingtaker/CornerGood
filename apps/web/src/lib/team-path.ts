@@ -33,6 +33,7 @@ export const TAKEN = new Set([
   "installer",
   "mentions-legales",
   "mot-de-passe-oublie",
+  "notifications",
   "phrase-secrete",
   "pro",
   "recherche",

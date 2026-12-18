@@ -354,6 +354,16 @@ export interface WeeklyDiscoveriesTable {
   note: string | null;
 }
 
+/** A message to every user, under the bell (ADR-108). */
+export interface AnnouncementsTable {
+  id: Generated<string>;
+  title: string;
+  body: string;
+  link_url: string | null;
+  published_by: string | null;
+  published_at: Generated<Date>;
+}
+
 export interface WeeklyNewsTable {
   id: Generated<string>;
   edition_id: string;
@@ -380,6 +390,7 @@ export interface Database {
   weekly_discoveries: WeeklyDiscoveriesTable;
   weekly_news: WeeklyNewsTable;
   weekly_photos: WeeklyPhotosTable;
+  announcements: AnnouncementsTable;
   regions: RegionsTable;
   prefectures: PrefecturesTable;
   communes: CommunesTable;
