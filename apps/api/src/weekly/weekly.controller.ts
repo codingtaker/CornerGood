@@ -3,13 +3,21 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Post,
   Put,
   Res,
+  StreamableFile,
+  UploadedFile,
+  UseFilters,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import type { Response } from 'express';
 import { InvalidInputError } from '../auth/account-input';
 import {
@@ -19,12 +27,19 @@ import {
   SessionGuard,
 } from '../auth/auth.guard';
 import type { AuthenticatedUser } from '../auth/credentials';
+import {
+  UploadErrorFilter,
+  UploadThrottleGuard,
+} from '../media/media.controller';
+import { MAX_PHOTO_BYTES } from '../media/photo-processor';
 import { readWeekStart, readWeeklyEdition } from './weekly-input';
 import {
   WeeklyService,
   type WeeklyEdition,
   type WeeklyPage,
 } from './weekly.service';
+
+const Uuid = () => new ParseUUIDPipe({ errorHttpStatusCode: 404 });
 
 /** « Cette semaine », for everyone (ADR-106). */
 @Controller('weekly')
@@ -37,6 +52,22 @@ export class WeeklyController {
   ): Promise<WeeklyPage> {
     response.setHeader('Cache-Control', 'public, max-age=60');
     return this.weekly.page();
+  }
+
+  /** The photo of a published news item (ADR-107). */
+  @Get('photos/:id')
+  @Header('Content-Disposition', 'inline')
+  async photo(
+    @Param('id', Uuid()) id: string,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const photo = await this.weekly.readPhoto(id, false);
+    // Never changes under its id; an hour, so an unpublished week fades fast.
+    response.setHeader('Cache-Control', 'public, max-age=3600');
+    return new StreamableFile(photo, {
+      type: 'image/webp',
+      length: photo.length,
+    });
   }
 }
 
@@ -61,6 +92,35 @@ export class WeeklyAdminController {
   @Get()
   current(): { weekStart: string } {
     return { weekStart: this.weekly.currentWeek() };
+  }
+
+  /** A photo for a news item, sent before the week is saved (ADR-107). */
+  @Post('photos')
+  @HttpCode(201)
+  @UseGuards(UploadThrottleGuard)
+  @UseFilters(UploadErrorFilter)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: MAX_PHOTO_BYTES, files: 1, fields: 0, parts: 1 },
+    }),
+  )
+  async addPhoto(
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<{ photo: { id: string } }> {
+    if (!file) throw new BadRequestException();
+    return { photo: await this.weekly.addPhoto(file.buffer) };
+  }
+
+  /** Not cached: the photo may belong to a week not yet published. */
+  @Get('photos/:id')
+  @Header('Content-Disposition', 'inline')
+  async photo(@Param('id', Uuid()) id: string): Promise<StreamableFile> {
+    const photo = await this.weekly.readPhoto(id, true);
+    return new StreamableFile(photo, {
+      type: 'image/webp',
+      length: photo.length,
+    });
   }
 
   @Get(':week')

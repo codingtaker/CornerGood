@@ -11,6 +11,20 @@ export interface WeeklyNews {
   body: string | null;
   sourceLabel: string;
   sourceUrl: string;
+  /** Its photo (ADR-107), shown at newsPhotoUrl(); null when it has none. */
+  photoId: string | null;
+  /** A short section name, such as « Santé » (ADR-107). */
+  section: string | null;
+}
+
+/** Where everyone sees the photo of a published news item (ADR-107). */
+export function newsPhotoUrl(photoId: string): string {
+  return `/api/v1/weekly/photos/${encodeURIComponent(photoId)}`;
+}
+
+/** The address of a news item of the week, numbered from 1. */
+export function newsHref(position: number): string {
+  return `/cette-semaine/actualites/${position}`;
 }
 
 export interface WeeklyPage {

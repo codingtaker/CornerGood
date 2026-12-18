@@ -30,7 +30,14 @@ describe("the home block of « Cette semaine » (ADR-106)", () => {
           { ...card, note: null },
         ],
         news: [
-          { title: "A", body: null, sourceLabel: "S", sourceUrl: "https://s" },
+          {
+            title: "A",
+            body: null,
+            sourceLabel: "S",
+            sourceUrl: "https://s",
+            photoId: null,
+            section: null,
+          },
         ],
       },
       newcomers: [card],

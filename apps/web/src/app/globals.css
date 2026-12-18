@@ -189,6 +189,18 @@
     color: var(--brown);
     letter-spacing: -0.01em;
   }
+
+  /*
+   * Paragraphs are justified, cut by syllables in the page's language (the
+   * <html lang>), so no gaps open between words. A one-line paragraph keeps
+   * to the left; text-center and the like still win, being utilities, and
+   * a paragraph inside a centred block (onboarding, empty states) stays
+   * centred.
+   */
+  p:not(.text-center p, .text-right p, .text-end p) {
+    text-align: justify;
+    hyphens: auto;
+  }
 }
 
 @layer components {

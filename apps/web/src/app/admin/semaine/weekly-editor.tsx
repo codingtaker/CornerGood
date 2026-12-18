@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { useT, useUi } from "@/components/lang-provider";
 import { weekLabel, type WeeklyEdition, type WeeklyNews } from "@/lib/weekly";
 import { Badge, Panel } from "../admin-ui";
+import { NewsPhotoField } from "./news-photo-field";
 
 const MAX = 5;
 
@@ -28,6 +29,8 @@ const EMPTY_NEWS: WeeklyNews = {
   body: "",
   sourceLabel: "",
   sourceUrl: "",
+  photoId: null,
+  section: "",
 };
 
 /**
@@ -55,7 +58,11 @@ export function WeeklyEditor({
     })),
   );
   const [news, setNews] = useState<WeeklyNews[]>(
-    edition.news.map((item) => ({ ...item, body: item.body ?? "" })),
+    edition.news.map((item) => ({
+      ...item,
+      body: item.body ?? "",
+      section: item.section ?? "",
+    })),
   );
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
@@ -157,7 +164,11 @@ export function WeeklyEditor({
       </span>
     ) : null;
 
-  const changeNews = (index: number, field: keyof WeeklyNews, value: string) =>
+  const changeNews = (
+    index: number,
+    field: keyof WeeklyNews,
+    value: string | null,
+  ) =>
     setNews((items) =>
       items.map((item, i) =>
         i === index ? { ...item, [field]: value } : item,
@@ -363,6 +374,25 @@ export function WeeklyEditor({
               <legend className="px-1 text-sm font-medium">
                 {t(`Actualité ${index + 1}`, `News item ${index + 1}`)}
               </legend>
+              <NewsPhotoField
+                photoId={item.photoId}
+                onChange={(id) => changeNews(index, "photoId", id)}
+              />
+              <label className="flex flex-col gap-1">
+                <span className="text-sm">
+                  {t("Rubrique (facultatif)", "Section (optional)")}
+                </span>
+                <input
+                  value={item.section ?? ""}
+                  onChange={(e) => changeNews(index, "section", e.target.value)}
+                  maxLength={30}
+                  placeholder={t(
+                    "Santé, Politique, Culture…",
+                    "Health, Politics, Culture…",
+                  )}
+                  className="field"
+                />
+              </label>
               <label className="flex flex-col gap-1">
                 <span className="text-sm">{t("Titre", "Title")}</span>
                 <input
