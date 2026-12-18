@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { useT, useUi } from "@/components/lang-provider";
 import { PasswordInput } from "@/components/password-input";
 
@@ -34,13 +35,17 @@ export function PhraseForm({
   const [message, setMessage] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Counted as the API counts it: trimmed, spaces folded (ADR-100).
+  const typed = phrase.trim().replace(/\s+/g, " ");
+  const length = Array.from(typed).length;
+  const lengthOk = length >= MIN && length <= MAX;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
     setErrors({});
     setDone(false);
-    const length = Array.from(phrase.trim().replace(/\s+/g, " ")).length;
-    if (length < MIN || length > MAX) {
+    if (!lengthOk) {
       setErrors({
         phrase: t(
           `Écrivez une phrase de ${MIN} à ${MAX} caractères.`,
@@ -112,10 +117,47 @@ export function PhraseForm({
       noValidate
     >
       <div className="flex flex-col gap-2 text-sm">
+        {/*
+          What the phrase is for, shown rather than told: a security e-mail
+          opened by it, filled while typing (ADR-119). The code is a fixed
+          example, never a real one; nothing here leaves the screen.
+        */}
+        <figure
+          aria-label={t(
+            "Aperçu d'un message de sécurité",
+            "Preview of a security message",
+          )}
+          className="flex flex-col gap-1 rounded-xl border border-line bg-background p-3"
+        >
+          <figcaption className="flex items-center gap-1.5 text-xs text-muted">
+            <Icon name="mail" size={14} />
+            {t(
+              "Aperçu · Votre code de connexion CornerGood",
+              "Preview · Your CornerGood sign-in code",
+            )}
+          </figcaption>
+          <p
+            data-testid="phrase-preview"
+            className={
+              typed
+                ? "font-semibold break-words text-accent"
+                : "text-muted italic"
+            }
+          >
+            {typed ||
+              t("Votre phrase apparaîtra ici", "Your phrase will appear here")}
+          </p>
+          <p>
+            {t(
+              "Votre code CornerGood : 482 913",
+              "Your CornerGood code: 482 913",
+            )}
+          </p>
+        </figure>
         <p>
           {t(
-            "Elle ouvrira chaque message de sécurité de CornerGood : code de connexion, alerte, nouvelle connexion. Un message sans elle ne vient pas de nous.",
-            "It will open every security message from CornerGood: sign-in code, alert, new sign-in. A message without it does not come from us.",
+            "Elle ouvrira chaque message de sécurité de CornerGood. Un message sans elle ne vient pas de nous.",
+            "It will open every security message from CornerGood. A message without it does not come from us.",
           )}
         </p>
         <p className="font-medium text-brown">
@@ -162,19 +204,43 @@ export function PhraseForm({
             `${MIN} to ${MAX} characters, easy for you alone to recognise. Not your password.`,
           )}
         </span>
+        {/* Counted while typing, green from MIN to MAX (ADR-119). */}
+        <span
+          data-testid="phrase-length"
+          aria-hidden="true"
+          className={`flex items-center gap-1.5 text-sm ${
+            lengthOk
+              ? "font-medium text-ok"
+              : length > MAX
+                ? "text-danger"
+                : "text-muted"
+          }`}
+        >
+          {lengthOk && <Icon name="checkCircle" size={16} />}
+          {length} / {MAX} {t("caractères", "characters")}
+        </span>
         {error("phrase")}
       </div>
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-password`} className="font-medium">
           {t("Votre mot de passe", "Your password")}
+        </label>
+        <span className="relative block">
+          <Icon
+            name="lock"
+            size={18}
+            className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-accent"
+          />
+          <PasswordInput
+            id={`${id}-password`}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password"
+            className="field pl-11"
+          />
         </span>
-        <PasswordInput
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          autoComplete="current-password"
-        />
         {error("password")}
-      </label>
+      </div>
       {message && (
         <p role="alert" className="notice-error">
           {message}

@@ -37,7 +37,10 @@ export default async function SecretPhrasePage() {
           "One step before the back-office opens, to recognise CornerGood's messages for sure.",
         )}
       </AuthHeading>
-      <PhraseForm setAt={null} first />
+      {/* In a white card, as the sign-in form (ADR-119). */}
+      <div className="card">
+        <PhraseForm setAt={null} first />
+      </div>
       <div className="flex justify-center">
         <SignOutButton />
       </div>
