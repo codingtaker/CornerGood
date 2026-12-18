@@ -3,7 +3,59 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { Icon, type IconName } from "@/components/icon";
 import { useT } from "@/components/lang-provider";
+
+/**
+ * The terms in brief (ADR-120), each point taken from the terms themselves
+ * (sections 1, 3, 4 and 8 of /conditions); the full texts stay the ones
+ * that count.
+ */
+const IN_BRIEF: { icon: IconName; text: [string, string] }[] = [
+  {
+    icon: "gift",
+    text: [
+      "CornerGood est gratuit, pour vous comme pour les visiteurs.",
+      "CornerGood is free, for you as for visitors.",
+    ],
+  },
+  {
+    icon: "store",
+    text: [
+      "Vous ne présentez que des activités vraies, que vous exercez.",
+      "You only present true activities that you carry out.",
+    ],
+  },
+  {
+    icon: "checkCircle",
+    text: [
+      "L'équipe vérifie chaque fiche avant sa mise en ligne.",
+      "The team checks every listing before it goes online.",
+    ],
+  },
+  {
+    icon: "trash",
+    text: [
+      "Vous pouvez supprimer votre compte à tout moment.",
+      "You can delete your account at any time.",
+    ],
+  },
+];
+
+/** The two full texts, as rows easy to tap (ADR-120). */
+const FULL_TEXTS: { href: string; icon: IconName; label: [string, string] }[] =
+  [
+    {
+      href: "/conditions",
+      icon: "file",
+      label: ["Conditions d'utilisation", "Terms of use"],
+    },
+    {
+      href: "/confidentialite",
+      icon: "lock",
+      label: ["Politique de confidentialité", "Privacy policy"],
+    },
+  ];
 
 /**
  * The consent of a professional whose account was created for them, or who
@@ -62,13 +114,56 @@ export function TermsForm() {
       className="card flex flex-col gap-4"
       noValidate
     >
-      <label className="flex items-start gap-3">
+      <section aria-labelledby="terms-in-brief" className="flex flex-col gap-3">
+        <h2 id="terms-in-brief" className="font-semibold text-brown">
+          {t("En bref", "In brief")}
+        </h2>
+        <ul className="flex flex-col gap-2.5">
+          {IN_BRIEF.map((point) => (
+            <li key={point.icon} className="flex items-start gap-2.5">
+              <Icon
+                name={point.icon}
+                size={20}
+                className="mt-0.5 shrink-0 text-accent"
+              />
+              <span>{t(...point.text)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div id="terms-links" className="flex flex-col gap-2">
+        <p className="text-sm text-muted">
+          {t("À lire en entier :", "To read in full:")}
+        </p>
+        {FULL_TEXTS.map((text) => (
+          <Link
+            key={text.href}
+            href={text.href}
+            target="_blank"
+            className="flex min-h-12 items-center gap-3 rounded-xl border border-line px-3 font-medium text-brown hover:border-accent"
+          >
+            <Icon name={text.icon} size={20} className="shrink-0 text-accent" />
+            <span className="flex-1">{t(...text.label)}</span>
+            <Icon name="external" size={18} className="shrink-0 text-muted" />
+            <span className="sr-only">
+              {t("(s'ouvre dans un nouvel onglet)", "(opens in a new tab)")}
+            </span>
+          </Link>
+        ))}
+      </div>
+
+      {/*
+        A large box to tick, tinted once ticked: easy to tap on a phone, and
+        one sees at once that it is done (ADR-120).
+      */}
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-line p-3 has-checked:border-accent has-checked:bg-cream has-focus-visible:outline-2 has-focus-visible:outline-accent">
         <input
           type="checkbox"
           name="acceptTerms"
           required
           aria-describedby="terms-links"
-          className="mt-0.5 h-6 w-6 shrink-0 accent-accent"
+          className="mt-0.5 h-6 w-6 shrink-0 accent-accent focus-visible:outline-none"
         />
         <span>
           {t(
@@ -77,23 +172,6 @@ export function TermsForm() {
           )}
         </span>
       </label>
-      <p id="terms-links" className="pl-9 text-sm">
-        <Link
-          href="/conditions"
-          target="_blank"
-          className="text-accent underline"
-        >
-          {t("Lire les conditions", "Read the terms")}
-        </Link>
-        {" · "}
-        <Link
-          href="/confidentialite"
-          target="_blank"
-          className="text-accent underline"
-        >
-          {t("Lire la politique de confidentialité", "Read the privacy policy")}
-        </Link>
-      </p>
       {message && (
         <p role="alert" className="notice-error">
           {message}
