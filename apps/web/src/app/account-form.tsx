@@ -25,6 +25,15 @@ const LABELS: Record<Exclude<Field, "acceptTerms">, [string, string]> = {
   code: ["Code reçu par SMS", "Code received by SMS"],
 };
 
+/** Icons in the plain fields, as in the phone and password ones (ADR-117). */
+const FIELD_ICONS: Partial<Record<Field, "user" | "mail">> = {
+  fullName: "user",
+  email: "mail",
+};
+
+/** The shortest password the API takes. */
+const MIN_PASSWORD = 8;
+
 /**
  * Sign-up and sign-in form; both post to the API through /api/v1. When a
  * number is blocked after too many failures, the sign-in form offers a code
@@ -40,6 +49,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
     Partial<Record<Field, string>>
   >({});
   const [pending, setPending] = useState(false);
+  const [passwordLength, setPasswordLength] = useState(0);
   /** "offer": blocked, a code may be sent; "code": a code was sent. */
   const [unlock, setUnlock] = useState<"none" | "offer" | "code">("none");
 
@@ -126,20 +136,23 @@ export function AccountForm({ mode, next }: AccountFormProps) {
       noValidate
     >
       {fields.map((field) =>
-        field === "password" && mode === "login" ? (
-          // « Mot de passe oublié ? » beside the label, where one looks when
-          // stuck (ADR-116); a link cannot sit inside a label.
+        field === "password" ? (
+          // Login: « Mot de passe oublié ? » beside the label, where one looks
+          // when stuck (ADR-116); a link cannot sit inside a label. Sign-up:
+          // the 8 characters counted while typing (ADR-117).
           <div key={field} className="flex flex-col gap-1">
             <div className="flex items-baseline justify-between gap-3">
-              <label htmlFor="login-password" className="font-medium">
+              <label htmlFor="account-password" className="font-medium">
                 {t(...LABELS.password)}
               </label>
-              <Link
-                href="/mot-de-passe-oublie"
-                className="text-sm font-semibold text-accent"
-              >
-                {t("Mot de passe oublié ?", "Forgotten password?")}
-              </Link>
+              {mode === "login" && (
+                <Link
+                  href="/mot-de-passe-oublie"
+                  className="text-sm font-semibold text-accent"
+                >
+                  {t("Mot de passe oublié ?", "Forgotten password?")}
+                </Link>
+              )}
             </div>
             <span className="relative block">
               <Icon
@@ -148,11 +161,21 @@ export function AccountForm({ mode, next }: AccountFormProps) {
                 className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-accent"
               />
               <PasswordInput
-                id="login-password"
+                id="account-password"
                 name="password"
-                autoComplete="current-password"
+                autoComplete={
+                  mode === "register" ? "new-password" : "current-password"
+                }
                 required
                 aria-invalid={fieldErrors.password ? true : undefined}
+                aria-describedby={
+                  mode === "register" ? "account-password-length" : undefined
+                }
+                onChange={
+                  mode === "register"
+                    ? (event) => setPasswordLength(event.target.value.length)
+                    : undefined
+                }
                 className="field pl-11"
               />
             </span>
@@ -161,10 +184,30 @@ export function AccountForm({ mode, next }: AccountFormProps) {
                 {fieldErrors.password}
               </span>
             )}
+            {mode === "register" && (
+              <span
+                id="account-password-length"
+                className={`flex items-center gap-1.5 text-sm ${
+                  passwordLength >= MIN_PASSWORD
+                    ? "font-medium text-ok"
+                    : "text-muted"
+                }`}
+              >
+                {passwordLength >= MIN_PASSWORD && (
+                  <Icon name="checkCircle" size={16} />
+                )}
+                {t("8 caractères au moins", "At least 8 characters")}
+                {passwordLength < MIN_PASSWORD && (
+                  <span aria-hidden="true">
+                    ({passwordLength} / {MIN_PASSWORD})
+                  </span>
+                )}
+              </span>
+            )}
           </div>
-        ) : field === "phone" && mode === "login" ? (
+        ) : field === "phone" ? (
           <div key={field} className="flex flex-col gap-1">
-            <label htmlFor="login-phone" className="font-medium">
+            <label htmlFor="account-phone" className="font-medium">
               {t(...LABELS.phone)}
             </label>
             {/*
@@ -181,7 +224,7 @@ export function AccountForm({ mode, next }: AccountFormProps) {
                 <span className="h-5 w-px bg-line" />
               </span>
               <input
-                id="login-phone"
+                id="account-phone"
                 name="phone"
                 type="tel"
                 inputMode="tel"
@@ -199,60 +242,35 @@ export function AccountForm({ mode, next }: AccountFormProps) {
         ) : (
           <label key={field} className="flex flex-col gap-1">
             <span className="font-medium">{t(...LABELS[field])}</span>
-            {field === "password" ? (
-              <PasswordInput
-                name="password"
-                autoComplete={
-                  mode === "register" ? "new-password" : "current-password"
-                }
-                required
-                aria-invalid={fieldErrors.password ? true : undefined}
-              />
-            ) : (
+            <span className="relative block">
+              {FIELD_ICONS[field] && (
+                <Icon
+                  name={FIELD_ICONS[field]}
+                  size={18}
+                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-accent"
+                />
+              )}
               <input
                 name={field}
-                type={
-                  field === "phone"
-                    ? "tel"
-                    : field === "email"
-                      ? "email"
-                      : "text"
-                }
-                inputMode={
-                  field === "phone"
-                    ? "tel"
-                    : field === "code"
-                      ? "numeric"
-                      : undefined
-                }
+                type={field === "email" ? "email" : "text"}
+                inputMode={field === "code" ? "numeric" : undefined}
                 placeholder={
-                  field === "phone"
-                    ? "90 12 34 56"
-                    : field === "code"
-                      ? t("6 chiffres", "6 digits")
-                      : undefined
+                  field === "code" ? t("6 chiffres", "6 digits") : undefined
                 }
                 autoComplete={
                   field === "fullName"
                     ? "name"
-                    : field === "phone"
-                      ? "tel"
-                      : field === "code"
-                        ? "one-time-code"
-                        : "email"
+                    : field === "code"
+                      ? "one-time-code"
+                      : "email"
                 }
                 required={field !== "email"}
                 aria-invalid={fieldErrors[field] ? true : undefined}
-                className="field"
+                className={FIELD_ICONS[field] ? "field pl-11" : "field"}
               />
-            )}
+            </span>
             {fieldErrors[field] && (
               <span className="text-sm text-danger">{fieldErrors[field]}</span>
-            )}
-            {field === "password" && mode === "register" && (
-              <span className="text-sm text-muted">
-                {t("8 caractères au moins.", "At least 8 characters.")}
-              </span>
             )}
           </label>
         ),
