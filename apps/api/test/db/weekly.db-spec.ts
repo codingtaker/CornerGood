@@ -324,4 +324,16 @@ describeWithDatabase('« Cette semaine » (ADR-106)', () => {
       'Ajoutez au moins une fiche, une actualité ou une introduction.',
     );
   });
+
+  it('keeps the ten newest newcomers of a busy week (ADR-107)', async () => {
+    // Eleven more on the last day: « atelier-nouveau », two days old, is
+    // the oldest of twelve and gives way.
+    for (let n = 1; n <= 11; n++) {
+      await listing(`venu-${String(n).padStart(2, '0')}`, 1);
+    }
+    const slugs = (await publicPage()).newcomers.map((card) => card.slug);
+    expect(slugs).toHaveLength(10);
+    expect(slugs.every((slug) => slug.startsWith('venu-'))).toBe(true);
+    expect(slugs).not.toContain('atelier-nouveau');
+  });
 });

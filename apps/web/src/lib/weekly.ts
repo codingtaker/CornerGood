@@ -102,3 +102,91 @@ export function whatsappShare(url: string, lang: "fr" | "en" = "fr"): string {
       : `Cette semaine sur CornerGood : ${url}?src=partage`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
+
+/** The most cards the home carousel shows. */
+export const MAX_SLIDES = 5;
+
+/** One card of the carousel « Cette semaine » at the top of the home page. */
+export interface WeeklySlide {
+  key: string;
+  kind: "news" | "discoveries" | "newcomers" | "intro";
+  href: string;
+  /** The small label on the picture: the section, « À découvrir »… */
+  badge: string;
+  title: string;
+  /** The line under the title: the source, the names, the dates. */
+  meta: string | null;
+  image: string | null;
+}
+
+/**
+ * The cards of the home carousel (ADR-107): one per news item, each with its
+ * own photo, then one for the listings to discover and one for the
+ * newcomers; five at most, the news giving way to the other two.
+ */
+export function weeklySlides(
+  page: WeeklyPage | null,
+  lang: "fr" | "en" = "fr",
+): WeeklySlide[] {
+  if (!page) return [];
+  const en = lang === "en";
+  const others: WeeklySlide[] = [];
+  const discoveries = page.edition?.discoveries ?? [];
+  if (discoveries.length > 0) {
+    const n = discoveries.length;
+    others.push({
+      key: "discoveries",
+      kind: "discoveries",
+      href: "/cette-semaine#a-decouvrir",
+      badge: en ? "To discover" : "À découvrir",
+      title: en
+        ? `${n} place${n > 1 ? "s" : ""} chosen for you`
+        : `${n} activité${n > 1 ? "s" : ""} choisie${n > 1 ? "s" : ""} pour vous`,
+      meta: discoveries.map((card) => card.name).join(" · "),
+      image:
+        discoveries.find((card) => card.coverPhotoUrl)?.coverPhotoUrl ?? null,
+    });
+  }
+  if (page.newcomers.length > 0) {
+    const n = page.newcomers.length;
+    others.push({
+      key: "newcomers",
+      kind: "newcomers",
+      href: "/cette-semaine#nouveaux-venus",
+      badge: en ? "New" : "Nouveau",
+      title: en
+        ? `${n} newcomer${n > 1 ? "s" : ""} on CornerGood`
+        : `${n} nouveau${n > 1 ? "x" : ""} venu${n > 1 ? "s" : ""} sur CornerGood`,
+      meta: page.newcomers.map((card) => card.name).join(" · "),
+      image:
+        page.newcomers.find((card) => card.coverPhotoUrl)?.coverPhotoUrl ??
+        null,
+    });
+  }
+  const news: WeeklySlide[] = (page.edition?.news ?? [])
+    .slice(0, MAX_SLIDES - others.length)
+    .map((item, index) => ({
+      key: `news-${index + 1}`,
+      kind: "news",
+      href: newsHref(index + 1),
+      badge: item.section ?? (en ? "News" : "Actualité"),
+      title: item.title,
+      meta: item.sourceLabel,
+      image: item.photoId ? newsPhotoUrl(item.photoId) : null,
+    }));
+  const slides = [...news, ...others];
+  // A week with only its introduction still has its card.
+  const intro = page.edition?.intro;
+  if (slides.length === 0 && intro) {
+    slides.push({
+      key: "intro",
+      kind: "intro",
+      href: "/cette-semaine",
+      badge: en ? "This week" : "Cette semaine",
+      title: intro,
+      meta: weekLabel(page.week, lang),
+      image: null,
+    });
+  }
+  return slides;
+}

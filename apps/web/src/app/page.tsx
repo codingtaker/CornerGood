@@ -7,14 +7,14 @@ import { LegalLinks } from "@/components/legal-page";
 import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
 import { loadDiscover } from "@/lib/discover";
+import { weeklySlides } from "@/lib/weekly";
 import { loadWeekly } from "@/lib/weekly-server";
-import { loadCategories, loadCommunes } from "@/lib/reference-data";
+import { loadCategories } from "@/lib/reference-data";
 import { getUi } from "@/lib/lang";
-import { AroundMe } from "./around-me";
 import { DiscoverStrip } from "./discover-strip";
 import { Onboarding } from "./onboarding";
 import { VisualSearch } from "./visual-search";
-import { WeeklyBlock } from "./weekly-block";
+import { WeeklyCarousel } from "./weekly-carousel";
 
 /**
  * The home page is the search (ADR-014), kept to what a visitor needs first:
@@ -28,9 +28,8 @@ export default async function HomePage() {
   // still read again at most every hour (reference-data.ts).
   await connection();
   const ui = await getUi();
-  const [categories, communes, discover, weekly] = await Promise.all([
+  const [categories, discover, weekly] = await Promise.all([
     loadCategories(),
-    loadCommunes(),
     loadDiscover(),
     loadWeekly(),
   ]);
@@ -70,23 +69,13 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <WeeklyBlock page={weekly} lang={ui.lang} />
+        <WeeklyCarousel
+          page={weekly}
+          slides={weeklySlides(weekly, ui.lang)}
+          lang={ui.lang}
+        />
 
-        <div className="flex flex-col gap-2">
-          <VisualSearch categories={categories} />
-          <AroundMe
-            communes={communes}
-            aside={
-              <Link
-                href="/recherche?vue=carte"
-                className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-medium text-brown shadow-soft"
-              >
-                <Icon name="map" size={20} className="shrink-0 text-accent" />
-                {ui.nav.map}
-              </Link>
-            }
-          />
-        </div>
+        <VisualSearch categories={categories} />
 
         <CategoryTabs
           groups={[
