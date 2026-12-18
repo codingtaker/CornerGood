@@ -31,6 +31,8 @@ export interface OwnCategory {
 export interface OwnListingSummary {
   id: string;
   name: string;
+  /** Its public address, for « Voir » (ADR-113). */
+  slug: string;
   status: string;
   category: OwnCategory;
   /** The icon beside its name: null (its category's), "photo", "art:<key>". */
@@ -408,4 +410,48 @@ export interface ListedService {
   id: string;
   name: string;
   details: string | null;
+}
+
+/**
+ * The three counters of the pro space's header (ADR-113): all listings,
+ * those online, those the team is checking.
+ */
+export function proCounts(listings: { status: string }[]): {
+  total: number;
+  online: number;
+  checking: number;
+} {
+  return {
+    total: listings.length,
+    online: listings.filter((l) => l.status === "PUBLISHED").length,
+    checking: listings.filter((l) => l.status === "PENDING").length,
+  };
+}
+
+/**
+ * What a professional should do next with a listing, in one sentence
+ * (ADR-113); null when nothing is asked of them.
+ */
+export function statusHint(status: string, lang: "fr" | "en"): string | null {
+  const en = lang === "en";
+  switch (status) {
+    case "DRAFT":
+      return en
+        ? "Not sent yet: finish it and send it for checking."
+        : "Pas encore envoyée : terminez-la et envoyez-la à vérifier.";
+    case "PENDING":
+      return en
+        ? "The team is checking your listing, usually within 48 hours."
+        : "L'équipe vérifie votre fiche, en général sous 48 h.";
+    case "REJECTED":
+      return en
+        ? "To correct: open it to see why, then send it again."
+        : "À corriger : ouvrez-la pour voir pourquoi, puis renvoyez-la.";
+    case "SUSPENDED":
+      return en
+        ? "Hidden from visitors: contact the team."
+        : "Cachée aux visiteurs : contactez l'équipe.";
+    default:
+      return null;
+  }
 }

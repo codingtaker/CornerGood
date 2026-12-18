@@ -80,6 +80,8 @@ const iconImage = (column: 'id' | 'status' | 'rejection_reason') =>
 export interface ListingSummary {
   id: string;
   name: string;
+  /** Its public address, for « Voir » in the pro space (ADR-113). */
+  slug: string;
   status: PublicationStatus;
   category: OwnCategory;
   /** The icon beside its name: NULL (its category's), 'photo', 'art:<key>'. */
@@ -114,8 +116,6 @@ function ownIconImage(row: {
 }
 
 export interface OwnListing extends ListingSummary {
-  /** The public address once published: /fiches/{slug}. */
-  slug: string;
   entityType: EntityType;
   description: string | null;
   phone: string | null;
@@ -328,6 +328,7 @@ export class ListingsService {
       .select([
         'establishments.id',
         'establishments.name',
+        'establishments.slug',
         'establishments.publication_status',
         'establishments.avatar',
         'establishments.owner_id',
@@ -348,6 +349,7 @@ export class ListingsService {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
+      slug: row.slug,
       status: row.publication_status,
       category: {
         id: row.category_id,

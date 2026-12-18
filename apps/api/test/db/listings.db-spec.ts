@@ -371,6 +371,8 @@ describeWithDatabase('listing form (S3), submission (S4)', () => {
         (own.body as { listings: Record<string, unknown>[] }).listings[0],
       ).toMatchObject({
         id: listing.id,
+        // Its public address, for « Voir » in the pro space (ADR-113).
+        slug: listing.slug,
         // With what draws its icon: a first-level category has no parent.
         category: { slug: 'reparation', parentSlug: null },
       });
