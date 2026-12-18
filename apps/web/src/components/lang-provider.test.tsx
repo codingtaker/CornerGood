@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SearchResult } from "@/lib/search";
 import { BottomNav } from "./bottom-nav";
 import { LangProvider } from "./lang-provider";
@@ -11,6 +11,16 @@ vi.mock("next/navigation", () => ({
 }));
 
 afterEach(cleanup);
+
+// A Thursday: from Friday to Sunday « Accueil » carries a dot (ADR-106),
+// which would change these screens with the day the tests run.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-17T12:00:00Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const result: SearchResult = {
   slug: "atelier-kossi",
