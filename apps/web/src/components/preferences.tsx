@@ -33,7 +33,7 @@ export function chooseLanguage(lang: Lang): void {
 }
 
 /**
- * "Réglages": a button that opens a panel with the language (Français,
+ * "Réglages": a round icon button, beside the bell (ADR-109), that opens a panel with the language (Français,
  * English) and the theme (light, dark, or the phone's), each a large
  * button with its icon and its word. A choice applies at once.
  */
@@ -64,10 +64,11 @@ export function Preferences() {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium text-brown"
+        title={ui.prefs.button}
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-brown shadow-soft"
       >
-        <Icon name="sliders" size={18} />
-        {ui.prefs.button}
+        <Icon name="sliders" size={20} />
+        <span className="sr-only">{ui.prefs.button}</span>
       </button>
       {open && (
         <div

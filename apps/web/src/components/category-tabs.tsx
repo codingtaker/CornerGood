@@ -12,8 +12,9 @@ import { categoryName } from "@/lib/ui-text";
 /**
  * The home page's categories in one place: two tabs filling the row (the
  * activities, the neighbourhood's places) with "Tout voir" on their right,
- * then a row of small picture tiles that scrolls sideways. A tap shows that
- * category and its subcategories (ADR-065).
+ * then one row of round pictures that scrolls sideways; « Tout voir » leads
+ * to all of them (ADR-109). A tap shows that category and its subcategories
+ * (ADR-065).
  */
 export function CategoryTabs({
   groups,
@@ -69,7 +70,7 @@ export function CategoryTabs({
         id={`${id}-panel`}
         role="tabpanel"
         aria-labelledby={`${id}-tab-${shown.indexOf(current)}`}
-        className="-mx-4 flex snap-x gap-2 no-scrollbar overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+        className="-mx-4 flex snap-x gap-1 no-scrollbar overflow-x-auto scroll-px-4 px-4 pb-1 sm:mx-0 sm:px-0"
       >
         {current.categories.map((category) => (
           <li key={category.slug} className="w-20 shrink-0 snap-start">
@@ -77,10 +78,10 @@ export function CategoryTabs({
               href={searchHref({ category: category.slug })}
               className="flex h-full flex-col items-center gap-1.5 rounded-xl p-1 text-center focus-visible:ring-2 focus-visible:ring-accent active:bg-brand/10"
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-cream">
-                <CategoryArt slug={category.slug} size={44} />
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cream">
+                <CategoryArt slug={category.slug} size={40} />
               </span>
-              <span className="text-xs leading-snug text-foreground">
+              <span className="line-clamp-2 text-xs leading-tight text-foreground [hyphens:auto]">
                 {categoryName(ui, category)}
               </span>
             </Link>
