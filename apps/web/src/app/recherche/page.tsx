@@ -53,7 +53,17 @@ export default async function SearchPage({
 
   return (
     <>
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-4 pb-6">
+      {/*
+        The map fills what is left down to the bottom bar, without scrolling
+        (ADR-114); -mb-24 takes back the room kept under the page for the bar.
+      */}
+      <main
+        className={`mx-auto flex max-w-md flex-col gap-4 px-4 pt-4 ${
+          criteria.view === "map"
+            ? "-mb-24 h-[calc(100dvh-4.5rem)] pb-0"
+            : "min-h-dvh pb-6"
+        }`}
+      >
         <PageHeader
           title={hasCriterion(criteria) ? ui.explore.results : ui.explore.title}
           backLabel={ui.listing.back}

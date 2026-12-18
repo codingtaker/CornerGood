@@ -8,6 +8,7 @@
 const ICONS = {
   search: `<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>`,
   pin: `<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>`,
+  info: `<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/>`,
   locate: `<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>`,
   phone: `<path d="M5 4h3.5l1.8 4.5-2.3 1.4a12 12 0 0 0 6.1 6.1l1.4-2.3 4.5 1.8V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>`,
   whatsapp: `<path d="M4 20l1.3-4A8.5 8.5 0 1 1 8.3 19Z"/><path d="M9.5 9c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 1c-1-.5-1.6-1.1-2-2l1-1-1-2Z" fill="currentColor" stroke-width="1"/>`,

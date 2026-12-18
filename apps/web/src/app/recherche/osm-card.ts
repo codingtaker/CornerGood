@@ -21,7 +21,8 @@ export function osmCard(
   away: string | null = null,
 ): HTMLElement {
   const box = document.createElement("div");
-  box.className = "flex flex-col items-center gap-1 text-center";
+  // Left-aligned, in the card at the bottom of the map (ADR-114).
+  box.className = "flex flex-col items-start gap-1 pr-8 text-left";
   const name = document.createElement("strong");
   name.className = "text-base leading-snug font-semibold text-brown";
   name.textContent = place.name;
