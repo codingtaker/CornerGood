@@ -89,3 +89,41 @@ describe("the secret phrase of the team (ADR-100)", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 });
+
+describe("the phrase form, redesigned (ADR-119)", () => {
+  const type = (value: string) =>
+    fireEvent.change(screen.getByLabelText(/phrase secrète/), {
+      target: { value },
+    });
+
+  it("previews the security e-mail opened by the phrase while it is typed", () => {
+    render(<PhraseForm setAt={null} first />);
+    const preview = () => screen.getByTestId("phrase-preview");
+    expect(preview().textContent).toBe("Votre phrase apparaîtra ici");
+    type("  Bonjour,   gardien du marché ");
+    // Shown as the API keeps it: trimmed, spaces folded.
+    expect(preview().textContent).toBe("Bonjour, gardien du marché");
+    expect(screen.getByText("Votre code CornerGood : 482 913")).toBeTruthy();
+  });
+
+  it("counts the characters, green from 8 to 60", () => {
+    render(<PhraseForm setAt={null} first />);
+    const count = () => screen.getByTestId("phrase-length");
+    type("Bonjour");
+    expect(count().textContent).toContain("7 / 60");
+    expect(count().className).not.toContain("text-ok");
+    type("Bonjour, gardien du marché");
+    expect(count().textContent).toContain("26 / 60");
+    expect(count().className).toContain("text-ok");
+    type("x".repeat(61));
+    expect(count().className).toContain("text-danger");
+  });
+
+  it("puts a lock in the password field", () => {
+    render(<PhraseForm setAt={null} first />);
+    const password = screen.getByLabelText("Votre mot de passe");
+    // Beside the field, not the eye inside its button.
+    const box = password.parentElement!.parentElement!;
+    expect(box.querySelector(":scope > svg")).not.toBeNull();
+  });
+});
