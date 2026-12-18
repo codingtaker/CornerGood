@@ -34,7 +34,7 @@ import {
 /*
  * The API of the browser tests (apps/web/e2e, ADR-081). Started by Playwright,
  * it first empties cornergood_test, migrates and seeds it, adds the test
- * accounts of apps/web/e2e/accounts.json and two published listings, then
+ * accounts of apps/web/e2e/accounts.json and three published listings, then
  * serves on its own port with the least-privilege role. With
  * E2E_SYNTHETIC_LISTINGS=<n>, n fictitious listings are added too, for the
  * page measurements (ADR-085), 6 in 10 with a made-up cover photo. The
@@ -172,6 +172,14 @@ async function prepare(testUrl: string): Promise<Photos> {
         slug: 'garage-navigateur-mensah',
         description: 'Mécanique et vidange, motos et voitures.',
         phone: '+22890000198',
+      },
+      // Left as it is by every journey: the neighbour of Kodjo in « Près
+      // d'ici » (journey 14), once journey 10 has moved Mensah to Golfe 2.
+      {
+        name: 'Couture Navigateur Ama',
+        slug: 'couture-navigateur-ama',
+        description: 'Retouches et tenues sur mesure, pagne et wax.',
+        phone: '+22890000197',
       },
     ];
     for (const listing of published) {

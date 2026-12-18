@@ -36,11 +36,11 @@ test("un visiteur arrive par l'autocollant d'une boutique", async ({
     name: "Atelier Navigateur Kodjo",
   });
 
-  const nearby = page.getByRole("region", {
-    name: "Découvrez d'autres acteurs près d'ici",
-  });
+  // « Près d'ici »: the small cards of « À découvrir » (ADR-111). Couture
+  // Navigateur Ama stays in Golfe 1; Mensah is moved by journey 10.
+  const nearby = page.getByRole("region", { name: "Près d'ici", exact: true });
   await expect(
-    nearby.getByRole("link", { name: /Garage Navigateur Mensah/ }),
+    nearby.getByRole("link", { name: /Couture Navigateur Ama/ }),
   ).toBeVisible();
   await expect(
     nearby.getByRole("link", { name: /Atelier Navigateur Kodjo/ }),
