@@ -34,18 +34,42 @@ describe("TermsForm (ADR-089)", () => {
       screen.getByRole("button", { name: "Accepter et continuer" }),
     );
 
-  it("links to the conditions and the privacy policy", () => {
+  it("links to the full conditions and privacy policy, as rows opening aside (ADR-120)", () => {
     render(<TermsForm />);
+    const terms = screen.getByRole("link", {
+      name: /^Conditions d'utilisation/,
+    });
+    const privacy = screen.getByRole("link", {
+      name: /^Politique de confidentialité/,
+    });
+    expect(terms.getAttribute("href")).toBe("/conditions");
+    expect(privacy.getAttribute("href")).toBe("/confidentialite");
+    for (const link of [terms, privacy]) {
+      expect(link.getAttribute("target")).toBe("_blank");
+      // Said aloud, not only drawn.
+      expect(link.textContent).toContain("(s'ouvre dans un nouvel onglet)");
+      expect(link.className).toContain("min-h-12");
+    }
+  });
+
+  it("sums the terms up in four points before the box (ADR-120)", () => {
+    render(<TermsForm />);
+    const brief = screen.getByRole("region", { name: "En bref" });
+    const points = brief.querySelectorAll("li");
+    expect(points).toHaveLength(4);
+    expect(brief.textContent).toContain("gratuit");
+    expect(brief.textContent).toContain("L'équipe vérifie chaque fiche");
+    expect(brief.textContent).toContain("supprimer votre compte");
     expect(
-      screen
-        .getByRole("link", { name: "Lire les conditions" })
-        .getAttribute("href"),
-    ).toBe("/conditions");
-    expect(
-      screen
-        .getByRole("link", { name: "Lire la politique de confidentialité" })
-        .getAttribute("href"),
-    ).toBe("/confidentialite");
+      brief.compareDocumentPosition(box()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("puts the box in a large zone tinted once ticked (ADR-120)", () => {
+    render(<TermsForm />);
+    const zone = box().closest("label")!;
+    expect(zone.className).toContain("border-2");
+    expect(zone.className).toContain("has-checked:bg-cream");
   });
 
   it("sends an explicit true once ticked, then opens the professional space", async () => {
