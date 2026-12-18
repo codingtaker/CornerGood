@@ -6,10 +6,10 @@ import { searchHref } from "@/lib/search";
 import { categoryName, fr, type UiText } from "@/lib/ui-text";
 
 /**
- * First-level categories as small picture tiles in a white card: the
- * drawing says what it is before the name is read. "row" scrolls sideways
- * (home page), "grid" shows them all (Explorer). A tap shows that category
- * and its subcategories (ADR-065).
+ * First-level categories as round pictures, like the home page (ADR-110):
+ * the drawing says what it is before the name is read. "row" scrolls
+ * sideways, "grid" shows them all, four a row, without a white card
+ * (Explorer). A tap shows that category and its subcategories (ADR-065).
  */
 export function CategoryGrid({
   title,
@@ -27,7 +27,7 @@ export function CategoryGrid({
 }) {
   if (categories.length === 0) return null;
   return (
-    <section className="card flex flex-col gap-3" aria-label={title}>
+    <section className="flex flex-col gap-3" aria-label={title}>
       <SectionTitle
         title={title}
         moreHref={moreHref}
@@ -37,7 +37,7 @@ export function CategoryGrid({
         className={
           layout === "row"
             ? "-mx-1 flex snap-x gap-3 no-scrollbar overflow-x-auto px-1 pb-1"
-            : "grid grid-cols-3 gap-3"
+            : "grid grid-cols-4 gap-x-1 gap-y-3"
         }
       >
         {categories.map((category) => (
@@ -49,10 +49,10 @@ export function CategoryGrid({
               href={searchHref({ category: category.slug })}
               className="flex h-full flex-col items-center gap-1.5 rounded-xl p-1 text-center focus-visible:ring-2 focus-visible:ring-accent active:bg-brand/10"
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cream">
-                <CategoryArt slug={category.slug} size={44} />
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cream">
+                <CategoryArt slug={category.slug} size={40} />
               </span>
-              <span className="text-xs leading-snug text-foreground">
+              <span className="text-xs leading-tight text-foreground [hyphens:auto]">
                 {categoryName(t, category)}
               </span>
             </Link>

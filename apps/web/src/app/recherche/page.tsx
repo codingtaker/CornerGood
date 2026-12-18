@@ -5,7 +5,7 @@ import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { firstLevel } from "@/lib/categories";
 import { getUi } from "@/lib/lang";
-import type { UiText } from "@/lib/ui-text";
+import { categoryName, type UiText } from "@/lib/ui-text";
 import { loadCategories, loadCommunes } from "@/lib/reference-data";
 import {
   hasCriterion,
@@ -16,7 +16,6 @@ import {
 } from "@/lib/search";
 import { SearchForm } from "../search-form";
 import { ResultsMapLoader } from "./results-map-loader";
-import { SearchFilters } from "./search-filters";
 import { SearchResults } from "./search-results";
 
 export const metadata: Metadata = {
@@ -42,6 +41,15 @@ export default async function SearchPage({
     loadCategories(),
     loadCommunes(),
   ]);
+  // What is looked for, in words, after the number of results (ADR-110).
+  const chosen = categories.find((c) => c.slug === criteria.category);
+  const subject = [
+    criteria.q ? `« ${criteria.q} »` : "",
+    chosen ? categoryName(ui, chosen) : "",
+    communes.find((c) => c.slug === criteria.commune)?.name ?? "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <>
@@ -53,19 +61,22 @@ export default async function SearchPage({
         />
         <h1 className="sr-only">{ui.explore.results}</h1>
         {/* key: a new search starts from its own address, not the last form. */}
-        <div className="flex flex-col gap-2">
-          <SearchForm
-            key={`form-${query}`}
-            categories={categories}
-            communes={communes}
-            initial={criteria}
-          />
-          <SearchFilters criteria={criteria} />
-        </div>
+        <SearchForm
+          key={`form-${query}`}
+          categories={categories}
+          communes={communes}
+          initial={criteria}
+          filters
+        />
         {criteria.view === "map" ? (
           <ResultsMapLoader key={query} criteria={criteria} />
         ) : hasCriterion(criteria) ? (
-          <SearchResults key={query} criteria={criteria} query={query} />
+          <SearchResults
+            key={query}
+            criteria={criteria}
+            query={query}
+            subject={subject}
+          />
         ) : (
           // Explorer without a search yet: the activities, as on the home page.
           <>
