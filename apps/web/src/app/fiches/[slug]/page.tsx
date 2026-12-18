@@ -31,6 +31,7 @@ import {
   OpenNow,
   ReadMore,
   ServicesHighlights,
+  TodayHours,
   type ListingAction,
   ContactLink,
 } from "./listing-actions";
@@ -183,58 +184,77 @@ export default async function PublicListingPage({
         }}
       />
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pt-4 pb-6">
-        <PageHeader
-          title=""
-          backHref="/recherche"
-          backLabel={ui.listing.back}
-        />
-
-        {cover ? (
-          // Approved photos only, the cover first.
-          <PhotoGallery
-            name={listing.name}
-            photos={listing.photos.map((p) => ({ id: p.id, src: photo(p.id) }))}
-          />
-        ) : (
-          // No photo: the drawing of its category, light on a slow network.
-          <div className="flex aspect-[5/2] w-full items-center justify-center rounded-2xl border border-line bg-cream">
-            <CategoryArt
-              slug={listing.category.slug}
-              parentSlug={parentSlug}
-              size={80}
+        {/* The photo edge to edge, the way back on it (ADR-111). */}
+        <div className="relative -mx-4 -mt-4">
+          <div className="absolute inset-x-4 top-4 z-20">
+            <PageHeader
+              title=""
+              backHref="/recherche"
+              backLabel={ui.listing.back}
             />
           </div>
-        )}
-
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-3">
-            <ListingIcon
-              avatar={listing.avatar}
-              category={{ slug: listing.category.slug, parentSlug }}
-              photoUrl={cover ? photo(cover.id) : null}
-              imageUrl={listing.iconImageId ? photo(listing.iconImageId) : null}
-              size={44}
+          {cover ? (
+            // Approved photos only, the cover first.
+            <PhotoGallery
+              hero
+              name={listing.name}
+              photos={listing.photos.map((p) => ({
+                id: p.id,
+                src: photo(p.id),
+              }))}
             />
-            <h1 className="min-w-0 flex-1 text-xl leading-snug font-semibold">
-              {listing.name}
-            </h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted">
-            <span className="flex items-center gap-1.5">
+          ) : (
+            // No photo: the drawing of its category, light on a slow network.
+            <div className="flex aspect-[16/9] w-full items-center justify-center bg-gradient-to-br from-cream to-brand/25 pb-8">
               <CategoryArt
                 slug={listing.category.slug}
                 parentSlug={parentSlug}
-                size={20}
+                size={96}
               />
-              {categoryName(ui, listing.category)}
-              {listing.entityType === "COMMUNITY" &&
-                ` · ${ui.listing.community}`}
-            </span>
+            </div>
+          )}
+        </div>
+
+        {/* Who, what, where, open: a card over the foot of the photo. */}
+        <div className="card relative z-10 -mt-16 flex flex-col gap-2">
+          <div className="flex items-center gap-3">
+            {listing.iconImageId && (
+              <ListingIcon
+                avatar={listing.avatar}
+                category={{ slug: listing.category.slug, parentSlug }}
+                photoUrl={null}
+                imageUrl={photo(listing.iconImageId)}
+                size={44}
+              />
+            )}
+            <h1 className="min-w-0 flex-1 text-xl leading-snug font-semibold text-brown">
+              {listing.name}
+              {listing.verificationStatus === "VERIFIED" && (
+                <span
+                  title={ui.card.verified}
+                  className="ml-1.5 inline-block align-[-2px] text-ok"
+                >
+                  <Icon name="checkCircle" size={20} />
+                  <span className="sr-only">{ui.card.verified}</span>
+                </span>
+              )}
+            </h1>
+          </div>
+          <p className="text-sm text-muted">
+            {[
+              categoryName(ui, listing.category),
+              listing.entityType === "COMMUNITY" ? ui.listing.community : "",
+              location?.commune.name ?? "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
             <OpenNow hours={listing.openingHours} />
           </div>
           {listing.verificationStatus === "VERIFIED" && (
-            <p className="flex items-center gap-1 text-sm font-medium text-ok">
-              <Icon name="check" size={16} />
+            <p className="flex items-center gap-1 text-xs font-medium text-ok">
+              <Icon name="check" size={14} />
               {listing.verifiedAt
                 ? ui.listing.verifiedOn(
                     new Date(listing.verifiedAt).toLocaleDateString(
@@ -257,98 +277,128 @@ export default async function PublicListingPage({
         {listing.description && <ReadMore text={listing.description} />}
 
         {(location ||
+          listing.openingHours ||
           listing.phone ||
           listing.whatsapp ||
           listing.email ||
           links.length > 0) && (
-          <ul className="card flex flex-col divide-y divide-line py-1 text-sm">
-            {location && (
-              // Without a map (a mobile activity), "Où ?" leads here.
-              <li
-                id={location.position ? undefined : "ou"}
-                className="flex scroll-mt-4 items-start gap-3 py-2.5"
-              >
-                <Icon
-                  name="pin"
-                  size={18}
-                  className="mt-0.5 shrink-0 text-accent"
-                />
-                <span className="flex flex-col">
-                  <span className="font-medium text-brown">
-                    {location.type === "MOBILE"
-                      ? location.servedCommunes.map((c) => c.name).join(", ")
-                      : location.commune.name}
-                  </span>
-                  <span className="text-muted">
-                    {location.type === "FIXED" &&
-                      (location.addressHint || ui.listing.area)}
-                    {location.type === "HOME_BASED" && ui.listing.homeBased}
-                    {location.type === "MOBILE" && ui.listing.mobile}
-                  </span>
-                </span>
-              </li>
-            )}
-            {listing.phone && (
-              <li className="flex items-center gap-3 py-2.5">
-                <Icon name="phone" size={18} className="shrink-0 text-accent" />
-                {displayPhone(listing.phone)}
-              </li>
-            )}
-            {listing.whatsapp && (
-              <li className="flex items-center gap-3 py-2.5">
-                <Icon
-                  name="whatsapp"
-                  size={18}
-                  className="shrink-0 text-accent"
-                />
-                {displayPhone(listing.whatsapp)}
-              </li>
-            )}
-            {listing.email && (
-              <li className="flex items-center gap-3 py-2.5">
-                <Icon name="mail" size={18} className="shrink-0 text-accent" />
-                <a
-                  href={`mailto:${listing.email}`}
-                  className="truncate text-accent underline"
+          <section className="flex flex-col gap-3" aria-labelledby="infos">
+            <h2 id="infos" className="text-base font-semibold">
+              {ui.listing.practical}
+            </h2>
+            <ul className="card flex flex-col divide-y divide-line py-1 text-sm">
+              {location && (
+                // Without a map (a mobile activity), "Où ?" leads here.
+                <li
+                  id={location.position ? undefined : "ou"}
+                  className="flex scroll-mt-4 items-start gap-3 py-2.5"
                 >
-                  {listing.email}
-                </a>
-              </li>
-            )}
-            {links.map(({ kind, url }) => (
-              <li key={kind} className="flex items-center gap-3 py-2.5">
-                <Icon
-                  name={LINK_FIELDS[kind].icon}
-                  size={18}
-                  className="shrink-0 text-accent"
-                />
-                {/* Written by the professional, checked by the API and a moderator. */}
-                <ContactLink
-                  listing={listing.slug}
-                  channel={kind === "website" ? "WEBSITE" : undefined}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow ugc"
-                  className="flex min-w-0 flex-1 items-center gap-2"
-                  aria-label={ui.listing.openLink(
-                    kind === "website"
-                      ? ui.listing.website
-                      : LINK_FIELDS[kind].label,
-                    shortLink(kind, url),
-                  )}
-                >
-                  <span className="shrink-0 text-muted">
-                    {kind === "website"
-                      ? ui.listing.website
-                      : LINK_FIELDS[kind].label}
+                  <Icon
+                    name="pin"
+                    size={18}
+                    className="mt-0.5 shrink-0 text-accent"
+                  />
+                  <span className="flex flex-col">
+                    <span className="font-medium text-brown">
+                      {location.type === "MOBILE"
+                        ? location.servedCommunes.map((c) => c.name).join(", ")
+                        : location.commune.name}
+                    </span>
+                    <span className="text-muted">
+                      {location.type === "FIXED" &&
+                        (location.addressHint || ui.listing.area)}
+                      {location.type === "HOME_BASED" && ui.listing.homeBased}
+                      {location.type === "MOBILE" && ui.listing.mobile}
+                    </span>
                   </span>
-                  <span className="truncate text-accent underline">
-                    {shortLink(kind, url)}
+                </li>
+              )}
+              {listing.openingHours && (
+                // Today here, the whole week further down (ADR-111).
+                <li className="flex items-center gap-3 py-2.5">
+                  <Icon
+                    name="clock"
+                    size={18}
+                    className="shrink-0 text-accent"
+                  />
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
+                    <TodayHours hours={listing.openingHours} />
+                    <a href="#horaires" className="font-medium text-accent">
+                      {ui.listing.wholeWeek}
+                    </a>
                   </span>
-                </ContactLink>
-              </li>
-            ))}
-          </ul>
+                </li>
+              )}
+              {listing.phone && (
+                <li className="flex items-center gap-3 py-2.5">
+                  <Icon
+                    name="phone"
+                    size={18}
+                    className="shrink-0 text-accent"
+                  />
+                  {displayPhone(listing.phone)}
+                </li>
+              )}
+              {listing.whatsapp && (
+                <li className="flex items-center gap-3 py-2.5">
+                  <Icon
+                    name="whatsapp"
+                    size={18}
+                    className="shrink-0 text-accent"
+                  />
+                  {displayPhone(listing.whatsapp)}
+                </li>
+              )}
+              {listing.email && (
+                <li className="flex items-center gap-3 py-2.5">
+                  <Icon
+                    name="mail"
+                    size={18}
+                    className="shrink-0 text-accent"
+                  />
+                  <a
+                    href={`mailto:${listing.email}`}
+                    className="truncate text-accent underline"
+                  >
+                    {listing.email}
+                  </a>
+                </li>
+              )}
+              {links.map(({ kind, url }) => (
+                <li key={kind} className="flex items-center gap-3 py-2.5">
+                  <Icon
+                    name={LINK_FIELDS[kind].icon}
+                    size={18}
+                    className="shrink-0 text-accent"
+                  />
+                  {/* Written by the professional, checked by the API and a moderator. */}
+                  <ContactLink
+                    listing={listing.slug}
+                    channel={kind === "website" ? "WEBSITE" : undefined}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow ugc"
+                    className="flex min-w-0 flex-1 items-center gap-2"
+                    aria-label={ui.listing.openLink(
+                      kind === "website"
+                        ? ui.listing.website
+                        : LINK_FIELDS[kind].label,
+                      shortLink(kind, url),
+                    )}
+                  >
+                    <span className="shrink-0 text-muted">
+                      {kind === "website"
+                        ? ui.listing.website
+                        : LINK_FIELDS[kind].label}
+                    </span>
+                    <span className="truncate text-accent underline">
+                      {shortLink(kind, url)}
+                    </span>
+                  </ContactLink>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {location?.position && (
@@ -393,14 +443,7 @@ export default async function PublicListingPage({
             formatDate(listing.updatedAt, ui.lang === "en" ? "en-GB" : "fr-FR"),
           )}
         </p>
-        <NearbyActors
-          results={nearby}
-          title={
-            ui.lang === "en"
-              ? "Discover other actors nearby"
-              : "Découvrez d'autres acteurs près d'ici"
-          }
-        />
+        <NearbyActors results={nearby} title={ui.listing.nearbyTitle} />
         {/* Reached from a shop's poster (ADR-091), or a shared link. */}
         <InstallCard />
         <ReportForm slug={listing.slug} />

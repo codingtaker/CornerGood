@@ -15,6 +15,7 @@ import {
   SERVICES_SHOWN,
   ServicesHighlights,
   sharedLinkUrl,
+  TodayHours,
 } from "./listing-actions";
 
 describe("read more", () => {
@@ -210,5 +211,63 @@ describe("the shared link (ADR-105)", () => {
     expect(
       sharedLinkUrl("https://cornergoodtg.com/fiches/atelier?src=qr#ou"),
     ).toBe("https://cornergoodtg.com/fiches/atelier?src=partage");
+  });
+});
+
+describe("the listing's top (ADR-111)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it("puts the actions on one row of round buttons, call filled", () => {
+    render(
+      <ListingActions
+        listing="atelier-test"
+        actions={[
+          {
+            icon: "phone",
+            label: "Appeler",
+            href: "tel:+22890000001",
+            primary: true,
+          },
+          { icon: "whatsapp", label: "WhatsApp", href: "https://wa.me/1" },
+          { icon: "route", label: "Itinéraire", href: "https://maps/1" },
+          {
+            icon: "share",
+            label: "Partager",
+            share: { title: "A", text: "A" },
+          },
+        ]}
+      />,
+    );
+    const row = screen.getByRole("list");
+    expect(row.style.gridTemplateColumns).toBe("repeat(4, minmax(0, 1fr))");
+    const round = (name: string) =>
+      screen.getByRole(name === "Partager" ? "button" : "link", { name })
+        .firstElementChild as HTMLElement;
+    expect(round("Appeler").className).toContain("bg-accent");
+    expect(round("Appeler").className).toContain("rounded-full");
+    expect(round("WhatsApp").className).toContain("bg-cream");
+    expect(round("Partager").className).toContain("rounded-full");
+  });
+
+  it("says today's hours, closed, or nothing when today is not given", () => {
+    vi.useFakeTimers({ now: new Date("2026-11-30T10:00:00Z") }); // a Monday
+    const { container, rerender } = render(
+      <TodayHours
+        hours={{
+          mon: [
+            ["08:00", "12:00"],
+            ["14:00", "18:00"],
+          ],
+        }}
+      />,
+    );
+    expect(container.textContent).toBe("Aujourd'hui : 8 h – 12 h, 14 h – 18 h");
+    rerender(<TodayHours hours={{ mon: [] }} />);
+    expect(container.textContent).toBe("Aujourd'hui : Fermé");
+    rerender(<TodayHours hours={{ tue: [["08:00", "18:00"]] }} />);
+    expect(container.textContent).toBe("");
   });
 });
