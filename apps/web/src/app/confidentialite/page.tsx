@@ -309,8 +309,8 @@ export default async function PrivacyPage() {
               </li>
               <li>
                 {t(
-                  "AfricaSMS, qui envoie les SMS : il reçoit votre numéro et le message.",
-                  "AfricaSMS, which sends the SMS: it receives your number and the message.",
+                  "Koonexia, qui envoie les codes par SMS ou par WhatsApp : il reçoit votre numéro et le message. Un code envoyé par WhatsApp passe aussi par WhatsApp (Meta).",
+                  "Koonexia, which sends the codes by SMS or WhatsApp: it receives your number and the message. A code sent by WhatsApp also goes through WhatsApp (Meta).",
                 )}
               </li>
               <li>

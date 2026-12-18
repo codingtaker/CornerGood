@@ -17,7 +17,7 @@ import { Database, UserRole } from '../../src/database/database.types';
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
-import { phraseChosen, teamCookie } from './staff-phrase';
+import { deviceCookie, phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -67,6 +67,7 @@ describeWithDatabase('catalogue', () => {
     const response = await http()
       .post('/api/v1/auth/login')
       .set('X-Forwarded-For', nextIp())
+      .set('Cookie', await deviceCookie(db, phone))
       .send({ phone, password })
       .expect(200);
     return (response.headers['set-cookie'] as unknown as string[])[0].split(

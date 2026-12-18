@@ -46,6 +46,14 @@ const EXACT: Record<string, string> = {
   'Cette étape a expiré. Recommencez la connexion depuis le début.':
     'This step has expired. Start signing in again from the beginning.',
   'Choisissez l’e-mail ou le SMS.': 'Choose e-mail or SMS.',
+  // A professional's sign-in code (ADR-121).
+  'Cette étape a expiré. Reconnectez-vous avec votre numéro et votre mot de passe.':
+    'This step has expired. Sign in again with your number and password.',
+  'Choisissez WhatsApp ou le SMS.': 'Choose WhatsApp or SMS.',
+  'Le code n’a pas pu partir par WhatsApp. Essayez par SMS.':
+    'The code could not be sent by WhatsApp. Try by SMS.',
+  'Le code n’a pas pu partir par SMS. Réessayez dans un instant.':
+    'The code could not be sent by SMS. Try again in a moment.',
   'Choisissez d’abord votre phrase secrète dans « Mon compte ».':
     'First choose your secret phrase in “My account”.',
   'Utilisez seulement des lettres, des chiffres et des signes.':
@@ -326,6 +334,10 @@ const PATTERNS: [RegExp, (...parts: string[]) => string][] = [
   [
     /^Un code vient d’être envoyé par SMS au (.+)\.$/,
     (phone) => `A code has just been sent by SMS to ${phone}.`,
+  ],
+  [
+    /^Un code vient d’être envoyé sur WhatsApp au (.+)\.$/,
+    (phone) => `A code has just been sent on WhatsApp to ${phone}.`,
   ],
   [
     /^Écrivez une phrase de (\d+) à (\d+) caractères\.$/,

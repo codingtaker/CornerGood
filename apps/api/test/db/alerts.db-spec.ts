@@ -25,7 +25,7 @@ import {
   MailSender,
 } from '../../src/mail/mail.module';
 import { SMS_SENDER, SmsSender } from '../../src/sms/sms.module';
-import { phraseChosen, teamCookie } from './staff-phrase';
+import { deviceCookie, phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -113,6 +113,7 @@ describeWithDatabase('team alerts', () => {
       const response = await http()
         .post('/api/v1/auth/login')
         .set('X-Forwarded-For', nextIp())
+        .set('Cookie', await deviceCookie(db, phone))
         .send({ phone, password })
         .expect(200);
       cookie = (response.headers['set-cookie'] as unknown as string[])[0].split(

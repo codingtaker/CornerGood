@@ -76,7 +76,25 @@ export async function signIn(page: Page, account: Account): Promise<void> {
   await page
     .getByRole("textbox", { name: /^Mot de passe/ })
     .fill(account.password);
+  const before = outboxSize();
   await page.getByRole("button", { name: "Se connecter" }).click();
+  // A new browser asks for a code by WhatsApp or SMS (ADR-121).
+  const step = page.getByRole("heading", { name: "Recevoir un code" });
+  const asked = await Promise.race([
+    step.waitFor().then(() => true),
+    page
+      .waitForURL((url) => !url.pathname.startsWith("/connexion"))
+      .then(() => false),
+  ]);
+  if (asked) {
+    await page.getByRole("button", { name: /^Par SMS/ }).click();
+    const code = await lastCode(
+      `+228${account.phone.replace(/\D/g, "")}`,
+      before,
+    );
+    await page.getByLabel("Code reçu par SMS").fill(code);
+    await page.getByRole("button", { name: "Se connecter" }).click();
+  }
   await expect(page).not.toHaveURL(/\/connexion/);
 }
 

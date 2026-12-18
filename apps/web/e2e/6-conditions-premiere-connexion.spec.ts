@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { accounts } from "./helpers";
+import { accounts, lastCode, outboxSize } from "./helpers";
 
 /*
  * Journey 6 (ADR-089): a professional whose account the team created (as
@@ -15,6 +15,17 @@ test("un compte créé par l'équipe accepte les conditions à sa première conn
   await page
     .getByRole("textbox", { name: /^Mot de passe/ })
     .fill(account.password);
+  const before = outboxSize();
+  await page.getByRole("button", { name: "Se connecter" }).click();
+
+  // A new browser: a code by WhatsApp first (ADR-121).
+  await page.getByRole("button", { name: /^Par WhatsApp/ }).click();
+  await expect(page.getByText(/envoyé sur WhatsApp/)).toBeVisible();
+  const code = await lastCode(
+    `+228${account.phone.replace(/\D/g, "")}`,
+    before,
+  );
+  await page.getByLabel("Code reçu sur WhatsApp").fill(code);
   await page.getByRole("button", { name: "Se connecter" }).click();
 
   await expect(page).toHaveURL(/\/accepter-les-conditions$/);

@@ -105,6 +105,24 @@ export interface SessionsTable {
   team_verified: Generated<boolean>;
 }
 
+/** A professional's step between the password and the code (ADR-121). */
+export interface ProSignInStepsTable {
+  id: Generated<string>;
+  user_id: string;
+  token_hash: ColumnType<Buffer, Buffer, never>;
+  created_at: CreatedAt;
+  expires_at: Timestamp;
+}
+
+/** A device where a professional entered a code: none asked for 30 days. */
+export interface TrustedDevicesTable {
+  id: Generated<string>;
+  user_id: string;
+  token_hash: ColumnType<Buffer, Buffer, never>;
+  created_at: CreatedAt;
+  expires_at: Timestamp;
+}
+
 /** The step between the three elements and the code (ADR-101). */
 export interface TeamSignInStepsTable {
   id: Generated<string>;
@@ -149,7 +167,8 @@ export interface AuthThrottleTable {
   updated_at: Generated<Date>;
 }
 
-export type OtpPurpose = 'LOGIN_UNLOCK' | 'PASSWORD_RESET' | 'TEAM_SIGN_IN';
+export type OtpPurpose =
+  'LOGIN_UNLOCK' | 'PASSWORD_RESET' | 'TEAM_SIGN_IN' | 'PRO_SIGN_IN';
 
 export interface OtpCodesTable {
   id: Generated<string>;
@@ -397,6 +416,8 @@ export interface Database {
   users: UsersTable;
   sessions: SessionsTable;
   team_sign_in_steps: TeamSignInStepsTable;
+  pro_sign_in_steps: ProSignInStepsTable;
+  trusted_devices: TrustedDevicesTable;
   usage_events: UsageEventsTable;
   usage_query_weeks: UsageQueryWeeksTable;
   categories: CategoriesTable;

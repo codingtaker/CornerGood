@@ -22,6 +22,7 @@ import { APP_ROLE_GRANTS as GRANTS_0018 } from '../../src/database/migrations/00
 import { APP_ROLE_GRANTS as GRANTS_0020 } from '../../src/database/migrations/0020_weekly_page';
 import { APP_ROLE_GRANTS as GRANTS_0021 } from '../../src/database/migrations/0021_weekly_news_photo';
 import { APP_ROLE_GRANTS as GRANTS_0022 } from '../../src/database/migrations/0022_announcements';
+import { APP_ROLE_GRANTS as GRANTS_0023 } from '../../src/database/migrations/0023_pro_sign_in_code';
 
 /** Grants of the API role, migration by migration: add each new one here. */
 const APP_ROLE_GRANTS = {
@@ -35,6 +36,7 @@ const APP_ROLE_GRANTS = {
   ...GRANTS_0020,
   ...GRANTS_0021,
   ...GRANTS_0022,
+  ...GRANTS_0023,
 };
 import { seedReferenceData } from '../../src/database/seeder';
 import {

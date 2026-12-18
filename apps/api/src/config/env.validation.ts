@@ -15,10 +15,16 @@ export interface AppEnvironment {
   OTP_SECRET: string;
   /** Who sends the SMS. "console" (development only) writes them in the logs. */
   SMS_PROVIDER: SmsProviderName;
-  /** AfricaSMS key, "key_id:key_secret" (ADR-082); "" with console. */
-  AFRICASMS_API_KEY: string;
-  /** Name the SMS come from, approved by AfricaSMS: 11 characters at most. */
-  AFRICASMS_SENDER: string;
+  /** Koonexia key, sk_live_… or sk_test_… (ADR-121); "" with console. */
+  KOONEXIA_API_KEY: string;
+  /** Name the SMS come from, approved by Koonexia: 32 characters at most. */
+  KOONEXIA_SENDER: string;
+  /** Approved WhatsApp AUTHENTICATION template; "" offers no WhatsApp. */
+  KOONEXIA_WHATSAPP_TEMPLATE: string;
+  /** Language of that template, e.g. "fr". */
+  KOONEXIA_WHATSAPP_LANGUAGE: string;
+  /** Id of the WhatsApp sending number; "" when the account has one. */
+  KOONEXIA_WHATSAPP_FROM: string;
   /** Who sends the e-mails. "console" writes them in the logs. */
   MAIL_PROVIDER: MailProviderName;
   /** Resend API key (re_...); "" with console. */
@@ -38,7 +44,7 @@ export const USAGE_TRACKING_VALUES = ['off', 'on'] as const;
 export type UsageTracking = (typeof USAGE_TRACKING_VALUES)[number];
 
 /** Add a provider here and in sms/sms.module.ts. */
-export const SMS_PROVIDERS = ['console', 'africasms'] as const;
+export const SMS_PROVIDERS = ['console', 'koonexia'] as const;
 export type SmsProviderName = (typeof SMS_PROVIDERS)[number];
 
 /** Add a provider here and in mail/mail.module.ts. */
@@ -95,7 +101,12 @@ export function validateEnvironment(
     rawEnvironment.SMS_PROVIDER.trim() !== ''
       ? rawEnvironment.SMS_PROVIDER.trim()
       : 'console';
-  if (!(SMS_PROVIDERS as readonly string[]).includes(smsProvider)) {
+  if (smsProvider === 'africasms') {
+    // Replaced on 2026-12-18 (ADR-121): say what to set instead.
+    errors.push(
+      'SMS_PROVIDER=africasms is no longer supported: AfricaSMS was replaced by Koonexia, set SMS_PROVIDER=koonexia and KOONEXIA_API_KEY',
+    );
+  } else if (!(SMS_PROVIDERS as readonly string[]).includes(smsProvider)) {
     errors.push(`SMS_PROVIDER must be one of: ${SMS_PROVIDERS.join(', ')}`);
   }
   // The console provider writes the codes in the logs: never in production.
@@ -105,22 +116,45 @@ export function validateEnvironment(
     );
   }
 
-  // AfricaSMS (ADR-082). The key is never written in an error message.
-  const africaSmsApiKey = readOptional(rawEnvironment, 'AFRICASMS_API_KEY');
-  const africaSmsSender =
-    readOptional(rawEnvironment, 'AFRICASMS_SENDER') || 'CornerGood';
-  if (smsProvider === 'africasms') {
-    if (africaSmsApiKey === '') {
-      errors.push('AFRICASMS_API_KEY is required when SMS_PROVIDER=africasms');
-    } else if (!/^[^\s:]+:[^\s:]+$/.test(africaSmsApiKey)) {
-      // The provider's header: Bearer {key_id}:{key_secret}.
+  // Koonexia (ADR-121). The key is never written in an error message.
+  const koonexiaApiKey = readOptional(rawEnvironment, 'KOONEXIA_API_KEY');
+  const koonexiaSender =
+    readOptional(rawEnvironment, 'KOONEXIA_SENDER') || 'CornerGood';
+  const koonexiaWhatsappTemplate = readOptional(
+    rawEnvironment,
+    'KOONEXIA_WHATSAPP_TEMPLATE',
+  );
+  const koonexiaWhatsappLanguage =
+    readOptional(rawEnvironment, 'KOONEXIA_WHATSAPP_LANGUAGE') || 'fr';
+  const koonexiaWhatsappFrom = readOptional(
+    rawEnvironment,
+    'KOONEXIA_WHATSAPP_FROM',
+  );
+  if (smsProvider === 'koonexia') {
+    if (koonexiaApiKey === '') {
+      errors.push('KOONEXIA_API_KEY is required when SMS_PROVIDER=koonexia');
+    } else if (!/^sk_(live|test)_\S+$/.test(koonexiaApiKey)) {
       errors.push(
-        'AFRICASMS_API_KEY must be the key id and its secret joined by a colon (key_id:key_secret)',
+        'KOONEXIA_API_KEY must be a Koonexia key, starting with sk_live_ or sk_test_',
+      );
+    } else if (
+      nodeEnv === 'production' &&
+      koonexiaApiKey.startsWith('sk_test_')
+    ) {
+      // The sandbox sends nothing: nobody would get their code.
+      errors.push(
+        'KOONEXIA_API_KEY is a sandbox key (sk_test_): it sends nothing, use a sk_live_ key in production',
       );
     }
-    if (!/^[A-Za-z0-9 ]{1,11}$/.test(africaSmsSender)) {
+    if (koonexiaSender.length > 32) {
+      errors.push('KOONEXIA_SENDER must be 32 characters at most');
+    }
+    if (koonexiaWhatsappTemplate.length > 512) {
+      errors.push('KOONEXIA_WHATSAPP_TEMPLATE must be 512 characters at most');
+    }
+    if (!/^[A-Za-z_]{2,15}$/.test(koonexiaWhatsappLanguage)) {
       errors.push(
-        'AFRICASMS_SENDER must be 1 to 11 letters, digits or spaces (e.g. CornerGood)',
+        'KOONEXIA_WHATSAPP_LANGUAGE must be a template language such as fr or fr_FR',
       );
     }
   }
@@ -174,8 +208,11 @@ export function validateEnvironment(
     TRUST_PROXY: trustProxy,
     OTP_SECRET: otpSecret,
     SMS_PROVIDER: smsProvider as SmsProviderName,
-    AFRICASMS_API_KEY: africaSmsApiKey,
-    AFRICASMS_SENDER: africaSmsSender,
+    KOONEXIA_API_KEY: koonexiaApiKey,
+    KOONEXIA_SENDER: koonexiaSender,
+    KOONEXIA_WHATSAPP_TEMPLATE: koonexiaWhatsappTemplate,
+    KOONEXIA_WHATSAPP_LANGUAGE: koonexiaWhatsappLanguage,
+    KOONEXIA_WHATSAPP_FROM: koonexiaWhatsappFrom,
     MAIL_PROVIDER: mailProvider as MailProviderName,
     RESEND_API_KEY: resendApiKey,
     MAIL_FROM: mailFrom,

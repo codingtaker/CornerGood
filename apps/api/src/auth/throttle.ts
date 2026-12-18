@@ -42,6 +42,11 @@ export interface ThrottlePolicies {
    * before the next. Each SMS costs money.
    */
   teamCode: ThrottlePolicy;
+  /**
+   * Sign-in codes of a professional on a new device (ADR-121): one, then
+   * 1, 2, 4… minutes before the next. Each SMS or WhatsApp costs money.
+   */
+  proCode: ThrottlePolicy;
   /** SMS code requests per address: each SMS costs money (SMS pumping). */
   otpIp: ThrottlePolicy;
   /** Wrong codes per address, on top of the 5 tries of each code. */
@@ -109,6 +114,12 @@ export const DEFAULT_THROTTLE_POLICIES: ThrottlePolicies = {
     maxBlockSeconds: 3600,
   },
   teamCode: {
+    windowSeconds: 3600,
+    threshold: 1,
+    baseBlockSeconds: 60,
+    maxBlockSeconds: 3600,
+  },
+  proCode: {
     windowSeconds: 3600,
     threshold: 1,
     baseBlockSeconds: 60,

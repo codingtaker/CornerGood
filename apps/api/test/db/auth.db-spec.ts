@@ -20,7 +20,12 @@ import {
 import { Database } from '../../src/database/database.types';
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
-import { SMS_SENDER, SmsSender } from '../../src/sms/sms.module';
+import {
+  SMS_SENDER,
+  SmsSender,
+  WHATSAPP_SENDER,
+  type WhatsappSender,
+} from '../../src/sms/sms.module';
 import {
   MAIL_SENDER,
   type MailMessage,
@@ -48,6 +53,18 @@ class FakeSms implements SmsSender {
   }
 }
 const sms = new FakeSms();
+/** WhatsApp codes kept here (ADR-121); `failing` makes the provider refuse. */
+class FakeWhatsapp implements WhatsappSender {
+  readonly whatsappEnabled = true;
+  failing = false;
+  readonly sent: { to: string; code: string }[] = [];
+  sendCode(to: string, code: string): Promise<void> {
+    if (this.failing) return Promise.reject(new Error('Koonexia refused'));
+    this.sent.push({ to, code });
+    return Promise.resolve();
+  }
+}
+const whatsapp = new FakeWhatsapp();
 /** E-mails kept here instead of sent (the team sign-in, ADR-101). */
 const mails: MailMessage[] = [];
 const mail: MailSender = {
@@ -56,7 +73,7 @@ const mail: MailSender = {
     return Promise.resolve();
   },
 };
-import { phraseChosen, teamCookie } from './staff-phrase';
+import { deviceCookie, phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -161,6 +178,8 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       .useValue(appPool)
       .overrideProvider(SMS_SENDER)
       .useValue(sms)
+      .overrideProvider(WHATSAPP_SENDER)
+      .useValue(whatsapp)
       .overrideProvider(MAIL_SENDER)
       .useValue(mail)
       .compile();
@@ -258,6 +277,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
     it('signs in again with the phone written another way', async () => {
       const response = await http()
         .post('/api/v1/auth/login')
+        .set('Cookie', await deviceCookie(db, professional.phone))
         .send({ phone: '+228 90.12.34.56', password: professional.password })
         .expect(200);
       cookie = sessionCookie(response);
@@ -321,6 +341,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
     it('refuses a deactivated account and closes its open sessions', async () => {
       const response = await http()
         .post('/api/v1/auth/login')
+        .set('Cookie', await deviceCookie(db, professional.phone))
         .send(professional)
         .expect(200);
       const cookie = sessionCookie(response);
@@ -334,6 +355,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
     it('refuses an expired session', async () => {
       const response = await http()
         .post('/api/v1/auth/login')
+        .set('Cookie', await deviceCookie(db, professional.phone))
         .send(professional)
         .expect(200);
       await db
@@ -494,7 +516,9 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
 
     it('lets the right password in once the block is over, and clears the count', async () => {
       await expireBlock(phoneKey);
-      await login('203.0.113.11', victim.phone, victim.password).expect(200);
+      await login('203.0.113.11', victim.phone, victim.password)
+        .set('Cookie', await deviceCookie(db, victim.phone))
+        .expect(200);
       const left = await db
         .selectFrom('auth_throttle')
         .select('key')
@@ -695,6 +719,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
     it('resets a forgotten password and signs out every other session', async () => {
       const before = await http()
         .post('/api/v1/auth/login')
+        .set('Cookie', await deviceCookie(db, owner.phone))
         .set(from('203.0.113.64'))
         .send(owner)
         .expect(200);
@@ -720,6 +745,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
         .expect(401);
       await http()
         .post('/api/v1/auth/login')
+        .set('Cookie', await deviceCookie(db, owner.phone))
         .set(from('203.0.113.64'))
         .send({ phone: owner.phone, password: 'nouveau mot de passe' })
         .expect(200);
@@ -773,6 +799,193 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
   });
 
   // Code review of 2026-11-20, medium point: session housekeeping.
+  // ADR-121: on a new device, the number and password are not enough.
+  describe('sign-in code of a professional on a new device', () => {
+    const pro = { phone: '97 61 00 01', password: 'deux facteurs pro' };
+    const e164 = '+22897610001';
+    const ip = { 'X-Forwarded-For': '203.0.113.90' };
+    const cookiesOf = (response: request.Response) =>
+      (
+        (response.headers['set-cookie'] as unknown as string[] | undefined) ??
+        []
+      ).map((value) => value.split(';')[0]);
+    const named = (response: request.Response, name: string) =>
+      cookiesOf(response).find((value) => value.startsWith(`${name}=`));
+    /** Number and password on a device without cookie: the step cookie. */
+    const start = async () => {
+      const response = await http()
+        .post('/api/v1/auth/login')
+        .set(ip)
+        .send(pro)
+        .expect(200);
+      return {
+        body: response.body as unknown,
+        step: named(response, 'cg_pro_step')!,
+      };
+    };
+    const ask = (step: string, channel: string) =>
+      http()
+        .post('/api/v1/auth/login/code')
+        .set(ip)
+        .set('Cookie', step)
+        .send({ channel });
+    const verify = (step: string, code: string) =>
+      http()
+        .post('/api/v1/auth/login/verify')
+        .set(ip)
+        .set('Cookie', step)
+        .send({ code });
+    const clearCodeWait = () =>
+      db
+        .deleteFrom('auth_throttle')
+        .where((eb) =>
+          eb.or([eb('key', 'like', 'pro-code:%'), eb('key', 'like', 'otp:%')]),
+        )
+        .execute();
+    const otherThan = (code: string) =>
+      code === '000000' ? '111111' : '000000';
+
+    beforeAll(async () => {
+      await http()
+        .post('/api/v1/auth/register')
+        .set('X-Forwarded-For', '203.0.113.91')
+        .send({ acceptTerms: true, ...pro, fullName: 'Ablavi Deux Facteurs' })
+        .expect(201);
+    });
+    beforeEach(async () => {
+      whatsapp.failing = false;
+      whatsapp.sent.length = 0;
+      sms.sent.length = 0;
+      await clearCodeWait();
+    });
+
+    it('asks for a code, offering WhatsApp and SMS, and opens no session', async () => {
+      const response = await http()
+        .post('/api/v1/auth/login')
+        .set(ip)
+        .send(pro)
+        .expect(200);
+      expect(response.body).toEqual({
+        codeRequired: true,
+        channels: { WHATSAPP: '+228 97 •• •• 01', SMS: '+228 97 •• •• 01' },
+      });
+      expect(named(response, COOKIE)).toBeUndefined();
+      expect(named(response, 'cg_pro_step')).toBeDefined();
+    });
+
+    it('sends the code by WhatsApp; the right code opens the session and the device is known', async () => {
+      const { step } = await start();
+      await ask(step, 'WHATSAPP').expect(200, {
+        message:
+          'Un code vient d’être envoyé sur WhatsApp au +228 97 •• •• 01.',
+      });
+      const sent = whatsapp.sent.at(-1)!;
+      expect(sent.to).toBe(e164);
+
+      await verify(step, otherThan(sent.code)).expect(400, {
+        message: 'Code incorrect ou expiré.',
+        field: 'code',
+      });
+      const opened = await verify(step, sent.code).expect(200);
+      expect(opened.body).toMatchObject({ user: { role: 'PROFESSIONAL' } });
+      const session = named(opened, COOKIE)!;
+      await http().get('/api/v1/auth/me').set('Cookie', session).expect(200);
+
+      // The same device signs in again without a code.
+      const device = named(opened, 'cg_device')!;
+      const again = await http()
+        .post('/api/v1/auth/login')
+        .set(ip)
+        .set('Cookie', device)
+        .send(pro)
+        .expect(200);
+      expect(again.body).toMatchObject({ user: { role: 'PROFESSIONAL' } });
+      expect(named(again, COOKIE)).toBeDefined();
+      // The step is closed: the code cannot open a second session.
+      await verify(step, sent.code).expect(401);
+    });
+
+    it('sends the code by SMS', async () => {
+      const { step } = await start();
+      await ask(step, 'SMS').expect(200, {
+        message: 'Un code vient d’être envoyé par SMS au +228 97 •• •• 01.',
+      });
+      await verify(step, await sms.codeFor(e164)).expect(200);
+    });
+
+    it('says when WhatsApp failed, so the SMS can be tried at once', async () => {
+      const { step } = await start();
+      whatsapp.failing = true;
+      await ask(step, 'WHATSAPP')
+        .expect(502)
+        .expect((response) =>
+          expect(response.body).toMatchObject({ code: 'CODE_NOT_SENT' }),
+        );
+      await ask(step, 'SMS').expect(200);
+      await verify(step, await sms.codeFor(e164)).expect(200);
+    });
+
+    it('makes the account wait before a second code', async () => {
+      const { step } = await start();
+      await ask(step, 'SMS').expect(200);
+      await ask(step, 'SMS').expect(429);
+    });
+
+    it('refuses the code routes without a step, and a device of another account', async () => {
+      await ask('cg_pro_step=inconnu', 'SMS')
+        .expect(401)
+        .expect((response) =>
+          expect(response.body).toMatchObject({ code: 'PRO_STEP_EXPIRED' }),
+        );
+      await verify('cg_pro_step=inconnu', '123456').expect(401);
+      const stranger = await deviceCookie(db, professional.phone);
+      const response = await http()
+        .post('/api/v1/auth/login')
+        .set(ip)
+        .set('Cookie', stranger)
+        .send(pro)
+        .expect(200);
+      expect(response.body).toMatchObject({ codeRequired: true });
+    });
+
+    it('forgets the known devices after a new password', async () => {
+      const device = await deviceCookie(db, pro.phone);
+      const { id } = await db
+        .selectFrom('users')
+        .select('id')
+        .where('phone', '=', e164)
+        .executeTakeFirstOrThrow();
+      expect(
+        await db
+          .selectFrom('trusted_devices')
+          .select('id')
+          .where('user_id', '=', id)
+          .execute(),
+      ).not.toEqual([]);
+      await http()
+        .post('/api/v1/auth/otp')
+        .set(ip)
+        .send({ phone: pro.phone, purpose: 'PASSWORD_RESET' })
+        .expect(202);
+      await http()
+        .post('/api/v1/auth/password-reset')
+        .set(ip)
+        .send({
+          phone: pro.phone,
+          code: await sms.codeFor(e164),
+          password: pro.password,
+        })
+        .expect(200);
+      const response = await http()
+        .post('/api/v1/auth/login')
+        .set(ip)
+        .set('Cookie', device)
+        .send(pro)
+        .expect(200);
+      expect(response.body).toMatchObject({ codeRequired: true });
+    });
+  });
+
   describe('session housekeeping', () => {
     const member = { phone: '97 50 00 01', password: 'sessions bien rangées' };
     let memberId: string;
@@ -786,12 +999,14 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
             .executeTakeFirstOrThrow()
         ).total,
       );
-    const signIn = (cookie?: string) => {
-      const call = http()
+    const signIn = async (cookie?: string) => {
+      const device = await deviceCookie(db, member.phone);
+      return http()
         .post('/api/v1/auth/login')
-        .set('X-Forwarded-For', '203.0.113.80');
-      if (cookie) call.set('Cookie', cookie);
-      return call.send(member).expect(200);
+        .set('X-Forwarded-For', '203.0.113.80')
+        .set('Cookie', cookie ? `${cookie}; ${device}` : device)
+        .send(member)
+        .expect(200);
     };
 
     beforeAll(async () => {
@@ -889,6 +1104,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       sessionCookie(
         await http()
           .post('/api/v1/auth/login')
+          .set('Cookie', await deviceCookie(db, account.phone))
           .set('X-Forwarded-For', '203.0.113.140')
           .send(account)
           .expect(200),
@@ -1148,6 +1364,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
 
       const login = await http()
         .post('/api/v1/auth/login')
+        .set('Cookie', await deviceCookie(db, '90777001'))
         .send({ phone: '90777001', password: invited.password })
         .expect(200);
       expect(login.body).toMatchObject({ user: { termsPending: true } });
@@ -1365,6 +1582,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       await reset(body.code).expect(200);
       await http()
         .post('/api/v1/auth/login')
+        .set('Cookie', await deviceCookie(db, person.phone))
         .set('X-Forwarded-For', '203.0.113.183')
         .send({ phone: person.phone, password: 'mot de passe tout neuf' })
         .expect(200);
@@ -1389,6 +1607,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
       professional = sessionCookie(
         await http()
           .post('/api/v1/auth/login')
+          .set('Cookie', await deviceCookie(db, person.phone))
           .set('X-Forwarded-For', '203.0.113.184')
           .send({ phone: person.phone, password: 'mot de passe tout neuf' })
           .expect(200),
@@ -1588,6 +1807,7 @@ describeWithDatabase('accounts, sessions and roles (S2)', () => {
           ? sessionCookie(
               await http()
                 .post('/api/v1/auth/login')
+                .set('Cookie', await deviceCookie(db, phone))
                 .set('X-Forwarded-For', `203.0.113.${(ip += 1) + 200}`)
                 .send({ phone, password })
                 .expect(200),
