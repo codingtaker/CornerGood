@@ -1,4 +1,5 @@
 import {
+  BadGatewayException,
   BadRequestException,
   Body,
   ConflictException,
@@ -37,6 +38,26 @@ import { SESSION_COOKIE, SessionService } from './session.service';
 import { clientKey, tooManyAttemptsMessage } from './throttle';
 import { ThrottleService } from './throttle.service';
 import { TeamSignInService } from './team-sign-in.service';
+import {
+  ProSignInService,
+  readProChannel,
+  type ProStep,
+} from './pro-sign-in.service';
+import { readCode } from './account-input';
+
+/** The waiting step of a professional, sent only to the sign-in routes. */
+export const PRO_STEP_COOKIE = 'cg_pro_step';
+const PRO_STEP_PATH = '/api/v1/auth/login';
+/** A device where a professional entered a code (ADR-121). */
+export const DEVICE_COOKIE = 'cg_device';
+const DEVICE_PATH = '/api/v1/auth';
+const PRO_STEP_GONE =
+  'Cette étape a expiré. Reconnectez-vous avec votre numéro et votre mot de passe.';
+
+/** What the sign-in answers: the account, or the code still due (ADR-121). */
+export type SignInAnswer =
+  | { user: AuthenticatedUser }
+  | { codeRequired: true; channels: ProStep['channels'] };
 
 /** The same answer for an unknown number, a wrong password or a closed account. */
 const SIGN_IN_FAILED = 'Numéro ou mot de passe incorrect.';
@@ -52,6 +73,7 @@ export class AuthController {
     private readonly otp: OtpService,
     private readonly accounts: AccountDeletionService,
     private readonly team: TeamSignInService,
+    private readonly pro: ProSignInService,
     private readonly config: ConfigService<AppEnvironment, true>,
   ) {}
 
@@ -90,8 +112,11 @@ export class AuthController {
     @Body() body: unknown,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<{ user: AuthenticatedUser }> {
+  ): Promise<SignInAnswer> {
     const input = readSignIn(body);
+    // A code by SMS that lifted a block proves the number, as the sign-in
+    // code would (ADR-121): no second code then.
+    let provedByCode = false;
     const ipKey = `login:ip:${clientKey(request.ip)}`;
     // Keyed on the number typed, account or not: a block says nothing about
     // which numbers have an account.
@@ -108,6 +133,7 @@ export class AuthController {
         await this.otp.consume(input.phone, 'LOGIN_UNLOCK', input.code)
       ) {
         await this.throttle.clear(phoneKey);
+        provedByCode = true;
       } else {
         await this.throttle.record(
           `otp:fail:ip:${clientKey(request.ip)}`,
@@ -135,8 +161,95 @@ export class AuthController {
       throw new UnauthorizedException({ message: SIGN_IN_FAILED });
     }
     if (phoneKey) await this.throttle.clear(phoneKey);
-    await this.startSession(user.id, request, response);
-    return { user };
+
+    // On a new device, a code by WhatsApp or SMS first (ADR-121); a device
+    // where one was entered is known for 30 days.
+    const device = readCookie(request.headers.cookie, DEVICE_COOKIE);
+    if (provedByCode || (await this.pro.isTrusted(device, user.id))) {
+      if (provedByCode) await this.trustDevice(user.id, response);
+      await this.startSession(user.id, request, response);
+      return { user };
+    }
+    const { token, expiresAt } = await this.pro.open(user.id);
+    response.cookie(PRO_STEP_COOKIE, token, {
+      ...this.cookieOptions(PRO_STEP_PATH),
+      expires: expiresAt,
+    });
+    const step = await this.pro.find(token);
+    return { codeRequired: true, channels: step!.channels };
+  }
+
+  /**
+   * The sign-in code of a professional, by the chosen way. Awaited: the
+   * number and password were right, so a failure can be said, and the page
+   * offers the other way.
+   */
+  @Post('login/code')
+  @HttpCode(200)
+  async loginCode(
+    @Body() body: unknown,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ message: string }> {
+    const step = await this.proStep(request);
+    const channel = readProChannel(body);
+    if (!channel || !step.channels[channel]) {
+      throw new BadRequestException({
+        message: 'Choisissez WhatsApp ou le SMS.',
+        field: 'channel',
+      });
+    }
+    // Each message costs money: one code, then 1, 2, 4… minutes.
+    const userKey = `pro-code:user:${step.userId}`;
+    const ipKey = `otp:ip:${clientKey(request.ip)}`;
+    await this.refuseWhileBlocked([userKey, ipKey], response);
+    await this.throttle.record(userKey, this.throttle.policies.proCode);
+    await this.throttle.record(ipKey, this.throttle.policies.otpIp);
+    try {
+      await this.pro.sendCode(step, channel);
+    } catch {
+      // Nothing went out: the other way can be tried at once.
+      await this.throttle.clear(userKey);
+      throw new BadGatewayException({
+        code: 'CODE_NOT_SENT',
+        message:
+          channel === 'WHATSAPP'
+            ? 'Le code n’a pas pu partir par WhatsApp. Essayez par SMS.'
+            : 'Le code n’a pas pu partir par SMS. Réessayez dans un instant.',
+      });
+    }
+    return {
+      message:
+        channel === 'WHATSAPP'
+          ? `Un code vient d’être envoyé sur WhatsApp au ${step.channels.WHATSAPP}.`
+          : `Un code vient d’être envoyé par SMS au ${step.channels.SMS}.`,
+    };
+  }
+
+  /** The code: opens the session and makes the device known for 30 days. */
+  @Post('login/verify')
+  @HttpCode(200)
+  async loginVerify(
+    @Body() body: unknown,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ user: AuthenticatedUser }> {
+    const failureKey = `otp:fail:ip:${clientKey(request.ip)}`;
+    await this.refuseWhileBlocked([failureKey], response);
+    const step = await this.proStep(request);
+    const code = readCode((body as { code?: unknown } | null)?.code);
+    if (!code || !(await this.pro.verify(step, code))) {
+      await this.throttle.record(
+        failureKey,
+        this.throttle.policies.otpFailureIp,
+      );
+      throw new BadRequestException(WRONG_CODE);
+    }
+    response.clearCookie(PRO_STEP_COOKIE, this.cookieOptions(PRO_STEP_PATH));
+    await this.trustDevice(step.userId, response);
+    const token = await this.startSession(step.userId, request, response);
+    const user = await this.sessions.findUser(token);
+    return { user: user! };
   }
 
   /**
@@ -220,10 +333,14 @@ export class AuthController {
 
     const user = await this.auth.setPassword(userId, input.password);
     await this.sessions.closeAll(userId);
+    // A new password: every device asks for a code again (ADR-121).
+    await this.pro.forgetDevices(userId);
     await this.throttle.clear(`login:phone:${input.phone}`);
     // A team member then signs in with a code (ADR-101): no session, and
     // nothing in the answer says the account is the team's.
     if (user.role !== 'PROFESSIONAL') return { done: true };
+    // The code by SMS proved the number on this device: it is known.
+    await this.trustDevice(user.id, response);
     await this.startSession(user.id, request, response);
     return { user };
   }
@@ -420,11 +537,31 @@ export class AuthController {
    * New session for this browser, replacing the one its cookie held, if any.
    * Expired rows are purged every hour by MaintenanceService.
    */
+  private async proStep(request: Request): Promise<ProStep> {
+    const token = readCookie(request.headers.cookie, PRO_STEP_COOKIE);
+    const step = token ? await this.pro.find(token) : null;
+    if (!step) {
+      throw new UnauthorizedException({
+        code: 'PRO_STEP_EXPIRED',
+        message: PRO_STEP_GONE,
+      });
+    }
+    return step;
+  }
+
+  private async trustDevice(userId: string, response: Response) {
+    const { token, expiresAt } = await this.pro.trust(userId);
+    response.cookie(DEVICE_COOKIE, token, {
+      ...this.cookieOptions(DEVICE_PATH),
+      expires: expiresAt,
+    });
+  }
+
   private async startSession(
     userId: string,
     request: Request,
     response: Response,
-  ) {
+  ): Promise<string> {
     const { token, expiresAt } = await this.sessions.open(
       userId,
       readCookie(request.headers.cookie, SESSION_COOKIE),
@@ -433,16 +570,17 @@ export class AuthController {
       ...this.cookieOptions(),
       expires: expiresAt,
     });
+    return token;
   }
 
-  private cookieOptions(): CookieOptions {
+  private cookieOptions(path = '/'): CookieOptions {
     return {
       // Out of reach of page scripts, so an injected script cannot steal it.
       httpOnly: true,
       // Not sent with cross-site POSTs: protects the forms from CSRF.
       sameSite: 'lax',
       secure: this.config.get('NODE_ENV', { infer: true }) === 'production',
-      path: '/',
+      path,
     };
   }
 }

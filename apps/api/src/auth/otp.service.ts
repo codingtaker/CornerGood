@@ -22,6 +22,7 @@ const PURPOSE_TEXT: Record<OtpPurpose, string> = {
   LOGIN_UNLOCK: 'pour débloquer votre connexion',
   PASSWORD_RESET: 'pour changer votre mot de passe',
   TEAM_SIGN_IN: 'pour vous connecter',
+  PRO_SIGN_IN: 'pour vous connecter',
 };
 
 export function otpMessage(code: string, purpose: OtpPurpose): string {

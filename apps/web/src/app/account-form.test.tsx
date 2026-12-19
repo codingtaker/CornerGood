@@ -59,6 +59,108 @@ describe("AccountForm, sign-in", () => {
     });
   });
 
+  describe("a new device asks for a code (ADR-121)", () => {
+    const channels = { WHATSAPP: "+228 90 •• •• 56", SMS: "+228 90 •• •• 56" };
+    const signIn = async () => {
+      render(<AccountForm mode="login" next="/pro" />);
+      fill();
+      fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+      await screen.findByRole("heading", { name: "Recevoir un code" });
+    };
+    const posted = (index: number) => {
+      const [url, init] = fetchMock.mock.calls[index] as [string, RequestInit];
+      return { url, body: JSON.parse(init.body as string) as unknown };
+    };
+
+    it("offers WhatsApp and SMS with the masked number, and opens nothing yet", async () => {
+      fetchMock.mockReturnValueOnce(
+        answer(200, { codeRequired: true, channels }),
+      );
+      await signIn();
+      expect(replace).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole("button", { name: /^Par WhatsApp/ }).textContent,
+      ).toContain("+228 90 •• •• 56");
+      expect(screen.getByRole("button", { name: /^Par SMS/ })).toBeTruthy();
+      expect(screen.queryByLabelText("Mot de passe")).toBeNull();
+    });
+
+    it("sends the code by WhatsApp, then the code opens the next page", async () => {
+      fetchMock
+        .mockReturnValueOnce(answer(200, { codeRequired: true, channels }))
+        .mockReturnValueOnce(
+          answer(200, { message: "Un code vient d’être envoyé sur WhatsApp." }),
+        )
+        .mockReturnValueOnce(answer(200, { user: {} }));
+      await signIn();
+      fireEvent.click(screen.getByRole("button", { name: /^Par WhatsApp/ }));
+      const code = await screen.findByLabelText("Code reçu sur WhatsApp");
+      expect(posted(1)).toEqual({
+        url: "/api/v1/auth/login/code",
+        body: { channel: "WHATSAPP" },
+      });
+      fireEvent.change(code, { target: { value: "482 913" } });
+      fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/pro"));
+      expect(posted(2)).toEqual({
+        url: "/api/v1/auth/login/verify",
+        body: { code: "482913" },
+      });
+    });
+
+    it("keeps the choice on screen when WhatsApp fails, so the SMS is one tap away", async () => {
+      fetchMock
+        .mockReturnValueOnce(answer(200, { codeRequired: true, channels }))
+        .mockReturnValueOnce(
+          answer(502, {
+            code: "CODE_NOT_SENT",
+            message: "Le code n’a pas pu partir par WhatsApp. Essayez par SMS.",
+          }),
+        )
+        .mockReturnValueOnce(answer(200, { message: "Envoyé par SMS." }));
+      await signIn();
+      fireEvent.click(screen.getByRole("button", { name: /^Par WhatsApp/ }));
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "Essayez par SMS",
+      );
+      fireEvent.click(screen.getByRole("button", { name: /^Par SMS/ }));
+      expect(await screen.findByLabelText("Code reçu par SMS")).toBeTruthy();
+      expect(posted(2).body).toEqual({ channel: "SMS" });
+    });
+
+    it("offers only the SMS when WhatsApp is not set up", async () => {
+      fetchMock.mockReturnValueOnce(
+        answer(200, {
+          codeRequired: true,
+          channels: { ...channels, WHATSAPP: null },
+        }),
+      );
+      await signIn();
+      expect(
+        screen.queryByRole("button", { name: /^Par WhatsApp/ }),
+      ).toBeNull();
+      expect(screen.getByRole("button", { name: /^Par SMS/ })).toBeTruthy();
+    });
+
+    it("goes back to the number and password when the step has expired", async () => {
+      fetchMock
+        .mockReturnValueOnce(answer(200, { codeRequired: true, channels }))
+        .mockReturnValueOnce(
+          answer(401, {
+            code: "PRO_STEP_EXPIRED",
+            message: "Cette étape a expiré.",
+          }),
+        );
+      await signIn();
+      fireEvent.click(screen.getByRole("button", { name: /^Par SMS/ }));
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Cette étape a expiré.",
+      );
+      expect(screen.getByLabelText("Mot de passe")).toBeTruthy();
+    });
+  });
+
   it("offers a code by SMS when the number is blocked, then sends it with the sign-in", async () => {
     fetchMock
       .mockReturnValueOnce(

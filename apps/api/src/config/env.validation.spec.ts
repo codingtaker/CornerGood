@@ -17,8 +17,11 @@ describe('validateEnvironment', () => {
       TRUST_PROXY: 'loopback',
       OTP_SECRET: 'a-secret-of-at-least-32-characters!',
       SMS_PROVIDER: 'console',
-      AFRICASMS_API_KEY: '',
-      AFRICASMS_SENDER: 'CornerGood',
+      KOONEXIA_API_KEY: '',
+      KOONEXIA_SENDER: 'CornerGood',
+      KOONEXIA_WHATSAPP_TEMPLATE: '',
+      KOONEXIA_WHATSAPP_LANGUAGE: 'fr',
+      KOONEXIA_WHATSAPP_FROM: '',
       MAIL_PROVIDER: 'console',
       RESEND_API_KEY: '',
       MAIL_FROM: 'CornerGood <onboarding@resend.dev>',
@@ -27,56 +30,91 @@ describe('validateEnvironment', () => {
     });
   });
 
-  describe('AfricaSMS (ADR-082)', () => {
-    const africa = {
+  describe('Koonexia (ADR-121)', () => {
+    const koonexia = {
       ...validEnvironment,
-      SMS_PROVIDER: 'africasms',
-      AFRICASMS_API_KEY: 'sk_live_abc123:secret_xyz789',
+      SMS_PROVIDER: 'koonexia',
+      KOONEXIA_API_KEY: 'sk_live_abc123',
     };
 
-    it('reads the key and sends as CornerGood by default', () => {
-      const env = validateEnvironment(africa);
-      expect(env.SMS_PROVIDER).toBe('africasms');
-      expect(env.AFRICASMS_API_KEY).toBe('sk_live_abc123:secret_xyz789');
-      expect(env.AFRICASMS_SENDER).toBe('CornerGood');
-      expect(
-        validateEnvironment({ ...africa, AFRICASMS_SENDER: ' Corner TG ' })
-          .AFRICASMS_SENDER,
-      ).toBe('Corner TG');
+    it('reads the key, sends as CornerGood and offers no WhatsApp by default', () => {
+      const env = validateEnvironment(koonexia);
+      expect(env.SMS_PROVIDER).toBe('koonexia');
+      expect(env.KOONEXIA_API_KEY).toBe('sk_live_abc123');
+      expect(env.KOONEXIA_SENDER).toBe('CornerGood');
+      expect(env.KOONEXIA_WHATSAPP_TEMPLATE).toBe('');
+      expect(env.KOONEXIA_WHATSAPP_LANGUAGE).toBe('fr');
     });
 
-    it('is accepted in production, where it really sends', () => {
-      expect(
-        validateEnvironment({ ...africa, NODE_ENV: 'production' }).SMS_PROVIDER,
-      ).toBe('africasms');
-    });
-
-    it('requires the key', () => {
+    it('reads the WhatsApp template, its language and the sending number', () => {
+      const env = validateEnvironment({
+        ...koonexia,
+        KOONEXIA_WHATSAPP_TEMPLATE: ' code_connexion ',
+        KOONEXIA_WHATSAPP_LANGUAGE: 'fr_FR',
+        KOONEXIA_WHATSAPP_FROM: 'pn_1',
+      });
+      expect(env.KOONEXIA_WHATSAPP_TEMPLATE).toBe('code_connexion');
+      expect(env.KOONEXIA_WHATSAPP_LANGUAGE).toBe('fr_FR');
+      expect(env.KOONEXIA_WHATSAPP_FROM).toBe('pn_1');
       expect(() =>
-        validateEnvironment({ ...africa, AFRICASMS_API_KEY: ' ' }),
-      ).toThrow('AFRICASMS_API_KEY is required when SMS_PROVIDER=africasms');
+        validateEnvironment({
+          ...koonexia,
+          KOONEXIA_WHATSAPP_LANGUAGE: 'fr-FR!',
+        }),
+      ).toThrow('KOONEXIA_WHATSAPP_LANGUAGE must be a template language');
     });
 
-    it('wants the key id and its secret, without repeating them', () => {
+    it('is accepted in production with a live key, where it really sends', () => {
+      expect(
+        validateEnvironment({ ...koonexia, NODE_ENV: 'production' })
+          .SMS_PROVIDER,
+      ).toBe('koonexia');
+    });
+
+    it('refuses a sandbox key in production: nobody would get a code', () => {
+      expect(() =>
+        validateEnvironment({
+          ...koonexia,
+          KOONEXIA_API_KEY: 'sk_test_abc123',
+          NODE_ENV: 'production',
+        }),
+      ).toThrow('KOONEXIA_API_KEY is a sandbox key');
+      expect(
+        validateEnvironment({ ...koonexia, KOONEXIA_API_KEY: 'sk_test_abc123' })
+          .KOONEXIA_API_KEY,
+      ).toBe('sk_test_abc123');
+    });
+
+    it('requires a Koonexia key, without repeating a wrong one', () => {
+      expect(() =>
+        validateEnvironment({ ...koonexia, KOONEXIA_API_KEY: ' ' }),
+      ).toThrow('KOONEXIA_API_KEY is required when SMS_PROVIDER=koonexia');
       const run = () =>
-        validateEnvironment({ ...africa, AFRICASMS_API_KEY: 'secret42only' });
-      expect(run).toThrow(
-        'AFRICASMS_API_KEY must be the key id and its secret',
-      );
+        validateEnvironment({ ...koonexia, KOONEXIA_API_KEY: 'secret42only' });
+      expect(run).toThrow('KOONEXIA_API_KEY must be a Koonexia key');
       expect(run).not.toThrow('secret42');
     });
 
-    it('checks the sender: 1 to 11 letters, digits or spaces', () => {
-      for (const bad of ['CornerGoodTG', 'Corner-Good', 'Corner_Good']) {
-        expect(() =>
-          validateEnvironment({ ...africa, AFRICASMS_SENDER: bad }),
-        ).toThrow('AFRICASMS_SENDER must be 1 to 11 letters, digits or spaces');
-      }
+    it('checks the sender: 32 characters at most', () => {
+      expect(() =>
+        validateEnvironment({ ...koonexia, KOONEXIA_SENDER: 'x'.repeat(33) }),
+      ).toThrow('KOONEXIA_SENDER must be 32 characters at most');
     });
 
-    it('asks nothing of AfricaSMS for another provider', () => {
+    it('says AfricaSMS was replaced, and what to set instead', () => {
       expect(() =>
-        validateEnvironment({ ...validEnvironment, AFRICASMS_SENDER: '-' }),
+        validateEnvironment({ ...validEnvironment, SMS_PROVIDER: 'africasms' }),
+      ).toThrow(
+        'AfricaSMS was replaced by Koonexia, set SMS_PROVIDER=koonexia',
+      );
+    });
+
+    it('asks nothing of Koonexia for another provider', () => {
+      expect(() =>
+        validateEnvironment({
+          ...validEnvironment,
+          KOONEXIA_SENDER: 'x'.repeat(40),
+        }),
       ).not.toThrow();
     });
   });
@@ -100,8 +138,8 @@ describe('validateEnvironment', () => {
       expect(
         validateEnvironment({
           ...validEnvironment,
-          SMS_PROVIDER: 'africasms',
-          AFRICASMS_API_KEY: 'id:secret',
+          SMS_PROVIDER: 'koonexia',
+          KOONEXIA_API_KEY: 'sk_live_abc123',
           NODE_ENV: 'production',
         }).MAIL_PROVIDER,
       ).toBe('console');
@@ -134,7 +172,7 @@ describe('validateEnvironment', () => {
   it('refuses an unknown SMS provider', () => {
     expect(() =>
       validateEnvironment({ ...validEnvironment, SMS_PROVIDER: 'twilio' }),
-    ).toThrow('SMS_PROVIDER must be one of: console, africasms');
+    ).toThrow('SMS_PROVIDER must be one of: console, koonexia');
   });
 
   it('requires an OTP_SECRET of 32 characters or more', () => {

@@ -9,7 +9,10 @@ import {
   ConsoleMailSender,
   type MailMessage,
 } from '../../src/mail/mail.module';
-import { ConsoleSmsSender } from '../../src/sms/sms.module';
+import {
+  ConsoleSmsSender,
+  ConsoleWhatsappSender,
+} from '../../src/sms/sms.module';
 import { DEFAULT_THROTTLE_POLICIES } from '../../src/auth/throttle';
 import { phraseChosen } from '../db/staff-phrase';
 import { tmpdir } from 'node:os';
@@ -265,6 +268,11 @@ async function main(): Promise<void> {
     appendFileSync(OUTBOX, `${JSON.stringify({ to, text })}\n`);
   ConsoleSmsSender.prototype.send = (to: string, text: string) => {
     keep(to, text);
+    return Promise.resolve();
+  };
+  // The sign-in code of a professional by WhatsApp (ADR-121).
+  ConsoleWhatsappSender.prototype.sendCode = (to: string, code: string) => {
+    keep(to, `CornerGood : votre code pour vous connecter est ${code}.`);
     return Promise.resolve();
   };
   ConsoleMailSender.prototype.send = (message: MailMessage) => {

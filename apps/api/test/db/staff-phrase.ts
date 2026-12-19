@@ -45,3 +45,29 @@ export async function teamCookie(
     .execute();
   return `cg_session=${token}`;
 }
+
+/**
+ * The cookie of a device where this professional already entered a sign-in
+ * code (ADR-121): with it, the number and password open the session at once.
+ * The tests of the code itself are in auth.db-spec.ts.
+ */
+export async function deviceCookie(
+  db: Kysely<Database>,
+  phone: string,
+): Promise<string> {
+  const token = randomBytes(32).toString('base64url');
+  const { id } = await db
+    .selectFrom('users')
+    .select('id')
+    .where('phone', '=', `+228${phone.replace(/\D/g, '').slice(-8)}`)
+    .executeTakeFirstOrThrow();
+  await db
+    .insertInto('trusted_devices')
+    .values({
+      token_hash: hashToken(token),
+      user_id: id,
+      expires_at: new Date(Date.now() + 24 * 3600_000),
+    })
+    .execute();
+  return `cg_device=${token}`;
+}

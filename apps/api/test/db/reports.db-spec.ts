@@ -22,7 +22,7 @@ import {
 import { createKysely } from '../../src/database/kysely';
 import { runMigrations } from '../../src/database/migrator';
 import { seedReferenceData } from '../../src/database/seeder';
-import { phraseChosen, teamCookie } from './staff-phrase';
+import { deviceCookie, phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -80,6 +80,7 @@ describeWithDatabase('reports', () => {
     const response = await http()
       .post('/api/v1/auth/login')
       .set('X-Forwarded-For', nextIp())
+      .set('Cookie', await deviceCookie(db, phone))
       .send({ phone, password })
       .expect(200);
     const header = response.headers['set-cookie'] as unknown as string[];

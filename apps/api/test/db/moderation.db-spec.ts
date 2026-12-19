@@ -28,7 +28,7 @@ import {
   MEDIA_STORAGE,
   newMediaKey,
 } from '../../src/media/media-storage';
-import { phraseChosen, teamCookie } from './staff-phrase';
+import { deviceCookie, phraseChosen, teamCookie } from './staff-phrase';
 import {
   assertDisposableConnectedDatabase,
   assertDisposableTestDatabaseUrl,
@@ -1912,10 +1912,13 @@ describeWithDatabase('back-office (S4)', () => {
           account: Detail;
         }
       ).account;
+    // A device where the code was already entered (ADR-121).
+    let device = '';
     const signIn = () =>
       http()
         .post('/api/v1/auth/login')
         .set('X-Forwarded-For', '203.0.113.178')
+        .set('Cookie', device)
         .send(person);
 
     beforeAll(async () => {
@@ -1928,6 +1931,7 @@ describeWithDatabase('back-office (S4)', () => {
         id: (registered.body as { user: { id: string } }).user.id,
         cookie: cookieOf(registered),
       };
+      device = await deviceCookie(db, person.phone);
       published = await listing('PUBLISHED', 'Compte Publiée');
       pending = await listing('PENDING', 'Compte En Attente');
       draft = await listing('DRAFT', 'Compte Brouillon');

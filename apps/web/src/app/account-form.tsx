@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { useT } from "@/components/lang-provider";
 import { PasswordInput } from "@/components/password-input";
 import { requestSmsCode } from "@/lib/sms-code";
+import { ProCodeStep, type ProChannels } from "./pro-code-step";
 
 type Field =
   "fullName" | "phone" | "email" | "password" | "code" | "acceptTerms";
@@ -52,6 +53,8 @@ export function AccountForm({ mode, next }: AccountFormProps) {
   const [passwordLength, setPasswordLength] = useState(0);
   /** "offer": blocked, a code may be sent; "code": a code was sent. */
   const [unlock, setUnlock] = useState<"none" | "offer" | "code">("none");
+  /** A new device: the code by WhatsApp or SMS is still due (ADR-121). */
+  const [codeStep, setCodeStep] = useState<ProChannels | null>(null);
 
   const fields: Exclude<Field, "acceptTerms">[] =
     mode === "register"
@@ -79,6 +82,15 @@ export function AccountForm({ mode, next }: AccountFormProps) {
         body: JSON.stringify(data),
       });
       if (response.ok) {
+        const done = (await response.json().catch(() => ({}))) as {
+          codeRequired?: boolean;
+          channels?: ProChannels;
+        };
+        if (done.codeRequired && done.channels) {
+          setCodeStep(done.channels);
+          setPending(false);
+          return;
+        }
         router.replace(next);
         router.refresh();
         return;
@@ -125,6 +137,19 @@ export function AccountForm({ mode, next }: AccountFormProps) {
     } else {
       setMessage(result.message);
     }
+  }
+
+  if (codeStep) {
+    return (
+      <ProCodeStep
+        channels={codeStep}
+        next={next}
+        onExpired={(expired) => {
+          setCodeStep(null);
+          setMessage(expired);
+        }}
+      />
+    );
   }
 
   return (
