@@ -332,7 +332,20 @@ Measured before and after with the two commands above, on the same seed.
 - **One page a week for the whole of Grand Lomé**, Monday to Sunday, at `/cette-semaine`: up to 5 published listings to discover (each with an optional word), up to 5 news items that always name and link their source, an optional introduction, and the **newcomers**, the listings published in the last 7 days (computed, never typed).
 - **Only the administrator writes and publishes it**, in the back-office under « Cette semaine » (`/admin/semaine`, any week by its Monday). A week not published never shows; a listing no longer published drops out by itself. Migration `0020`.
 - **Visitors find it** through a light block at the top of the home page (text only, left out when the week has nothing), a dot on « Accueil » from Friday to Sunday, and a « Partager sur WhatsApp » button (`?src=partage`, ADR-105).
-- Not yet: the on-duty pharmacies (they wait for a colleague's API) and notifications.
+- Not yet: notifications.
+
+## On-duty pharmacies
+
+| Route (`/api/v1`) | Access | Effect |
+|---|---|---|
+| `GET /pharmacies/on-duty` | public, cached 60 s | `{ status: "ok", from, to, pharmacies }`, or `{ status: "unavailable" }` (no list for today) or `{ status: "off" }` (no keys) |
+
+- **Source**: the [Kondjigbale Pharma API](https://documenter.getpostman.com/view/754150/2sAYJ7hKmw), credited on the page `/pharmacies-de-garde`. The home page links to it whenever there is a list for today.
+- **Keys**: the five `KONDJIGBALE_…` settings of `.env` (`deploy/.env` in production), all or none. Only the API server reads them.
+- **Privacy**: no visitor's data reaches Kondjigbale. The "client" its API requires is CornerGood itself, and the distances are worked out in the visitor's phone.
+- **Calls**: one every 6 hours at most, whatever the number of visits, and one every 5 minutes after a failure. The list is kept in memory and served through an outage, but **only on the days it covers**: never last week's pharmacies.
+- **Data checks** (`apps/api/src/pharmacies/kondjigbale.client.ts`): only the prefectures of Golfe and Agoè-Nyivé; a point at 0,0 or outside Grand Lomé is dropped, and the page then offers a map search by name and address; unreadable phone numbers are left out.
+- **Offline**: the page is kept 24 hours on the phone, and says so once its week has ended.
 
 ## Search engines
 

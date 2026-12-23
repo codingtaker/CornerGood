@@ -3,7 +3,7 @@
  *
  * - Next.js files (/_next/static, names carry a hash): cache first.
  * - Reference lists, icons, commune shapes: stale-while-revalidate.
- * - Public pages (/, /recherche, /fiches/…), the search and listing photos:
+ * - Public pages (/, /recherche, /pharmacies-de-garde, /fiches/…), the search and listing photos:
  *   network first. The copy kept for offline use is at most 24 hours old,
  *   and a listing the server no longer shows (404, 410) is deleted at once.
  * - Everything else, above all /pro, /admin and the sign-in pages and their
@@ -29,7 +29,7 @@ const NETWORK_WAIT_MS = 6000;
 /** Date a copy was saved, on the responses the cache gives back. */
 const SAVED_AT = "x-cornergood-saved-at";
 
-const PUBLIC_PAGE = /^\/(recherche|fiches\/[^/]+)?$/;
+const PUBLIC_PAGE = /^\/(recherche|pharmacies-de-garde|fiches\/[^/]+)?$/;
 const REFERENCE_API = /^\/api\/v1\/(categories|communes|services)$/;
 const FRESH_API = /^\/api\/v1\/(search|listings\/[^/]+(\/photos\/[^/]+)?)$/;
 const REFERENCE_FILE =

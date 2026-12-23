@@ -1,3 +1,5 @@
+import type { KondjigbaleSettings } from '../pharmacies/kondjigbale.client';
+
 export interface AppEnvironment {
   DATABASE_URL: string;
   API_PORT: number;
@@ -38,6 +40,11 @@ export interface AppEnvironment {
    * default) records nothing, until the IPDCP declaration mentions it.
    */
   USAGE_TRACKING: UsageTracking;
+  /**
+   * The on-duty pharmacies: the KONDJIGBALE_… settings together, or null
+   * when none is set, and the feature is off.
+   */
+  KONDJIGBALE: KondjigbaleSettings | null;
 }
 
 export const USAGE_TRACKING_VALUES = ['off', 'on'] as const;
@@ -196,6 +203,8 @@ export function validateEnvironment(
     errors.push('USAGE_TRACKING must be on or off');
   }
 
+  const kondjigbale = readKondjigbale(rawEnvironment, errors);
+
   if (errors.length > 0) {
     throw new Error(`Invalid environment:\n- ${errors.join('\n- ')}`);
   }
@@ -218,7 +227,50 @@ export function validateEnvironment(
     MAIL_FROM: mailFrom,
     MEDIA_DIR: mediaDir,
     USAGE_TRACKING: usageTracking as UsageTracking,
+    KONDJIGBALE: kondjigbale,
   };
+}
+
+/**
+ * All the keys or none: with one missing the API would refuse every call, and
+ * nobody would know why. The keys are never written in an error message.
+ */
+function readKondjigbale(
+  rawEnvironment: Record<string, unknown>,
+  errors: string[],
+): KondjigbaleSettings | null {
+  const keys = [
+    'KONDJIGBALE_API_KEY',
+    'KONDJIGBALE_ACCESS_TOKEN',
+    'KONDJIGBALE_CHANNEL',
+    'KONDJIGBALE_USER_KEY',
+    'KONDJIGBALE_CLIENT_PHONE',
+  ];
+  const values = keys.map((key) => readOptional(rawEnvironment, key));
+  if (values.every((value) => value === '')) return null;
+  const missing = keys.filter((_, index) => values[index] === '');
+  if (missing.length > 0) {
+    errors.push(
+      `${missing.join(', ')} missing: the KONDJIGBALE_ settings go together, or all empty`,
+    );
+  }
+  const [apiKey, accessToken, channel, userKey, clientPhone] = values;
+  if (clientPhone && !/^\+228\d{8}$/.test(clientPhone)) {
+    errors.push('KONDJIGBALE_CLIENT_PHONE must look like +22890123456');
+  }
+  // It goes in a header, where an accent or a line break would throw later.
+  if (!/^[\x21-\x7e]*$/.test(apiKey)) {
+    errors.push('KONDJIGBALE_API_KEY must not hold spaces or accents');
+  }
+  let url =
+    readOptional(rawEnvironment, 'KONDJIGBALE_URL') ||
+    'https://api-dev.kondjigbale.com/';
+  if (!url.endsWith('/')) url += '/';
+  if (!URL.canParse(url) || new URL(url).protocol !== 'https:') {
+    // The keys must never travel in clear.
+    errors.push('KONDJIGBALE_URL must be an https:// address');
+  }
+  return { url, apiKey, accessToken, channel, userKey, clientPhone };
 }
 
 function readString(

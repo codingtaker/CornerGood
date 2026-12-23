@@ -31,7 +31,8 @@ flowchart LR
 
   tiles["OpenStreetMap<br/>map tiles"]
   resend["Resend<br/>e-mail"]
-  sms["AfricaSMS<br/>SMS"]
+  sms["Koonexia<br/>SMS, WhatsApp"]
+  kondjigbale["Kondjigbale<br/>on-duty pharmacies"]
 
   visitor --> browser
   pro --> browser
@@ -45,6 +46,7 @@ flowchart LR
   api --> media
   api -- "codes, alerts" --> resend
   api -- "codes" --> sms
+  api -- "list of the week" --> kondjigbale
 ```
 
 Every night `deploy/backup.sh` copies the database and the photos off the
@@ -67,6 +69,7 @@ flowchart LR
     publicl["public<br/>published listings, their page and photos"]
     territory["territory<br/>communes, categories, services"]
     weeklyp["weekly<br/>« Cette semaine »"]
+    pharmacies["pharmacies<br/>on duty this week (Kondjigbale)"]
     reportp["reports<br/>report a listing"]
     usage["usage<br/>anonymous measure (off by default)"]
   end
@@ -96,7 +99,7 @@ flowchart LR
 
   subgraph out["Sending"]
     mail["mail · Resend"]
-    smsm["sms · AfricaSMS"]
+    smsm["sms · Koonexia"]
   end
 
   subgraph data["Persistence"]

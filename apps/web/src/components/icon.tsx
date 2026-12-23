@@ -39,6 +39,7 @@ const ICONS = {
   close: `<path d="M6 6l12 12M18 6L6 18"/>`,
   route: `<path d="M3 11l18-8-8 18-2-8Z"/>`,
   store: `<path d="M4 9h16v11H4Z"/><path d="M3 9l2-5h14l2 5"/><path d="M10 20v-6h4v6"/>`,
+  pharmacy: `<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5Z"/>`,
   mail: `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>`,
   flag: `<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>`,
   news: `<path d="M4 5h12v14a1 1 0 0 0 1 1H6a2 2 0 0 1-2-2Z"/><path d="M16 9h4v9a2 2 0 0 1-2 2h-1"/><path d="M7 9h6M7 13h6M7 16h4"/>`,

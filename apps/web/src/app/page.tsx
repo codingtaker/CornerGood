@@ -8,12 +8,14 @@ import { NotificationBell } from "@/components/notification-bell";
 import { Preferences } from "@/components/preferences";
 import { firstLevel } from "@/lib/categories";
 import { loadDiscover } from "@/lib/discover";
+import { loadOnDuty } from "@/lib/pharmacies-server";
 import { weeklySlides } from "@/lib/weekly";
 import { loadWeekly } from "@/lib/weekly-server";
 import { loadCategories } from "@/lib/reference-data";
 import { getUi } from "@/lib/lang";
 import { DiscoverStrip } from "./discover-strip";
 import { Onboarding } from "./onboarding";
+import { PharmacyCard } from "./pharmacy-card";
 import { VisualSearch } from "./visual-search";
 import { WeeklyCarousel } from "./weekly-carousel";
 
@@ -29,10 +31,11 @@ export default async function HomePage() {
   // still read again at most every hour (reference-data.ts).
   await connection();
   const ui = await getUi();
-  const [categories, discover, weekly] = await Promise.all([
+  const [categories, discover, weekly, onDuty] = await Promise.all([
     loadCategories(),
     loadDiscover(),
     loadWeekly(),
+    loadOnDuty(2000),
   ]);
   // The cards name first-level categories; the search takes in their
   // subcategories (ADR-065).
@@ -74,6 +77,8 @@ export default async function HomePage() {
         </div>
 
         <VisualSearch categories={categories} />
+
+        <PharmacyCard roster={onDuty} lang={ui.lang} />
 
         <WeeklyCarousel
           page={weekly}

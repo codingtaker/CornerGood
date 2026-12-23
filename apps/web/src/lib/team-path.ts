@@ -34,6 +34,7 @@ export const TAKEN = new Set([
   "mentions-legales",
   "mot-de-passe-oublie",
   "notifications",
+  "pharmacies-de-garde",
   "phrase-secrete",
   "pro",
   "recherche",

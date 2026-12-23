@@ -27,6 +27,7 @@ describe('validateEnvironment', () => {
       MAIL_FROM: 'CornerGood <onboarding@resend.dev>',
       MEDIA_DIR: '../../var/media',
       USAGE_TRACKING: 'off',
+      KONDJIGBALE: null,
     });
   });
 
@@ -239,5 +240,53 @@ describe('USAGE_TRACKING (ADR-104)', () => {
     expect(() =>
       validateEnvironment({ ...base, USAGE_TRACKING: 'yes' }),
     ).toThrow('USAGE_TRACKING must be on or off');
+  });
+});
+
+describe('Kondjigbale, the on-duty pharmacies', () => {
+  const validEnvironment = {
+    DATABASE_URL: 'postgres://u:p@localhost:5432/db',
+    WEB_ORIGIN: 'http://localhost:3000',
+    OTP_SECRET: 'x'.repeat(32),
+  };
+
+  const kondjigbale = {
+    ...validEnvironment,
+    KONDJIGBALE_API_KEY: 'key-1',
+    KONDJIGBALE_ACCESS_TOKEN: 'token-2',
+    KONDJIGBALE_CHANNEL: 'channel-3',
+    KONDJIGBALE_USER_KEY: 'user-4',
+    KONDJIGBALE_CLIENT_PHONE: '+22890000000',
+  };
+
+  it('is off without any key', () => {
+    expect(validateEnvironment(validEnvironment).KONDJIGBALE).toBeNull();
+  });
+
+  it('reads the keys together', () => {
+    expect(validateEnvironment(kondjigbale).KONDJIGBALE).toEqual({
+      url: 'https://api-dev.kondjigbale.com/',
+      apiKey: 'key-1',
+      accessToken: 'token-2',
+      channel: 'channel-3',
+      userKey: 'user-4',
+      clientPhone: '+22890000000',
+    });
+  });
+
+  it('names the missing ones, and never shows a key', () => {
+    const run = () =>
+      validateEnvironment({ ...kondjigbale, KONDJIGBALE_CHANNEL: '' });
+    expect(run).toThrow('KONDJIGBALE_CHANNEL missing');
+    expect(run).not.toThrow(/key-1|token-2|user-4/);
+  });
+
+  it('refuses plain http, where the keys would be read', () => {
+    expect(() =>
+      validateEnvironment({
+        ...kondjigbale,
+        KONDJIGBALE_URL: 'http://api.kondjigbale.com',
+      }),
+    ).toThrow('KONDJIGBALE_URL must be an https:// address');
   });
 });

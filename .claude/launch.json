@@ -1,0 +1,47 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:api"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:web"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web-preview",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/HP/AppData/Local/Temp/claude/s/610144167879/scratchpad/preview.js"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "essai-api",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/HP/AppData/Local/Temp/claude/s/919319472223/scratchpad/essai-api.js"
+      ],
+      "port": 3301
+    },
+    {
+      "name": "essai-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/HP/AppData/Local/Temp/claude/s/919319472223/scratchpad/essai-web.js"
+      ],
+      "port": 3300
+    }
+  ]
+}

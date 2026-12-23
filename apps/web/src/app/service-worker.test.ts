@@ -169,10 +169,14 @@ describe("public pages", () => {
   it("keep the home page and searches, each address apart", async () => {
     await page("/");
     await page("/recherche?q=ecran");
+    await page("/pharmacies-de-garde");
     network = offline;
     expect(await (await page("/"))!.text()).toBe("network /");
     expect(await (await page("/recherche?q=ecran"))!.text()).toBe(
       "network /recherche",
+    );
+    expect(await (await page("/pharmacies-de-garde"))!.text()).toBe(
+      "network /pharmacies-de-garde",
     );
     expect((await page("/recherche?q=pain"))!.status).toBe(503);
   });

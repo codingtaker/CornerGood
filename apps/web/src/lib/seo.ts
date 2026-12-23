@@ -26,6 +26,7 @@ const PUBLIC_PAGES: {
   { path: "/", priority: 1, changeFrequency: "daily" },
   { path: "/recherche", priority: 0.8, changeFrequency: "daily" },
   { path: "/cette-semaine", priority: 0.7, changeFrequency: "weekly" },
+  { path: "/pharmacies-de-garde", priority: 0.8, changeFrequency: "weekly" },
   { path: "/inscription", priority: 0.5, changeFrequency: "monthly" },
   { path: "/installer", priority: 0.5, changeFrequency: "yearly" },
   { path: "/mentions-legales", priority: 0.2, changeFrequency: "yearly" },

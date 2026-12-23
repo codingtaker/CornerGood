@@ -69,6 +69,7 @@ describe("sitemap", () => {
       BASE,
       `${BASE}/recherche`,
       `${BASE}/cette-semaine`,
+      `${BASE}/pharmacies-de-garde`,
       `${BASE}/inscription`,
       `${BASE}/installer`,
       `${BASE}/mentions-legales`,
@@ -77,7 +78,7 @@ describe("sitemap", () => {
       `${BASE}/fiches/atelier-afi`,
       `${BASE}/fiches/salon-ama`,
     ]);
-    expect(entries[8].lastModified).toEqual(
+    expect(entries[9].lastModified).toEqual(
       new Date("2026-12-01T10:00:00.000Z"),
     );
     expect(entries[0].priority).toBe(1);
@@ -97,6 +98,7 @@ describe("sitemap", () => {
       BASE,
       `${BASE}/recherche`,
       `${BASE}/cette-semaine`,
+      `${BASE}/pharmacies-de-garde`,
       `${BASE}/inscription`,
       `${BASE}/installer`,
       `${BASE}/mentions-legales`,
@@ -107,6 +109,6 @@ describe("sitemap", () => {
       BASE,
       vi.fn<typeof fetch>(() => Promise.reject(new Error("offline"))),
     );
-    expect(unreachable).toHaveLength(8);
+    expect(unreachable).toHaveLength(9);
   });
 });
