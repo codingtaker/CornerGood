@@ -12,6 +12,8 @@ export interface OnDutyPharmacy {
   /** E.164, the main one first. */
   phones: string[];
   position: MapPoint | null;
+  /** Served by our API; null without a real photo at the source. */
+  photoUrl: string | null;
 }
 
 export interface OnDutyRoster {
@@ -31,6 +33,23 @@ export function rosterEnded(to: string, now: Date): boolean {
 
 function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+/** Its place on the page of the whole list. */
+export function pharmacyAnchor(pharmacy: OnDutyPharmacy): string {
+  return fold(`${pharmacy.name} ${pharmacy.city}`)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+const HOME_COUNT = 8;
+
+/** The few of the home page: those with a photo first. */
+export function homePharmacies(pharmacies: OnDutyPharmacy[]): OnDutyPharmacy[] {
+  return [
+    ...pharmacies.filter((pharmacy) => pharmacy.photoUrl),
+    ...pharmacies.filter((pharmacy) => !pharmacy.photoUrl),
+  ].slice(0, HOME_COUNT);
 }
 
 export type ListedPharmacy = OnDutyPharmacy & { metres: number | null };

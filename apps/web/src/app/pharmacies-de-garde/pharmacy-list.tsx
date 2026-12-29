@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
 import { useT, useUi } from "@/components/lang-provider";
+import { PharmacyPhoto } from "@/components/pharmacy-photo";
 import { callLink, directionsLink, displayPhone } from "@/lib/contact-links";
 import { capturePosition, positionMessage } from "@/lib/geolocation";
 import type { MapPoint } from "@/lib/map-shapes";
 import {
   listPharmacies,
+  pharmacyAnchor,
   pharmacySearchLink,
   rosterEnded,
   type OnDutyRoster,
@@ -123,20 +125,29 @@ export function PharmacyList({ roster }: { roster: OnDutyRoster }) {
         {listed.map((pharmacy) => (
           <li
             key={`${pharmacy.name}|${pharmacy.address}`}
-            className="card flex flex-col gap-3 p-4"
+            id={pharmacyAnchor(pharmacy)}
+            className="card flex scroll-mt-4 flex-col gap-3 p-4"
           >
-            <div className="flex flex-col gap-0.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <h2 className="font-semibold text-brown">{pharmacy.name}</h2>
-                {pharmacy.metres !== null && (
-                  <span className="shrink-0 text-sm font-medium text-accent">
-                    {ui.distance(pharmacy.metres)}
-                  </span>
-                )}
+            <div className="flex gap-3">
+              <PharmacyPhoto
+                url={pharmacy.photoUrl}
+                className="h-20 w-24 shrink-0"
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="font-semibold text-brown">{pharmacy.name}</h2>
+                  {pharmacy.metres !== null && (
+                    <span className="shrink-0 text-sm font-medium text-accent">
+                      {ui.distance(pharmacy.metres)}
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-muted">
+                  {[pharmacy.address, pharmacy.city]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
               </div>
-              <p className="text-sm text-muted">
-                {[pharmacy.address, pharmacy.city].filter(Boolean).join(" · ")}
-              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {pharmacy.phones.map((phone) => (

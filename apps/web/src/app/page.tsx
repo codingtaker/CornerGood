@@ -15,7 +15,7 @@ import { loadCategories } from "@/lib/reference-data";
 import { getUi } from "@/lib/lang";
 import { DiscoverStrip } from "./discover-strip";
 import { Onboarding } from "./onboarding";
-import { PharmacyCard } from "./pharmacy-card";
+import { PharmacyStrip } from "./pharmacy-strip";
 import { VisualSearch } from "./visual-search";
 import { WeeklyCarousel } from "./weekly-carousel";
 
@@ -78,7 +78,7 @@ export default async function HomePage() {
 
         <VisualSearch categories={categories} />
 
-        <PharmacyCard roster={onDuty} lang={ui.lang} />
+        <PharmacyStrip roster={onDuty} lang={ui.lang} />
 
         <WeeklyCarousel
           page={weekly}

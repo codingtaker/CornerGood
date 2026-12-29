@@ -9,6 +9,8 @@
  * ever sent. The distances are worked out in the visitor's phone.
  */
 
+import { MAX_PHOTO_BYTES } from '../media/photo-processor';
+
 /** Past this delay the call is given up; the copy we have is served. */
 export const KONDJIGBALE_TIMEOUT_MS = 10_000;
 
@@ -31,6 +33,8 @@ export interface OnDutyPharmacy {
   phones: string[];
   /** Null when the source has none, or one outside Grand Lomé. */
   position: { lat: number; lng: number } | null;
+  /** Its address at the source; null for their stand-in picture. */
+  photo: string | null;
 }
 
 export interface OnDutyRoster {
@@ -92,6 +96,28 @@ function readPosition(
     : null;
 }
 
+/**
+ * The address of a real photo. Their stand-in logo is left out, and so is
+ * anything but https on a public host name: our server is the one that asks.
+ */
+export function readPhoto(value: unknown): string | null {
+  const raw = text(value);
+  if (!URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  const publicHost = /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(url.hostname);
+  if (
+    url.protocol !== 'https:' ||
+    url.port ||
+    url.username ||
+    !publicHost ||
+    /\.(local|internal|localhost)$/.test(url.hostname) ||
+    url.pathname.endsWith('/default_pharma.jpg')
+  ) {
+    return null;
+  }
+  return url.href;
+}
+
 /** Reads the answer; throws when nothing in it can be trusted. */
 export function readRoster(body: unknown): OnDutyRoster {
   const answer = (body ?? {}) as Record<string, unknown>;
@@ -124,6 +150,7 @@ export function readRoster(body: unknown): OnDutyRoster {
       address: text(row.adresse),
       phones: [...new Set(phones)],
       position: readPosition(row.latitude, row.longitude),
+      photo: readPhoto(row.photo),
     });
   }
   if (pharmacies.length === 0) {
@@ -174,5 +201,24 @@ export class KondjigbaleClient {
       throw new Error(`Kondjigbale answered HTTP ${response.status}`);
     }
     return readRoster(body);
+  }
+
+  /** The bytes of a photo, without any key: their files are public. */
+  async photo(url: string): Promise<Buffer> {
+    const response = await (this.fetchImpl ?? fetch)(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(KONDJIGBALE_TIMEOUT_MS),
+    });
+    if (!response.ok || !response.body) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of response.body as AsyncIterable<Uint8Array>) {
+      size += chunk.length;
+      if (size > MAX_PHOTO_BYTES) throw new Error('Photo too large');
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks);
   }
 }
