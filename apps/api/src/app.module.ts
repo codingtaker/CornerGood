@@ -15,6 +15,7 @@ import { MailModule } from './mail/mail.module';
 import { MediaModule } from './media/media.module';
 import { ModerationController } from './moderation/moderation.controller';
 import { ModerationService } from './moderation/moderation.service';
+import { PharmaciesModule } from './pharmacies/pharmacies.module';
 import { PublicListingsController } from './public/public-listings.controller';
 import { PublicListingsService } from './public/public-listings.service';
 import {
@@ -64,6 +65,7 @@ import { AnnouncementsService } from './announcements/announcements.service';
     MailModule,
     AuthModule,
     MediaModule,
+    PharmaciesModule,
   ],
   controllers: [
     HealthController,

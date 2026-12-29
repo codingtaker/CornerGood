@@ -14,6 +14,7 @@ import {
   ConsoleWhatsappSender,
 } from '../../src/sms/sms.module';
 import { DEFAULT_THROTTLE_POLICIES } from '../../src/auth/throttle';
+import { KondjigbaleClient } from '../../src/pharmacies/kondjigbale.client';
 import { phraseChosen } from '../db/staff-phrase';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -280,6 +281,42 @@ async function main(): Promise<void> {
     return Promise.resolve();
   };
   process.env.MAIL_PROVIDER = 'console';
+  // A made-up list of today for journey 16: the real source is never called.
+  for (const key of ['API_KEY', 'ACCESS_TOKEN', 'CHANNEL', 'USER_KEY']) {
+    process.env[`KONDJIGBALE_${key}`] = 'test-only';
+  }
+  process.env.KONDJIGBALE_CLIENT_PHONE = '+22890000000';
+  KondjigbaleClient.prototype.onDuty = () => {
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    return Promise.resolve({
+      from: day(-3),
+      to: day(3),
+      pharmacies: [
+        {
+          name: 'PHARMACIE ESSAI AGOE',
+          city: 'AGOE',
+          address: 'Carrefour fictif, Agoè',
+          phones: ['+22822000001', '+22890000001'],
+          position: { lat: 6.2477, lng: 1.153 },
+        },
+        {
+          name: 'PHARMACIE ESSAI SANS POINT',
+          city: 'LOME',
+          address: 'Rue fictive, Hédzranawoé',
+          phones: ['+22822000003'],
+          position: null,
+        },
+        {
+          name: 'PHARMACIE ESSAI CENTRE',
+          city: 'LOME',
+          address: 'Boulevard fictif, Nyékonakpoè',
+          phones: ['+22822000002'],
+          position: { lat: 6.129, lng: 1.2107 },
+        },
+      ],
+    });
+  };
   // The anonymous measure of use, on for journey 13 (ADR-104).
   process.env.USAGE_TRACKING = 'on';
   // Every journey signs the team in from the same address, again and again:
