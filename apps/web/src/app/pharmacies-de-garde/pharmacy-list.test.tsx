@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PharmacyCard } from "@/app/pharmacy-card";
+import { PharmacyStrip } from "@/app/pharmacy-strip";
 import type { OnDutyRoster } from "@/lib/pharmacies";
 import { PharmacyList } from "./pharmacy-list";
 
@@ -20,6 +20,7 @@ const roster: OnDutyRoster = {
       address: "Agoè Kové",
       phones: ["+22893084640", "+22870123585"],
       position: { lat: 6.2477, lng: 1.153 },
+      photoUrl: null,
     },
     {
       name: "PHARMACIE HEDZRANAWOE",
@@ -27,6 +28,7 @@ const roster: OnDutyRoster = {
       address: "Hédzranawoé",
       phones: ["+22822264961"],
       position: null,
+      photoUrl: "/api/v1/pharmacies/photos/abc",
     },
     {
       name: "PHARMACIE HORIZON",
@@ -34,6 +36,7 @@ const roster: OnDutyRoster = {
       address: "Nyekonakpoè",
       phones: [],
       position: { lat: 6.129, lng: 1.2107 },
+      photoUrl: null,
     },
   ],
 };
@@ -134,16 +137,49 @@ describe("the on-duty pharmacies", () => {
   });
 });
 
-describe("the card of the home page", () => {
-  it("leads to the page, with the count and the dates", () => {
-    render(<PharmacyCard roster={roster} lang="fr" />);
-    const link = screen.getByRole("link");
-    expect(link.getAttribute("href")).toBe("/pharmacies-de-garde");
-    expect(within(link).getByText("3 · du 21 au 27 décembre")).toBeTruthy();
+describe("the photos", () => {
+  it("shows the front of a pharmacy, or the pharmacy sign", () => {
+    const { container } = render(<PharmacyList roster={roster} />);
+    const images = [...container.querySelectorAll("img")];
+    expect(images.map((image) => image.getAttribute("src"))).toEqual([
+      "/api/v1/pharmacies/photos/abc",
+    ]);
+    expect(images[0].closest("li")?.id).toBe("pharmacie-hedzranawoe-lome");
+  });
+});
+
+describe("the row of the home page", () => {
+  it("shows photos first, each leading to its place in the list", () => {
+    render(<PharmacyStrip roster={roster} lang="fr" />);
+    const row = screen.getByRole("list", { name: "Pharmacies de garde" });
+    expect(
+      within(row)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([
+      "/pharmacies-de-garde#pharmacie-hedzranawoe-lome",
+      "/pharmacies-de-garde#pharmacie-denis-agoe",
+      "/pharmacies-de-garde#pharmacie-horizon-lome",
+    ]);
+  });
+
+  it("shows a few, and says how many there are", () => {
+    const many = Array.from({ length: 41 }, (_, index) => ({
+      ...roster.pharmacies[0],
+      name: `PHARMACIE ${index}`,
+    }));
+    render(
+      <PharmacyStrip roster={{ ...roster, pharmacies: many }} lang="fr" />,
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(8);
+    expect(
+      screen.getByRole("link", { name: "Tout voir (41)" }).getAttribute("href"),
+    ).toBe("/pharmacies-de-garde");
+    expect(screen.getByText("du 21 au 27 décembre")).toBeTruthy();
   });
 
   it("is left out without a list for today", () => {
-    const { container } = render(<PharmacyCard roster={null} lang="fr" />);
+    const { container } = render(<PharmacyStrip roster={null} lang="fr" />);
     expect(container.innerHTML).toBe("");
   });
 });

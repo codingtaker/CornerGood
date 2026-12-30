@@ -2,6 +2,7 @@ import {
   KondjigbaleClient,
   readDay,
   readPhone,
+  readPhoto,
   readRoster,
 } from './kondjigbale.client';
 
@@ -48,6 +49,7 @@ describe('readRoster', () => {
           address: 'Agoè Kové, Carrefour KPOGLI',
           phones: ['+22893084640', '+22870123585'],
           position: { lat: 6.2477146, lng: 1.1529594 },
+          photo: 'https://eu2.contabostorage.com/x.jpg',
         },
       ],
     });
@@ -101,7 +103,46 @@ it('reads days and phone numbers strictly', () => {
   expect(readPhone('123')).toBeNull();
 });
 
+it('keeps the address of real photos only, on public hosts', () => {
+  const real = 'https://files.kondjigbale.test/pharmacies/pharma1.jpg';
+  expect(readPhoto(real)).toBe(real);
+  for (const refused of [
+    '',
+    'pharma1.jpg',
+    'https://files.kondjigbale.test/pharmacies/default_pharma.jpg',
+    'http://files.kondjigbale.test/a.jpg',
+    'https://127.0.0.1/a.jpg',
+    'https://[::1]/a.jpg',
+    'https://localhost/a.jpg',
+    'https://db.internal/a.jpg',
+    'https://files.kondjigbale.test:8443/a.jpg',
+  ]) {
+    expect(readPhoto(refused)).toBeNull();
+  }
+});
+
 describe('KondjigbaleClient', () => {
+  it('reads a photo without any key, and gives up on a huge one', async () => {
+    const fetchImpl = jest.fn<
+      Promise<Response>,
+      [URL | RequestInfo, RequestInit?]
+    >(() => Promise.resolve(new Response('image')));
+    const client = new KondjigbaleClient(settings, fetchImpl);
+    expect((await client.photo('https://a.test/1.jpg')).toString()).toBe(
+      'image',
+    );
+    expect(fetchImpl.mock.calls[0][1]).toMatchObject({ redirect: 'error' });
+    expect(fetchImpl.mock.calls[0][1]?.headers).toBeUndefined();
+    fetchImpl.mockResolvedValueOnce(
+      new Response(new Uint8Array(5 * 1024 * 1024 + 1)),
+    );
+    await expect(client.photo('https://a.test/2.jpg')).rejects.toThrow(
+      'too large',
+    );
+    fetchImpl.mockResolvedValueOnce(new Response('no', { status: 403 }));
+    await expect(client.photo('https://a.test/3.jpg')).rejects.toThrow('403');
+  });
+
   it('sends the keys, and CornerGood as the only client', async () => {
     const fetchImpl = jest.fn<
       Promise<Response>,

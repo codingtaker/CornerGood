@@ -339,13 +339,15 @@ Measured before and after with the two commands above, on the same seed.
 | Route (`/api/v1`) | Access | Effect |
 |---|---|---|
 | `GET /pharmacies/on-duty` | public, cached 60 s | `{ status: "ok", from, to, pharmacies }`, or `{ status: "unavailable" }` (no list for today) or `{ status: "off" }` (no keys) |
+| `GET /pharmacies/photos/:id` | public, cached one day | the front of a pharmacy, as WebP |
 
-- **Source**: the [Kondjigbale Pharma API](https://documenter.getpostman.com/view/754150/2sAYJ7hKmw), credited on the page `/pharmacies-de-garde`. The home page links to it whenever there is a list for today.
+- **Source**: the [Kondjigbale Pharma API](https://documenter.getpostman.com/view/754150/2sAYJ7hKmw), credited on the page `/pharmacies-de-garde`. The home page shows a row of 8, photos first, whenever there is a list for today.
 - **Keys**: the five `KONDJIGBALE_…` settings of `.env` (`deploy/.env` in production), all or none. Only the API server reads them.
 - **Privacy**: no visitor's data reaches Kondjigbale. The "client" its API requires is CornerGood itself, and the distances are worked out in the visitor's phone.
 - **Calls**: one every 6 hours at most, whatever the number of visits, and one every 5 minutes after a failure. The list is kept in memory and served through an outage, but **only on the days it covers**: never last week's pharmacies.
 - **Data checks** (`apps/api/src/pharmacies/kondjigbale.client.ts`): only the prefectures of Golfe and Agoè-Nyivé; a point at 0,0 or outside Grand Lomé is dropped, and the page then offers a map search by name and address; unreadable phone numbers are left out.
-- **Offline**: the page is kept 24 hours on the phone, and says so once its week has ended.
+- **Photos**: read by our API after the list, decoded and encoded again (640 px, no metadata) and kept in memory. The source's stand-in logo and unreadable files are left out: the page then shows the pharmacy sign. The visitor's phone never calls the source.
+- **Offline**: the page is kept 24 hours on the phone, without the photos, and says so once its week has ended.
 
 ## Search engines
 

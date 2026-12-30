@@ -10,7 +10,14 @@ const pharmacy = (
   name: string,
   address: string,
   position: OnDutyPharmacy["position"],
-): OnDutyPharmacy => ({ name, address, city: "LOME", phones: [], position });
+): OnDutyPharmacy => ({
+  name,
+  address,
+  city: "LOME",
+  phones: [],
+  position,
+  photoUrl: null,
+});
 
 const far = pharmacy("PHARMACIE DENIS", "Agoè Kové", { lat: 6.25, lng: 1.15 });
 const nowhere = pharmacy("PHARMACIE HEDZRANAWOE", "Hédzranawoé", null);

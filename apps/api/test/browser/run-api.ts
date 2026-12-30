@@ -299,6 +299,7 @@ async function main(): Promise<void> {
           address: 'Carrefour fictif, Agoè',
           phones: ['+22822000001', '+22890000001'],
           position: { lat: 6.2477, lng: 1.153 },
+          photo: null,
         },
         {
           name: 'PHARMACIE ESSAI SANS POINT',
@@ -306,6 +307,7 @@ async function main(): Promise<void> {
           address: 'Rue fictive, Hédzranawoé',
           phones: ['+22822000003'],
           position: null,
+          photo: null,
         },
         {
           name: 'PHARMACIE ESSAI CENTRE',
@@ -313,6 +315,7 @@ async function main(): Promise<void> {
           address: 'Boulevard fictif, Nyékonakpoè',
           phones: ['+22822000002'],
           position: { lat: 6.129, lng: 1.2107 },
+          photo: null,
         },
       ],
     });

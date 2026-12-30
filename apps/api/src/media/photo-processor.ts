@@ -44,7 +44,10 @@ export function sniffPhoto(bytes: Buffer): PhotoFormat | null {
 }
 
 /** A clean WebP of the photo, or UnsupportedPhotoError. */
-export async function cleanPhoto(bytes: Buffer): Promise<Buffer> {
+export async function cleanPhoto(
+  bytes: Buffer,
+  maxSide = MAX_PHOTO_SIDE,
+): Promise<Buffer> {
   if (!sniffPhoto(bytes)) throw new UnsupportedPhotoError();
   let clean: Buffer;
   try {
@@ -55,8 +58,8 @@ export async function cleanPhoto(bytes: Buffer): Promise<Buffer> {
       // Applies the EXIF orientation to the pixels, since the EXIF goes.
       .rotate()
       .resize({
-        width: MAX_PHOTO_SIDE,
-        height: MAX_PHOTO_SIDE,
+        width: maxSide,
+        height: maxSide,
         fit: 'inside',
         withoutEnlargement: true,
       })

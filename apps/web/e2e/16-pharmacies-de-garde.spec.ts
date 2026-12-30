@@ -13,7 +13,7 @@ test("un visiteur trouve la pharmacie de garde la plus proche", async ({
   await context.setGeolocation({ latitude: 6.13, longitude: 1.21 });
   await page.goto("/");
   await page.getByRole("button", { name: "Passer" }).click();
-  await page.getByRole("link", { name: /Pharmacies de garde/ }).click();
+  await page.getByRole("link", { name: "Tout voir (3)" }).click();
   await expect(page).toHaveURL(/\/pharmacies-de-garde$/);
 
   const list = page.getByRole("list", { name: "Pharmacies de garde" });
